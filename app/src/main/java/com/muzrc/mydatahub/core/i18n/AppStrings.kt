@@ -129,6 +129,10 @@ interface AppStrings {
     val fuelRon97Label: String
     val fuelDieselPeninsularLabel: String
     val fuelDieselEastMsiaLabel: String
+    val fuelSubsidizedTitle: String
+    val fuelMarketPriceTitle: String
+    val fuelRon95BudiLabel: String
+    val fuelDieselBudiLabel: String
     val fuelUnchanged: String
     val fuelPerLitre: String
     val fuelTrendChartTitle: String
@@ -441,6 +445,10 @@ object StringsBM : AppStrings {
     override val fuelRon97Label: String = "RON97"
     override val fuelDieselPeninsularLabel: String = "Diesel (Semenanjung)"
     override val fuelDieselEastMsiaLabel: String = "Diesel (Sabah/Sarawak/Labuan)"
+    override val fuelSubsidizedTitle: String = "Harga Bersubsidi (BUDI)"
+    override val fuelMarketPriceTitle: String = "Harga Pasaran (Tanpa Subsidi)"
+    override val fuelRon95BudiLabel: String = "RON95 (BUDI95)"
+    override val fuelDieselBudiLabel: String = "Diesel (BUDI)"
     override val fuelUnchanged: String = "Kekal"
     override val fuelPerLitre: String = "/ liter"
     override val fuelTrendChartTitle: String = "Graf Sejarah Harga Minyak (RM)"
@@ -747,6 +755,10 @@ object StringsEN : AppStrings {
     override val fuelRon97Label: String = "RON97"
     override val fuelDieselPeninsularLabel: String = "Diesel (Peninsular)"
     override val fuelDieselEastMsiaLabel: String = "Diesel (Sabah/Sarawak/Labuan)"
+    override val fuelSubsidizedTitle: String = "Subsidized Prices (BUDI)"
+    override val fuelMarketPriceTitle: String = "Market Prices (Unsubsidized)"
+    override val fuelRon95BudiLabel: String = "RON95 (BUDI95)"
+    override val fuelDieselBudiLabel: String = "Diesel (BUDI)"
     override val fuelUnchanged: String = "Unchanged"
     override val fuelPerLitre: String = "/ litre"
     override val fuelTrendChartTitle: String = "Historical Fuel Price Trend (RM)"

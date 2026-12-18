@@ -37,14 +37,15 @@ class WeatherRepository(
     ): WeatherBundle = withContext(Dispatchers.IO) {
         val userLoc = MalaysiaLocations.find(state, district)
 
-        // 1. Forecast for user's selected district (fallback to state if district yields no rows)
+        // 1. Forecast for user's selected district (avoid caching empty [])
         val encodedDistrict = URLEncoder.encode(district, "UTF-8")
         val forecastRes = apiClient.getJson(
             endpointPathAndQuery = "/weather/forecast?contains=$encodedDistrict@location__location_name&limit=28",
             bucket = BUCKET_WEATHER,
             cacheKey = "weather_forecast_${district.lowercase()}",
             ttlMs = TTL_FORECAST_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
 
         var forecasts = parseForecasts(extractPayload(forecastRes), preferredName = district)
@@ -57,19 +58,21 @@ class WeatherRepository(
                 bucket = BUCKET_WEATHER,
                 cacheKey = "weather_forecast_state_${state.lowercase()}",
                 ttlMs = TTL_FORECAST_MS,
-                forceRefresh = forceRefresh
+                forceRefresh = forceRefresh,
+                cacheEmptyPayload = false
             )
             forecasts = parseForecasts(extractPayload(fallbackRes), preferredName = state)
             effectiveStatus = toStatus(fallbackRes)
         }
 
-        // 2. Active Weather Warnings
+        // 2. Active Weather Warnings (empty [] is valid when no warnings active)
         val warningRes = apiClient.getJson(
             endpointPathAndQuery = "/weather/warning?limit=25",
             bucket = BUCKET_WEATHER,
             cacheKey = "weather_warnings_all",
             ttlMs = TTL_WARNING_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = true
         )
         val warnings = parseWarnings(extractPayload(warningRes))
 
@@ -79,7 +82,8 @@ class WeatherRepository(
             bucket = BUCKET_WEATHER,
             cacheKey = "weather_earthquakes_all",
             ttlMs = TTL_EARTHQUAKE_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
         val earthquakes = parseEarthquakes(
             payload = extractPayload(quakeRes),
@@ -87,7 +91,6 @@ class WeatherRepository(
             userLon = userLoc.lon
         )
 
-        // If forecast failed due to rate-limit but warnings or quakes succeeded, keep best informative status
         if (effectiveStatus is DataFeedStatus.Error && (warnings.isNotEmpty() || earthquakes.isNotEmpty())) {
             effectiveStatus = toStatus(quakeRes)
         }
@@ -103,9 +106,6 @@ class WeatherRepository(
         )
     }
 
-    /**
-     * Quick forecast-only search used when user types another town/district in the Weather screen.
-     */
     suspend fun searchForecastByLocationName(
         locationQuery: String,
         forceRefresh: Boolean = false
@@ -118,7 +118,8 @@ class WeatherRepository(
             bucket = BUCKET_WEATHER,
             cacheKey = "weather_forecast_${clean.lowercase()}",
             ttlMs = TTL_FORECAST_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
         val items = parseForecasts(extractPayload(res), preferredName = clean)
         items to toStatus(res)
@@ -171,7 +172,6 @@ class WeatherRepository(
 
         if (all.isEmpty()) return emptyList()
 
-        // Group by locationId/locationName and pick the best matching location (prefer District Ds* over State St*)
         val grouped = all.groupBy { it.locationId.ifBlank { it.locationName } }
         val chosen = grouped.values
             .sortedWith(
@@ -268,7 +268,9 @@ class WeatherRepository(
                 localDateTime = localTime.ifBlank { utcTime },
                 utcDateTime = utcTime,
                 location = location.ifBlank { "Unknown Region" },
-                distanceMyDesc = obj.str("n_distancemy").ifBlank { obj.str("n_distancerest") },
+                distanceMyDesc = obj.str("n_distancemas")
+                    .ifBlank { obj.str("n_distancemy") }
+                    .ifBlank { obj.str("n_distancerest") },
                 lat = lat,
                 lon = lon,
                 depthKm = depth,

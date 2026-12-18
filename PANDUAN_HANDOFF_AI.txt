@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 + Pematuhan Awam + Lesen MIT + UI Tab Info + Pembaikan API Demografi/KKM/ICT SELESAI!
+Status       : Fasa 5 + Pematuhan Awam + Lesen MIT + UI Tab Info + Pembaikan API V2 & V3 (BUDI95, GTFS Kangar, MET) SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -180,27 +180,15 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core, 14 jambatan JNI), dwibahasa BM/EN (`@Immutable interface AppStrings`), tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, 10/10 kategori data Malaysia aktif sepenuhnya.
   * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
   * Sistem Butang Update Manual (Peraturan 8: muat turun skrin-off + auto-install tanpa freeze) + Floating Update Banner + Auto-Refresh WorkManager + 4 saluran Notification Bar Android.
-- Audit & Kemaskini Pematuhan Awam GitHub + Lesen MIT (MYDataHub_Compliance_Update.zip & MYDataHub_License_MIT.zip):
-  * Audit 9 fail teras (lulus Akta Lambang & Nama, etika API/had kadar, PDPA 2010), penambahan fail `LICENSE` (MIT 2026 Musa Bin Sarudin), kemaskini `README.md` penuh & pembaikan pengekstrakan daerah dalam kurungan pada `WarningFormatter.kt`.
-- Kemaskini Paparan UI & Tab Baharu Info (MYDataHub_UI_InfoTab_Update.zip):
-  * Fail baharu `InfoScreen.kt` & tab ke-5 (`Info`, ikon `Icons.Rounded.Info`) dalam `MYDataHubRoot.kt` (label 1 baris kemas; Peraturan 8 auto-install & Floating Update Banner kekal 100% aktif).
-  * Kandungan Tab `Info`: kad identiti app + status Enjin Rust JNI + kredit pembangun, kad hubungi pembangun dengan pautan & ikon terus ke ruang komen/Issues GitHub (`MuzRC/MYDataHub/issues`) & repo GitHub, panduan ringkas pengguna, penafian aplikasi bebas & privasi PDPA 2010, serta lesen MIT, lesen CC BY 4.0 & portal rasmi kerajaan dengan ikon pautan luar (`OpenInNew`).
-  * `SettingsScreen.kt`: baiki cip `Skop Amaran` (`Semua Negeri`) yang tersepit pecah menggunakan `Column` + `FlowRow`, susun metrik storan sejajar kiri-kanan, asingkan butang "Kosongkan Cache API Sahaja" vs "Padam Semua Cache & Fail CSV", serta pindahkan seksyen Tentang/Lesen ke Tab `Info`.
-  * `DashboardScreen.kt`: tukar lokasi kepada pil ringkas di atas, pindahkan kad Enjin Rust ke Tab `Info`, susun ramalan Pagi/Petang/Malam dalam 3 petak sejajar, format tarikh harga minyak ke format mesra manusia (`17 Dis 2026`), dan perbaiki nota kaki penafian (boleh diketik terus ke Tab `Info`).
-  * `CategoryRegistry.kt` & `CategoriesScreen.kt`: tukar lencana dalaman `Fasa 1–5` kepada tag agensi sumber rasmi (`MET`, `MOF • KPDN`, `GTFS`, `BNM • DOSM`, `JPJ • APAD`, `DOSM`, `PDRM`, `KKM • KPM`, `DOSM • JAS`), seragamkan tinggi kad grid 2-lajur (`188.dp`), dan tukar teks `Aktif` kepada titik hijau + anak panah navigasi.
-  * `WarningFormatter.kt`: pratonton ringkasan amaran kini mengutamakan baris/ayat negeri aktif pengguna supaya selari dengan lencana negeri pada kad amaran di skrin Utama.
-  * `AppStrings.kt`: dikemaskini kepada 303 kunci dwibahasa BM/EN sepadan penuh.
-- Hotfix Kompilasi `AppStrings.kt` (MYDataHub_Hotfix_AppStrings.zip):
-  * Membaiki ralat sintaks Kotlin pada baris 622 & 928 (`infoMitLicenseBody`) dengan menambah escape `\"AS IS\"` pada rentetan BM & EN serta mengesahkan kesemua 303 kunci mematuhi sintaks literal rentetan Kotlin.
-- Pembaikan API & Strim CSV Rasmi Demografi, KKM & Digital ICT (MYDataHub_API_Fix_V2.zip):
-  * `DataGovApiClient.kt`: tambah pilihan `cacheEmptyPayload` supaya respons kosong `[]` tidak tersangkut dalam cache, dan tambah fungsi `getOrTransformStream` (strim CSV baris-demi-baris jimat RAM + pengehad kadar Rust + tempoh bertenang anti-salah-guna 15–30 minit bagi melindungi pelayan awam).
-  * `DemographyRepository.kt`: strim sekali sahaja fail rasmi DOSM `storage.dosm.gov.my/population/population_district.csv`, tapis rekod jumlah keseluruhan semua daerah seluruh Malaysia ke dalam cache termampat kecil (TTL 30 hari, tukar negeri tanpa muat turun semula) beserta sandaran automatik API `population_state`.
-  * `HealthEducationRepository.kt`: strim sekali sahaja fail rasmi KKM `storage.data.gov.my/healthcare/blood_donations_state.csv` (tapis `blood_type=all`, simpan 45 hari terkini semua negeri dalam cache TTL 24 jam) beserta sandaran automatik `blood_donations`; ganti `healthcare_facilities` (404) kepada API sah `hospital_beds` + `healthcare_staff`; dan tapis `"All Districts"` pada data KPM supaya jumlah negeri tidak berganda.
-  * `ScienceDigitalRepository.kt`: ganti `hh_access_ict` (404) kepada API sah OpenDOSM (`hh_access_internet`, `icths_internet_device`, `icths_mobile_sex`), dan baiki carian serta penghurai kod `msic` / `mcoicop` mengikut kolum sebenar `desc_bm` / `desc_en` dan hierarki `item`/`class`/`group`/`division`/`section`.
+- Audit & Kemaskini Pematuhan Awam GitHub + Lesen MIT + UI Tab Info + Pembaikan API V2 — SELESAI.
+- Pembaikan Audit 8 Repositori — API Fix V3 (MYDataHub_API_Fix_V3.zip):
+  * `FuelModels.kt`, `FuelRepository.kt` & `FuelPriceScreen.kt`: sokongan penuh kolum subsidi baharu `ron95_budi95`, `ron95_skps`, `diesel_budi`, `diesel_skds` bersama harga pasaran tanpa subsidi (`cacheEmptyPayload = false`), serasi ke belakang dengan `DashboardScreen.kt`.
+  * `TransitRepository.kt`: menggantikan `mybas-seremban` (HTTP 404) kepada `mybas-kangar` (BAS.MY Kangar, Perlis — HTTP 200 aktif) supaya kesemua 12 agensi GTFS aktif.
+  * `WeatherRepository.kt`: menambah sokongan kolum `n_distancemas` bagi data gempa bumi MET dan menetapkan `cacheEmptyPayload = false` untuk ramalan cuaca serta gempa (mengekalkan `true` bagi amaran cuaca).
+  * `AppStrings.kt`: dikemas kini kepada 307 kunci dwibahasa BM/EN (mengekalkan penuh 303 kunci Tab Info & Pematuhan + 4 kunci subsidi minyak).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_API_Fix_V2.zip, push ke GitHub (branch main), dan uji paparan data Demografi (Populasi daerah), Kesihatan (Derma darah negeri + Katil/Kakitangan KKM) & Sains/Digital (Akses ICT + Kamus MSIC/MCOICOP) pada telefon.
+- Menunggu pengguna ekstrak MYDataHub_API_Fix_V3.zip, push ke GitHub (branch main), dan uji paparan Harga Minyak BUDI95/Diesel BUDI, GTFS BAS.MY Kangar & Cuaca/Gempa MET.
 
 [DALAM PERANCANGAN]
-- Audit URL 11 fail `*Repository.kt` & semakan sejarah rahsia Git (jika pengguna mahu semak semula selepas ini).
-- Penambahbaikan UI/UX, prestasi, atau tambahan set data baharu mengikut maklum balas pengguna.
+- Penambahbaikan UI/UX, prestasi, atau tambahan set data baharu (seperti cpi_state_inflation, epf_dividend, registrations_type_fuel) mengikut maklum balas pengguna.

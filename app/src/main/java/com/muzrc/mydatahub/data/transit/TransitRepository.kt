@@ -31,7 +31,7 @@ class TransitRepository(
             TransitAgencyOption("mybas_johor", "BAS.MY Johor Bahru", "Johor", "/gtfs-realtime/vehicle-position/mybas-johor"),
             TransitAgencyOption("mybas_ipoh", "BAS.MY Ipoh", "Perak", "/gtfs-realtime/vehicle-position/mybas-ipoh"),
             TransitAgencyOption("mybas_melaka", "BAS.MY Melaka", "Melaka", "/gtfs-realtime/vehicle-position/mybas-melaka"),
-            TransitAgencyOption("mybas_seremban", "BAS.MY Seremban", "N. Sembilan", "/gtfs-realtime/vehicle-position/mybas-seremban"),
+            TransitAgencyOption("mybas_kangar", "BAS.MY Kangar", "Perlis", "/gtfs-realtime/vehicle-position/mybas-kangar"),
             TransitAgencyOption("mybas_kota_bharu", "BAS.MY Kota Bharu", "Kelantan", "/gtfs-realtime/vehicle-position/mybas-kota-bharu"),
             TransitAgencyOption("mybas_alor_setar", "BAS.MY Alor Setar", "Kedah", "/gtfs-realtime/vehicle-position/mybas-alor-setar"),
             TransitAgencyOption("mybas_kuala_terengganu", "BAS.MY Kuala Terengganu", "Terengganu", "/gtfs-realtime/vehicle-position/mybas-kuala-terengganu")

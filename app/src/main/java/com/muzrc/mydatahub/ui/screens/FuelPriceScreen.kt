@@ -280,6 +280,64 @@ fun FuelPriceScreen(
                             }
                         }
 
+                        if (latest.ron95Budi95 != null || latest.dieselBudi != null) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = strings.fuelSubsidizedTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        val (db95Text, db95Good) = formatFuelDelta(delta?.ron95Budi95Delta, strings.fuelUnchanged)
+                                        StatKpiCardTemplate(
+                                            label = strings.fuelRon95BudiLabel,
+                                            value = formatRm(latest.ron95Budi95),
+                                            deltaText = "$db95Text ${strings.fuelPerLitre}",
+                                            isPositiveTrend = db95Good,
+                                            modifier = Modifier.weight(1f)
+                                        )
+
+                                        val (dbdText, dbdGood) = formatFuelDelta(delta?.dieselBudiDelta, strings.fuelUnchanged)
+                                        StatKpiCardTemplate(
+                                            label = strings.fuelDieselBudiLabel,
+                                            value = formatRm(latest.dieselBudi),
+                                            deltaText = "$dbdText ${strings.fuelPerLitre}",
+                                            isPositiveTrend = dbdGood,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+
+                                    if (latest.ron95Skps != null || latest.dieselSkds != null) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = "SKPS RON95: ${formatRm(latest.ron95Skps)}  •  SKDS Diesel: ${formatRm(latest.dieselSkds)}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Text(
+                                        text = strings.fuelMarketPriceTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(

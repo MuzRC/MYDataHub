@@ -31,7 +31,8 @@ class FuelRepository(
             bucket = BUCKET_CATALOGUE,
             cacheKey = CACHE_KEY_FUEL,
             ttlMs = TTL_FUEL_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
 
         val status = when (res) {
@@ -80,23 +81,32 @@ class FuelRepository(
             val ron97 = obj.doubleVal("ron97")
             val diesel = obj.doubleVal("diesel")
             val dieselEast = obj.doubleVal("diesel_eastmsia")
+            val ron95Budi = obj.doubleVal("ron95_budi95")
+            val ron95Skps = obj.doubleVal("ron95_skps")
+            val dieselBudi = obj.doubleVal("diesel_budi")
+            val dieselSkds = obj.doubleVal("diesel_skds")
 
             if (seriesType == "change_weekly") {
                 changeByDate[date] = FuelDelta(
                     ron95Delta = ron95,
                     ron97Delta = ron97,
                     dieselPeninsularDelta = diesel,
-                    dieselEastMsiaDelta = dieselEast
+                    dieselEastMsiaDelta = dieselEast,
+                    ron95Budi95Delta = ron95Budi,
+                    dieselBudiDelta = dieselBudi
                 )
             } else {
-                // Default / "level" series
                 levelRecords.add(
                     FuelPriceRecord(
                         date = date,
                         ron95 = ron95,
                         ron97 = ron97,
                         dieselPeninsular = diesel,
-                        dieselEastMsia = dieselEast
+                        dieselEastMsia = dieselEast,
+                        ron95Budi95 = ron95Budi,
+                        ron95Skps = ron95Skps,
+                        dieselBudi = dieselBudi,
+                        dieselSkds = dieselSkds
                     )
                 )
             }
@@ -114,7 +124,9 @@ class FuelRepository(
             ron95Delta = diff(latest?.ron95, previous?.ron95),
             ron97Delta = diff(latest?.ron97, previous?.ron97),
             dieselPeninsularDelta = diff(latest?.dieselPeninsular, previous?.dieselPeninsular),
-            dieselEastMsiaDelta = diff(latest?.dieselEastMsia, previous?.dieselEastMsia)
+            dieselEastMsiaDelta = diff(latest?.dieselEastMsia, previous?.dieselEastMsia),
+            ron95Budi95Delta = diff(latest?.ron95Budi95, previous?.ron95Budi95),
+            dieselBudiDelta = diff(latest?.dieselBudi, previous?.dieselBudi)
         )
 
         return FuelPriceBundle(
