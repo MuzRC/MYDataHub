@@ -1,0 +1,112 @@
+====================================================================
+PANDUAN HANDOFF AI — PROJEK APP DATA MALAYSIA (MYDataHub)
+====================================================================
+Nama Projek  : MYDataHub
+Repositori   : MuzRC/MYDataHub (branch: main)
+Pakej Android: com.muzrc.mydatahub
+Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
+Bahasa App   : Dwibahasa (Bahasa Melayu & English)
+Status       : Fasa 0A selesai dijana (Sedia sambung ke Fasa 0B sebelum push pertama)
+
+====================================================================
+BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
+====================================================================
+Aq sdh install tree, ko salin struktur fail ke fail teks, nama fail teks PANDUAN_HANDOFF_AI.txt, kemudian mark struktur tu tidak boleh dipadam / diubah oleh AI kecuali jika ada file yang dipadam atau diubah.
+
+1. Jana kod penuh untuk fail yang perlu diperbaiki dan simpan ke dalam folder zip sekali dengan laluan fail.
+
+2. Hanya bagi link download zip dalam chat dan jangan tunjuk kod. Fail panduan AI teks juga perlu dikemaskini setiap kali fail zip dijana.
+
+3. Jangan jana kod tanpa arahan.
+
+4. Bagi arahan termux git pull, rebase dan git push supaya tiada error masa push fail melalui termux.
+
+5. Sentiasa semak fail yang diperlukan dan minta pengguna bagi fail jika tiada dengan memberikan arahan termux salin fail ke folder download telefon.
+
+6. Jika kerja jana fail terlalu panjang sentiasa guna cara jana berfasa dan maklumkan kepada pengguna, semasa kerja berfasa jangan jana fail dari fasa sebelumnya kecuali jika ada fail perlu diubah.
+
+7. Sentiasa rekod senarai kerja yang sdh dilaksanakan, yang sedang dilaksanakan dan yang dalam perancangan untuk dilaksanakan.
+
+8. Semak jika app aq ada butang update manual dalam app yang download update terus menerus walau skrin off dan auto install update selepas download dan elakkan install freeze.
+
+Arahan ini dilarang dipadam.
+
+====================================================================
+BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
+[DIKUNCI — TIDAK BOLEH DIPADAM / DIUBAH OLEH AI KECUALI ADA FAIL DIPADAM ATAU DIUBAH]
+====================================================================
+.
+├── .github
+│   └── workflows
+│       └── android-release.yml
+├── .gitignore
+├── PANDUAN_HANDOFF_AI.txt
+├── README.md
+├── app
+│   ├── build.gradle.kts
+│   ├── proguard-rules.pro
+│   └── src
+│       └── main
+│           ├── AndroidManifest.xml
+│           └── res
+│               ├── drawable
+│               │   ├── ic_launcher_background.xml
+│               │   └── ic_launcher_foreground.xml
+│               ├── mipmap-anydpi-v26
+│               │   ├── ic_launcher.xml
+│               │   └── ic_launcher_round.xml
+│               ├── values
+│               │   ├── strings.xml
+│               │   └── themes.xml
+│               └── xml
+│                   └── file_paths.xml
+├── build.gradle.kts
+├── gradle.properties
+├── rust
+│   └── mydatahub_core
+│       ├── Cargo.toml
+│       └── src
+│           ├── cache.rs
+│           ├── geo.rs
+│           ├── lib.rs
+│           ├── rate_limiter.rs
+│           └── search.rs
+└── settings.gradle.kts
+
+====================================================================
+BAHAGIAN 3: REKOD STATUS KERJA
+====================================================================
+
+[SUDAH DILAKSANAKAN]
+- Mendaftar projek MYDataHub (MuzRC/MYDataHub) bersama pakej com.muzrc.mydatahub.
+- Memuktamadkan seni bina modular (4 templat UI guna semula, registri kategori, konteks lokasi sejagat, sistem Pin generik) & dwibahasa BM/EN.
+- Fasa 0A (Selesai dijana dalam MYDataHub_Fasa0A.zip):
+  * Konfigurasi Gradle projek (settings.gradle.kts, build.gradle.kts, gradle.properties, app/build.gradle.kts, proguard-rules.pro dengan R8 & keep-rule JNI).
+  * Teras natif Rust JNI (rust/mydatahub_core): enjin rate limiter sliding-window, pemampatan cache zlib, kiraan jarak Haversine, dan carian JSON offline.
+  * AndroidManifest.xml (kebenaran ForegroundService dataSync, WakeLock, FileProvider, RequestInstallPackages) serta ikon pelancar adaptif & tema.
+  * Workflow CI/CD GitHub Actions (.github/workflows/android-release.yml) auto-run pada push ke main: kompilasi Rust cargo-ndk, binaan APK bertandatangan, dan terbitan GitHub Release automatik.
+
+[SEDANG DILAKSANAKAN]
+- Fasa 0B (Seterusnya — menunggu arahan pengguna untuk jana zip Fasa 0B):
+  * Jambatan JNI Kotlin (RustCore.kt) & pengurus cache/rate-limit tempatan.
+  * Sistem dwibahasa BM/EN (AppStrings.kt) & simpanan tetapan/lokasi sejagat/Pin (DataStore).
+  * Rangka UI modular Jetpack Compose Material 3: navigasi 4 tab (Utama, Kategori, Pantau, Tetapan), registri 10 kategori, dan 4 templat UI guna semula.
+  * Sistem Butang Update Manual dalam app (Peraturan 8): semak GitHub Releases, Foreground Service + Partial WakeLock untuk muat turun berterusan walau skrin off, serta auto-install tanpa freeze selepas muat turun.
+
+[DALAM PERANCANGAN]
+- Fasa 1 (Data Masa Nyata & Harian Pertama):
+  * Kategori 1: Cuaca & Gempa Bumi (MET Malaysia - /weather/forecast, /weather/warning, /weather/warning/earthquake) + kiraan jarak gempa Rust.
+  * Sebahagian Kategori 3: Harga petrol & diesel mingguan (fuelprice) beserta graf sejarah.
+- Fasa 2 (Harga & Kos Sara Hidup Penuh):
+  * Kategori 3 (Penuh): PriceCatcher (pricecatcher, lookup_item, lookup_premise) menggunakan enjin carian/penapisan pantas Rust.
+- Fasa 3 (Pengangkutan, Ekonomi & Kenderaan):
+  * Kategori 2: Pengangkutan Awam GTFS Realtime (KTMB, Prasarana, BAS.MY) + penyahkod Protobuf Rust.
+  * Kategori 4: Kewangan, Ekonomi & Buruh (exchangerates_daily_1200, cpi_core, KDNK, buruh).
+  * Kategori 5: Pengangkutan & Kenderaan (Pendaftaran kenderaan JPJ, ridership_headline).
+- Fasa 4 (Demografi, Keselamatan & Sosial):
+  * Kategori 6: Demografi & Isi Rumah (population_district, population_dun, births, hies_district).
+  * Kategori 7: Keselamatan Awam (crime_district, kehakiman).
+  * Kategori 8: Kesihatan & Pendidikan (KKM, KPM).
+- Fasa 5 (Alam Sekitar, Utiliti & Digital):
+  * Kategori 9: Alam Sekitar & Utiliti (water_consumption, tenaga, pencemaran).
+  * Kategori 10: Sains, Digital & Kamus Data (msic, mcoicop, SDG, telekomunikasi).

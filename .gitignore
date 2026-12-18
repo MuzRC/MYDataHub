@@ -1,0 +1,23 @@
+# Gradle & Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+*.apk
+*.aab
+*.ap_
+*.jks
+*.keystore
+
+# Rust build artifacts
+rust/mydatahub_core/target/
+app/src/main/jniLibs/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
