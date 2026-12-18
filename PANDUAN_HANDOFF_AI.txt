@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 + Pematuhan Awam + Lesen MIT + Kemaskini UI & Tab Info + Hotfix AppStrings SELESAI!
+Status       : Fasa 5 + Pematuhan Awam + Lesen MIT + UI Tab Info + Pembaikan API Demografi/KKM/ICT SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -192,9 +192,14 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * `AppStrings.kt`: dikemaskini kepada 303 kunci dwibahasa BM/EN sepadan penuh.
 - Hotfix Kompilasi `AppStrings.kt` (MYDataHub_Hotfix_AppStrings.zip):
   * Membaiki ralat sintaks Kotlin pada baris 622 & 928 (`infoMitLicenseBody`) dengan menambah escape `\"AS IS\"` pada rentetan BM & EN serta mengesahkan kesemua 303 kunci mematuhi sintaks literal rentetan Kotlin.
+- Pembaikan API & Strim CSV Rasmi Demografi, KKM & Digital ICT (MYDataHub_API_Fix_V2.zip):
+  * `DataGovApiClient.kt`: tambah pilihan `cacheEmptyPayload` supaya respons kosong `[]` tidak tersangkut dalam cache, dan tambah fungsi `getOrTransformStream` (strim CSV baris-demi-baris jimat RAM + pengehad kadar Rust + tempoh bertenang anti-salah-guna 15–30 minit bagi melindungi pelayan awam).
+  * `DemographyRepository.kt`: strim sekali sahaja fail rasmi DOSM `storage.dosm.gov.my/population/population_district.csv`, tapis rekod jumlah keseluruhan semua daerah seluruh Malaysia ke dalam cache termampat kecil (TTL 30 hari, tukar negeri tanpa muat turun semula) beserta sandaran automatik API `population_state`.
+  * `HealthEducationRepository.kt`: strim sekali sahaja fail rasmi KKM `storage.data.gov.my/healthcare/blood_donations_state.csv` (tapis `blood_type=all`, simpan 45 hari terkini semua negeri dalam cache TTL 24 jam) beserta sandaran automatik `blood_donations`; ganti `healthcare_facilities` (404) kepada API sah `hospital_beds` + `healthcare_staff`; dan tapis `"All Districts"` pada data KPM supaya jumlah negeri tidak berganda.
+  * `ScienceDigitalRepository.kt`: ganti `hh_access_ict` (404) kepada API sah OpenDOSM (`hh_access_internet`, `icths_internet_device`, `icths_mobile_sex`), dan baiki carian serta penghurai kod `msic` / `mcoicop` mengikut kolum sebenar `desc_bm` / `desc_en` dan hierarki `item`/`class`/`group`/`division`/`section`.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Hotfix_AppStrings.zip, push ke GitHub (branch main) supaya GitHub Actions bina APK berjaya, dan uji paparan baharu 5-tab serta semua kemasan UI pada telefon.
+- Menunggu pengguna ekstrak MYDataHub_API_Fix_V2.zip, push ke GitHub (branch main), dan uji paparan data Demografi (Populasi daerah), Kesihatan (Derma darah negeri + Katil/Kakitangan KKM) & Sains/Digital (Akses ICT + Kamus MSIC/MCOICOP) pada telefon.
 
 [DALAM PERANCANGAN]
 - Audit URL 11 fail `*Repository.kt` & semakan sejarah rahsia Git (jika pengguna mahu semak semula selepas ini).

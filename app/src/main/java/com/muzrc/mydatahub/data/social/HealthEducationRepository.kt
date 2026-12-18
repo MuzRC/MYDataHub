@@ -10,9 +10,13 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import java.io.BufferedReader
 import java.net.URLEncoder
 
 class HealthEducationRepository(
@@ -23,8 +27,11 @@ class HealthEducationRepository(
 
     companion object {
         private const val BUCKET_CATALOGUE = "data-catalogue"
-        private const val TTL_BLOOD_MS = 12L * 60L * 60L * 1000L       // 12 hours
-        private const val TTL_SOCIAL_MS = 7L * 24L * 60L * 60L * 1000L // 7 days
+        private const val BUCKET_BLOOD_CSV = "kkm-blood-csv"
+        private const val BLOOD_STATE_CSV_URL = "https://storage.data.gov.my/healthcare/blood_donations_state.csv"
+        private const val TTL_BLOOD_CSV_MS = 24L * 60L * 60L * 1000L    // 24 hours
+        private const val TTL_BLOOD_API_MS = 12L * 60L * 60L * 1000L    // 12 hours
+        private const val TTL_SOCIAL_MS = 7L * 24L * 60L * 60L * 1000L  // 7 days
     }
 
     suspend fun loadHealthBundle(
@@ -35,41 +42,64 @@ class HealthEducationRepository(
         val encodedState = URLEncoder.encode(stateQuery, "UTF-8")
         val stateSlug = stateQuery.lowercase().replace(Regex("""[^a-z0-9]+"""), "_")
 
-        // 1. KKMNOW Daily Blood Donations by State (fallback to national if state has no rows)
-        val bloodRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=blood_donations_state&contains=$encodedState@state&sort=-date&limit=45",
-            bucket = BUCKET_CATALOGUE,
-            cacheKey = "health_blood_$stateSlug",
-            ttlMs = TTL_BLOOD_MS,
-            forceRefresh = forceRefresh
-        )
-        var donations = parseBloodDonations(extractPayload(bloodRes))
-        var status = toStatus(bloodRes)
-
-        if (donations.isEmpty() && bloodRes !is ApiFetchResult.Error) {
-            val natBlood = apiClient.getJson(
-                endpointPathAndQuery = "/data-catalogue?id=blood_donations&sort=-date&limit=45",
-                bucket = BUCKET_CATALOGUE,
-                cacheKey = "health_blood_malaysia",
-                ttlMs = TTL_BLOOD_MS,
-                forceRefresh = forceRefresh
-            )
-            donations = parseBloodDonations(extractPayload(natBlood))
-            status = toStatus(natBlood)
+        // 1. KKMNOW Daily Blood Donations by State (stream official KKM static CSV once, keep last 45 days per state)
+        val bloodCsvRes = apiClient.getOrTransformStream(
+            url = BLOOD_STATE_CSV_URL,
+            bucket = BUCKET_BLOOD_CSV,
+            cacheKey = "health_blood_state_csv_all_v2",
+            ttlMs = TTL_BLOOD_CSV_MS,
+            forceRefresh = forceRefresh,
+            maxPerMinute = 1,
+            minRefreshCooldownMs = 15L * 60L * 1000L
+        ) { reader ->
+            extractLatestBloodDonationsPerStateJson(reader, keepDaysPerState = 45)
         }
 
-        // 2. KKM Healthcare Facilities in user's state
-        val facRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=healthcare_facilities&contains=$encodedState@state&sort=-date&limit=80",
-            bucket = BUCKET_CATALOGUE,
-            cacheKey = "health_facilities_$stateSlug",
-            ttlMs = TTL_SOCIAL_MS,
-            forceRefresh = forceRefresh
-        )
-        val (facYear, facilities) = parseFacilities(extractPayload(facRes))
+        var donations = parseStateBloodDonationsFromCache(extractPayload(bloodCsvRes), stateQuery)
+        var status = toStatus(bloodCsvRes)
 
-        if (status is DataFeedStatus.Error && facilities.isNotEmpty()) {
-            status = toStatus(facRes)
+        // Fallback to national blood_donations API whenever state CSV is unavailable or state has no rows
+        if (donations.isEmpty()) {
+            val natBlood = apiClient.getJson(
+                endpointPathAndQuery = "/data-catalogue?id=blood_donations&sort=-date&limit=200",
+                bucket = BUCKET_CATALOGUE,
+                cacheKey = "health_blood_malaysia_v2",
+                ttlMs = TTL_BLOOD_API_MS,
+                forceRefresh = forceRefresh,
+                cacheEmptyPayload = false
+            )
+            donations = parseNationalBloodDonations(extractPayload(natBlood))
+            if (donations.isNotEmpty() || status is DataFeedStatus.Error) {
+                status = toStatus(natBlood)
+            }
+        }
+
+        // 2. KKM Official Hospital Beds & Healthcare Staff (verified live datasets replacing removed healthcare_facilities)
+        val bedsRes = apiClient.getJson(
+            endpointPathAndQuery = "/data-catalogue?id=hospital_beds&contains=$encodedState@state&sort=-date&limit=120",
+            bucket = BUCKET_CATALOGUE,
+            cacheKey = "health_hosp_beds_${stateSlug}_v2",
+            ttlMs = TTL_SOCIAL_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
+        val staffRes = apiClient.getJson(
+            endpointPathAndQuery = "/data-catalogue?id=healthcare_staff&contains=$encodedState@state&sort=-date&limit=120",
+            bucket = BUCKET_CATALOGUE,
+            cacheKey = "health_staff_${stateSlug}_v2",
+            ttlMs = TTL_SOCIAL_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
+
+        val (bedsYear, bedStats) = parseHospitalBeds(extractPayload(bedsRes))
+        val (staffYear, staffStats) = parseHealthcareStaff(extractPayload(staffRes))
+
+        val combinedFacilities = (bedStats + staffStats).sortedByDescending { it.count }
+        val facYear = listOf(bedsYear, staffYear).filter { it.isNotBlank() }.maxOrNull().orEmpty()
+
+        if (status is DataFeedStatus.Error && combinedFacilities.isNotEmpty()) {
+            status = if (bedStats.isNotEmpty()) toStatus(bedsRes) else toStatus(staffRes)
         }
 
         val last30 = donations.takeLast(30)
@@ -80,7 +110,7 @@ class HealthEducationRepository(
             totalLast30DaysDonations = last30.sumOf { it.dailyCount },
             donationTrendAscending = last30,
             facilitiesYear = facYear,
-            facilities = facilities,
+            facilities = combinedFacilities,
             status = status
         )
     }
@@ -98,9 +128,10 @@ class HealthEducationRepository(
         val schoolsRes = apiClient.getJson(
             endpointPathAndQuery = "/data-catalogue?id=schools_district&contains=$encodedState@state&sort=-date&limit=250",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "edu_schools_$stateSlug",
+            cacheKey = "edu_schools_${stateSlug}_v2",
             ttlMs = TTL_SOCIAL_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
         val schoolRows = parseSchoolRows(extractPayload(schoolsRes))
 
@@ -108,9 +139,10 @@ class HealthEducationRepository(
         val enrolRes = apiClient.getJson(
             endpointPathAndQuery = "/data-catalogue?id=enrolment_school_district&contains=$encodedState@state&sort=-date&limit=250",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "edu_enrol_$stateSlug",
+            cacheKey = "edu_enrol_${stateSlug}_v2",
             ttlMs = TTL_SOCIAL_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
         val enrolRows = parseEnrolmentRows(extractPayload(enrolRes))
 
@@ -119,10 +151,10 @@ class HealthEducationRepository(
         val latestYear = latestSchoolDate.take(4).ifBlank { latestEnrolDate.take(4) }
 
         val schoolLatest = schoolRows.filter {
-            it.date == latestSchoolDate && !it.district.equals("All", true) && it.district.isNotBlank()
+            it.date == latestSchoolDate && !isAggregateDistrict(it.district)
         }
         val enrolLatest = enrolRows.filter {
-            it.date == latestEnrolDate && !it.district.equals("All", true) && it.district.isNotBlank()
+            it.date == latestEnrolDate && !isAggregateDistrict(it.district)
         }
 
         val allDistrictNames = (schoolLatest.map { it.district } + enrolLatest.map { it.district })
@@ -188,42 +220,208 @@ class HealthEducationRepository(
         val count: Long
     )
 
-    private fun parseBloodDonations(payload: String?): List<BloodDonationPoint> {
+    /**
+     * Streams blood_donations_state.csv line-by-line (constant RAM) and keeps ONLY the latest
+     * [keepDaysPerState] daily totals (blood_type == "all") for each state.
+     */
+    private fun extractLatestBloodDonationsPerStateJson(
+        reader: BufferedReader,
+        keepDaysPerState: Int
+    ): String? {
+        val headerLine = reader.readLine() ?: return null
+        val headers = splitCsvLine(headerLine).map { it.trim().trim('\uFEFF').lowercase() }
+        val idxDate = headers.indexOf("date")
+        val idxState = headers.indexOf("state")
+        val idxBloodType = headers.indexOf("blood_type")
+        val idxDonations = headers.indexOf("donations").takeIf { it >= 0 } ?: headers.indexOf("daily")
+        if (idxDate < 0 || idxState < 0 || idxDonations < 0) return null
+
+        val maxIdx = maxOf(idxDate, idxState, idxBloodType, idxDonations)
+        val byState = LinkedHashMap<String, ArrayDeque<Pair<String, Long>>>()
+
+        var line = reader.readLine()
+        while (line != null) {
+            if (line.isNotBlank()) {
+                val cols = splitCsvLine(line)
+                if (cols.size > maxIdx) {
+                    val btOk = idxBloodType < 0 || cols[idxBloodType].trim().equals("all", ignoreCase = true)
+                    if (btOk) {
+                        val dt = cols[idxDate].trim()
+                        val st = cols[idxState].trim()
+                        val cnt = cols[idxDonations].trim().toLongOrNull()
+                            ?: cols[idxDonations].trim().toDoubleOrNull()?.toLong()
+                        if (dt.isNotBlank() && st.isNotBlank() && cnt != null) {
+                            val q = byState.getOrPut(st) { ArrayDeque(keepDaysPerState + 2) }
+                            q.addLast(dt to cnt)
+                            if (q.size > keepDaysPerState * 2) {
+                                // Compact periodically if unordered; usually CSV is chronological ascending
+                                while (q.size > keepDaysPerState) {
+                                    q.removeFirst()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            line = reader.readLine()
+        }
+
+        if (byState.isEmpty()) return null
+
+        val arr = buildJsonArray {
+            for ((st, deque) in byState) {
+                val latest = deque
+                    .associate { it.first to it.second }
+                    .entries
+                    .sortedBy { it.key }
+                    .takeLast(keepDaysPerState)
+                for ((dt, cnt) in latest) {
+                    add(
+                        buildJsonObject {
+                            put("state", st)
+                            put("date", dt)
+                            put("donations", cnt)
+                        }
+                    )
+                }
+            }
+        }
+        return arr.toString()
+    }
+
+    private fun parseStateBloodDonationsFromCache(
+        payload: String?,
+        stateQuery: String
+    ): List<BloodDonationPoint> {
         if (payload.isNullOrBlank()) return emptyList()
         val arr = parseJsonArray(payload) ?: return emptyList()
-        val grouped = mutableMapOf<String, Long>()
+        val q = stateQuery.trim().lowercase()
+        val matched = mutableMapOf<String, Long>()
+        val nationalFallback = mutableMapOf<String, Long>()
+
         for (el in arr) {
             val obj = el as? JsonObject ?: continue
-            val date = obj.str("date")
-            if (date.isBlank()) continue
-            val count = obj.longVal("daily") ?: obj.longVal("donations") ?: continue
-            grouped[date] = (grouped[date] ?: 0L) + count
+            val st = obj.str("state")
+            val dt = obj.str("date")
+            val cnt = obj.longVal("donations") ?: continue
+            if (dt.isBlank()) continue
+            val stLower = st.lowercase()
+            if (stLower == q || stLower.contains(q) || q.contains(stLower)) {
+                matched[dt] = cnt
+            } else if (stLower == "malaysia") {
+                nationalFallback[dt] = cnt
+            }
         }
-        return grouped.entries
+
+        val chosen = if (matched.isNotEmpty()) matched else nationalFallback
+        return chosen.entries
             .map { BloodDonationPoint(date = it.key, dailyCount = it.value) }
             .sortedBy { it.date }
     }
 
-    private fun parseFacilities(payload: String?): Pair<String, List<HealthFacilityStat>> {
+    private fun parseNationalBloodDonations(payload: String?): List<BloodDonationPoint> {
+        if (payload.isNullOrBlank()) return emptyList()
+        val arr = parseJsonArray(payload) ?: return emptyList()
+        val allTypeMap = mutableMapOf<String, Long>()
+        val sumPartsMap = mutableMapOf<String, Long>()
+
+        for (el in arr) {
+            val obj = el as? JsonObject ?: continue
+            val date = obj.str("date")
+            if (date.isBlank()) continue
+            val count = obj.longVal("donations") ?: obj.longVal("daily") ?: continue
+            val bt = obj.str("blood_type")
+            if (bt.isBlank() || bt.equals("all", ignoreCase = true)) {
+                allTypeMap[date] = (allTypeMap[date] ?: 0L) + count
+            } else {
+                sumPartsMap[date] = (sumPartsMap[date] ?: 0L) + count
+            }
+        }
+        val chosen = if (allTypeMap.isNotEmpty()) allTypeMap else sumPartsMap
+        return chosen.entries
+            .map { BloodDonationPoint(date = it.key, dailyCount = it.value) }
+            .sortedBy { it.date }
+    }
+
+    private fun parseHospitalBeds(payload: String?): Pair<String, List<HealthFacilityStat>> {
         if (payload.isNullOrBlank()) return "" to emptyList()
         val arr = parseJsonArray(payload) ?: return "" to emptyList()
         val rows = arr.mapNotNull { it as? JsonObject }
         val latestDate = rows.mapNotNull { it.str("date").ifBlank { null } }.maxOrNull().orEmpty()
         val latestRows = if (latestDate.isNotBlank()) rows.filter { it.str("date") == latestDate } else rows
 
+        // Prefer state-level aggregate rows (district == "All" / blank) to avoid double counting
+        val stateLevelRows = latestRows.filter {
+            val d = it.str("district")
+            d.isBlank() || isAggregateDistrict(d)
+        }.ifEmpty { latestRows }
+
+        val nonAll = stateLevelRows.filterNot { it.str("type").equals("all", ignoreCase = true) }
+        val targetRows = nonAll.ifEmpty { stateLevelRows }
+
         val agg = mutableMapOf<String, Long>()
-        for (obj in latestRows) {
-            val type = obj.str("facility").ifBlank { obj.str("type") }
-            if (type.isBlank()) continue
-            val count = obj.longVal("facilities") ?: obj.longVal("count") ?: continue
-            if (count > 0L) {
-                agg[type] = (agg[type] ?: 0L) + count
-            }
+        for (obj in targetRows) {
+            val rawType = obj.str("type")
+            val count = obj.longVal("beds") ?: continue
+            if (count <= 0L) continue
+            val label = mapBedTypeLabel(rawType)
+            agg[label] = (agg[label] ?: 0L) + count
         }
-        val stats = agg.entries
-            .map { HealthFacilityStat(facilityType = it.key, count = it.value) }
-            .sortedByDescending { it.count }
+        val stats = agg.entries.map { HealthFacilityStat(facilityType = it.key, count = it.value) }
         return latestDate.take(4) to stats
+    }
+
+    private fun parseHealthcareStaff(payload: String?): Pair<String, List<HealthFacilityStat>> {
+        if (payload.isNullOrBlank()) return "" to emptyList()
+        val arr = parseJsonArray(payload) ?: return "" to emptyList()
+        val rows = arr.mapNotNull { it as? JsonObject }
+        val latestDate = rows.mapNotNull { it.str("date").ifBlank { null } }.maxOrNull().orEmpty()
+        val latestRows = if (latestDate.isNotBlank()) rows.filter { it.str("date") == latestDate } else rows
+
+        val nonAll = latestRows.filterNot { it.str("type").equals("all", ignoreCase = true) }
+        val targetRows = nonAll.ifEmpty { latestRows }
+
+        val agg = mutableMapOf<String, Long>()
+        for (obj in targetRows) {
+            val rawType = obj.str("type")
+            val count = obj.longVal("staff") ?: continue
+            if (count <= 0L) continue
+            val label = mapStaffTypeLabel(rawType)
+            agg[label] = (agg[label] ?: 0L) + count
+        }
+        val stats = agg.entries.map { HealthFacilityStat(facilityType = it.key, count = it.value) }
+        return latestDate.take(4) to stats
+    }
+
+    private fun mapBedTypeLabel(raw: String): String = when (raw.trim().lowercase()) {
+        "all" -> "Jumlah Katil Hospital"
+        "hospital_moh", "moh" -> "Katil Hospital KKM"
+        "hospital_non_moh", "non_moh" -> "Katil Hospital Bukan KKM"
+        "hospital_private", "private" -> "Katil Hospital Swasta"
+        "special_medical_institution" -> "Katil Institusi Perubatan Khas"
+        else -> "Katil: ${prettifyKey(raw)}"
+    }
+
+    private fun mapStaffTypeLabel(raw: String): String = when (raw.trim().lowercase()) {
+        "all" -> "Jumlah Kakitangan Kesihatan"
+        "doctor", "doctors" -> "Doktor"
+        "nurse", "nurses" -> "Jururawat"
+        "community_nurse", "community_nurses" -> "Jururawat Masyarakat"
+        "dentist", "dentists" -> "Doktor Pergigian"
+        "pharmacist", "pharmacists" -> "Ahli Farmasi"
+        "optician", "opticians" -> "Juruoptik"
+        "optometrist", "optometrists" -> "Optometris"
+        "assistant_medical_officer", "amo" -> "Penolong Pegawai Perubatan"
+        else -> prettifyKey(raw)
+    }
+
+    private fun prettifyKey(raw: String): String {
+        return raw.trim()
+            .replace("_", " ")
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+            .ifBlank { "Lain-lain" }
     }
 
     private fun parseSchoolRows(payload: String?): List<EduRawRow> {
@@ -248,7 +446,6 @@ class HealthEducationRepository(
             val dist = obj.str("district")
             val date = obj.str("date")
             val stage = obj.str("stage").ifBlank { obj.str("level") }
-            // Avoid double-counting sex breakdown if "both" exists
             val sex = obj.str("sex")
             if (sex.isNotBlank() && !sex.equals("both", ignoreCase = true) && !sex.equals("overall", ignoreCase = true)) {
                 return@mapNotNull null
@@ -257,6 +454,30 @@ class HealthEducationRepository(
             if (dist.isBlank() || date.isBlank()) return@mapNotNull null
             EduRawRow(district = dist, date = date, stage = stage, count = count)
         }
+    }
+
+    private fun isAggregateDistrict(district: String): Boolean {
+        val d = district.trim().lowercase()
+        return d.isBlank() || d == "all" || d == "all districts" || d == "overall" || d == "semua"
+    }
+
+    private fun splitCsvLine(line: String): List<String> {
+        if (!line.contains('"')) return line.split(',')
+        val out = ArrayList<String>(6)
+        val sb = StringBuilder()
+        var inQuotes = false
+        for (ch in line) {
+            when {
+                ch == '"' -> inQuotes = !inQuotes
+                ch == ',' && !inQuotes -> {
+                    out.add(sb.toString())
+                    sb.setLength(0)
+                }
+                else -> sb.append(ch)
+            }
+        }
+        out.add(sb.toString())
+        return out
     }
 
     private fun extractPayload(res: ApiFetchResult): String? = when (res) {

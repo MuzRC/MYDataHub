@@ -29,51 +29,77 @@ class ScienceDigitalRepository(
     suspend fun loadDigitalAccessBundle(
         forceRefresh: Boolean = false
     ): DigitalAccessBundle = withContext(Dispatchers.IO) {
-        // Try official Household ICT Access dataset on data-catalogue, fallback to opendosm
-        var res = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=hh_access_ict&sort=-date&limit=120",
-            bucket = BUCKET_CATALOGUE,
-            cacheKey = "digital_hh_access_ict_120",
+        // 1. Official Household Internet Access (verified live OpenDOSM dataset: hh_access_internet)
+        val internetRes = apiClient.getJson(
+            endpointPathAndQuery = "/opendosm?id=hh_access_internet&sort=-date&limit=200",
+            bucket = BUCKET_OPENDOSM,
+            cacheKey = "digital_hh_access_internet_v2",
             ttlMs = TTL_DIGITAL_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
-        var parsed = parseIctPayload(extractPayload(res))
 
-        if (parsed.second.isEmpty()) {
-            val altRes = apiClient.getJson(
-                endpointPathAndQuery = "/opendosm?id=hh_access_ict&sort=-date&limit=120",
-                bucket = BUCKET_OPENDOSM,
-                cacheKey = "digital_opendosm_ict_120",
-                ttlMs = TTL_DIGITAL_MS,
-                forceRefresh = forceRefresh
-            )
-            val altParsed = parseIctPayload(extractPayload(altRes))
-            if (altParsed.second.isNotEmpty()) {
-                res = altRes
-                parsed = altParsed
-            }
-        }
+        // 2. Official ICT Device Access (verified live OpenDOSM dataset: icths_internet_device)
+        val deviceRes = apiClient.getJson(
+            endpointPathAndQuery = "/opendosm?id=icths_internet_device&sort=-date&limit=250",
+            bucket = BUCKET_OPENDOSM,
+            cacheKey = "digital_icths_device_v2",
+            ttlMs = TTL_DIGITAL_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
 
-        val (year, indicators) = parsed
-        val internet = indicators.firstOrNull { it.indicatorKey.contains("internet", true) }?.percentage
-        val mobile = indicators.firstOrNull {
+        // 3. Official Individual Mobile Phone Usage (verified live OpenDOSM dataset: icths_mobile_sex)
+        val mobileRes = apiClient.getJson(
+            endpointPathAndQuery = "/opendosm?id=icths_mobile_sex&sort=-date&limit=120",
+            bucket = BUCKET_OPENDOSM,
+            cacheKey = "digital_icths_mobile_v2",
+            ttlMs = TTL_DIGITAL_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
+
+        val (inetYear, inetStats) = parseHouseholdInternet(extractPayload(internetRes))
+        val (devYear, devStats) = parseIctDeviceAccess(extractPayload(deviceRes))
+        val (mobYear, mobStat) = parseMobileSex(extractPayload(mobileRes))
+
+        val combined = (inetStats + devStats + listOfNotNull(mobStat))
+            .distinctBy { it.indicatorKey.lowercase() }
+            .sortedByDescending { it.percentage }
+
+        val latestYear = listOf(inetYear, devYear, mobYear).filter { it.isNotBlank() }.maxOrNull().orEmpty()
+
+        val internetPct = inetStats.firstOrNull { it.indicatorKey.equals("internet_access_overall", true) }?.percentage
+            ?: combined.firstOrNull { it.indicatorKey.contains("internet", true) }?.percentage
+        val mobilePct = combined.firstOrNull {
             it.indicatorKey.contains("mobile", true) || it.indicatorKey.contains("telefon", true)
         }?.percentage
-        val computer = indicators.firstOrNull {
-            it.indicatorKey.contains("computer", true) || it.indicatorKey.contains("komputer", true)
+        val computerPct = combined.firstOrNull {
+            it.indicatorKey.contains("computer", true) ||
+                it.indicatorKey.contains("laptop", true) ||
+                it.indicatorKey.contains("desktop", true) ||
+                it.indicatorKey.contains("komputer", true)
         }?.percentage
-        val broadband = indicators.firstOrNull {
-            it.indicatorKey.contains("broadband", true) || it.indicatorKey.contains("jalur", true)
+        val broadbandPct = combined.firstOrNull {
+            it.indicatorKey.contains("broadband", true) ||
+                it.indicatorKey.contains("urban", true)
         }?.percentage
 
+        val status = when {
+            inetStats.isNotEmpty() -> toStatus(internetRes)
+            devStats.isNotEmpty() -> toStatus(deviceRes)
+            mobStat != null -> toStatus(mobileRes)
+            else -> toStatus(internetRes)
+        }
+
         DigitalAccessBundle(
-            latestYear = year,
-            internetAccessPct = internet,
-            mobilePhonePct = mobile,
-            computerAccessPct = computer,
-            broadbandPct = broadband,
-            indicators = indicators,
-            status = toStatus(res)
+            latestYear = latestYear,
+            internetAccessPct = internetPct,
+            mobilePhonePct = mobilePct,
+            computerAccessPct = computerPct,
+            broadbandPct = broadbandPct,
+            indicators = combined,
+            status = status
         )
     }
 
@@ -84,23 +110,51 @@ class ScienceDigitalRepository(
     ): LookupDictionaryBundle = withContext(Dispatchers.IO) {
         val cleanQuery = query.trim()
         val datasetId = if (type == LookupCodeType.MSIC) "msic" else "mcoicop"
-        val endpoint = if (cleanQuery.isNotBlank()) {
+        val cacheSlug = cleanQuery.lowercase().replace(Regex("""[^a-z0-9]+"""), "_").take(24)
+
+        var res: ApiFetchResult
+        var remoteEntries: List<LookupCodeEntry>
+
+        if (cleanQuery.isNotBlank()) {
             val enc = URLEncoder.encode(cleanQuery, "UTF-8")
-            "/data-catalogue?id=$datasetId&contains=$enc@description&limit=120"
+            // Verified column names from api.data.gov.my: desc_bm & desc_en
+            res = apiClient.getJson(
+                endpointPathAndQuery = "/data-catalogue?id=$datasetId&contains=$enc@desc_bm&limit=120",
+                bucket = BUCKET_CATALOGUE,
+                cacheKey = "lookup_${datasetId}_bm_${cacheSlug}_v2",
+                ttlMs = TTL_DIGITAL_MS,
+                forceRefresh = forceRefresh,
+                cacheEmptyPayload = false
+            )
+            remoteEntries = parseLookupEntries(extractPayload(res), type)
+
+            if (remoteEntries.isEmpty()) {
+                val enRes = apiClient.getJson(
+                    endpointPathAndQuery = "/data-catalogue?id=$datasetId&contains=$enc@desc_en&limit=120",
+                    bucket = BUCKET_CATALOGUE,
+                    cacheKey = "lookup_${datasetId}_en_${cacheSlug}_v2",
+                    ttlMs = TTL_DIGITAL_MS,
+                    forceRefresh = forceRefresh,
+                    cacheEmptyPayload = false
+                )
+                val enEntries = parseLookupEntries(extractPayload(enRes), type)
+                if (enEntries.isNotEmpty()) {
+                    res = enRes
+                    remoteEntries = enEntries
+                }
+            }
         } else {
-            "/data-catalogue?id=$datasetId&limit=150"
+            res = apiClient.getJson(
+                endpointPathAndQuery = "/data-catalogue?id=$datasetId&limit=150",
+                bucket = BUCKET_CATALOGUE,
+                cacheKey = "lookup_${datasetId}_default_v2",
+                ttlMs = TTL_DIGITAL_MS,
+                forceRefresh = forceRefresh,
+                cacheEmptyPayload = false
+            )
+            remoteEntries = parseLookupEntries(extractPayload(res), type)
         }
-        val cacheKey = "lookup_${datasetId}_${cleanQuery.lowercase().take(24)}"
 
-        val res = apiClient.getJson(
-            endpointPathAndQuery = endpoint,
-            bucket = BUCKET_CATALOGUE,
-            cacheKey = cacheKey,
-            ttlMs = TTL_DIGITAL_MS,
-            forceRefresh = forceRefresh
-        )
-
-        val remoteEntries = parseLookupEntries(extractPayload(res), type)
         if (remoteEntries.isNotEmpty()) {
             return@withContext LookupDictionaryBundle(
                 type = type,
@@ -133,43 +187,66 @@ class ScienceDigitalRepository(
         )
     }
 
-    private fun parseIctPayload(payload: String?): Pair<String, List<IctIndicatorStat>> {
+    private fun parseHouseholdInternet(payload: String?): Pair<String, List<IctIndicatorStat>> {
         if (payload.isNullOrBlank()) return "" to emptyList()
         val arr = parseJsonArray(payload) ?: return "" to emptyList()
-        val rows = arr.mapNotNull { it as? JsonObject }
-        val latestDate = rows.mapNotNull { it.str("date").ifBlank { null } }.maxOrNull().orEmpty()
-        val latestRows = if (latestDate.isNotBlank()) rows.filter { it.str("date") == latestDate } else rows
+        val allRows = arr.mapNotNull { it as? JsonObject }
+        val msiaRows = allRows.filter { it.str("state").equals("Malaysia", true) }.ifEmpty { allRows }
+        val latestDate = msiaRows.mapNotNull { it.str("date").ifBlank { null } }.maxOrNull().orEmpty()
+        val latestRows = if (latestDate.isNotBlank()) msiaRows.filter { it.str("date") == latestDate } else msiaRows
 
         val out = mutableListOf<IctIndicatorStat>()
         for (obj in latestRows) {
-            // Format A: long table with indicator / access / item + proportion / value
-            val ind = obj.str("access")
-                .ifBlank { obj.str("indicator") }
-                .ifBlank { obj.str("ict") }
-                .ifBlank { obj.str("type") }
-            val prop = obj.doubleVal("proportion")
-                ?: obj.doubleVal("percentage")
-                ?: obj.doubleVal("value")
-
-            if (ind.isNotBlank() && prop != null) {
-                out.add(IctIndicatorStat(indicatorKey = ind, percentage = prop, year = latestDate.take(4)))
-            } else {
-                // Format B: wide table with numeric columns like internet, mobile_phone, computer, etc.
-                for ((k, v) in obj) {
-                    val kl = k.lowercase()
-                    if (kl == "date" || kl == "state" || kl == "strata") continue
-                    val num = (v as? JsonPrimitive)?.doubleOrNull ?: continue
-                    if (num in 0.0..100.0) {
-                        out.add(IctIndicatorStat(indicatorKey = k, percentage = num, year = latestDate.take(4)))
-                    }
-                }
+            val strata = obj.str("strata").ifBlank { "overall" }.lowercase()
+            val prop = obj.doubleVal("proportion") ?: continue
+            val key = when (strata) {
+                "overall" -> "internet_access_overall"
+                "urban" -> "internet_access_urban"
+                "rural" -> "internet_access_rural"
+                else -> "internet_$strata"
             }
+            out.add(IctIndicatorStat(indicatorKey = key, percentage = prop, year = latestDate.take(4)))
         }
+        return latestDate.take(4) to out.distinctBy { it.indicatorKey }
+    }
 
-        val distinct = out
-            .distinctBy { it.indicatorKey.lowercase() }
-            .sortedByDescending { it.percentage }
-        return latestDate.take(4) to distinct
+    private fun parseIctDeviceAccess(payload: String?): Pair<String, List<IctIndicatorStat>> {
+        if (payload.isNullOrBlank()) return "" to emptyList()
+        val arr = parseJsonArray(payload) ?: return "" to emptyList()
+        val allRows = arr.mapNotNull { it as? JsonObject }
+        val msiaOverall = allRows.filter {
+            it.str("state").equals("Malaysia", true) &&
+                (it.str("strata").isBlank() || it.str("strata").equals("overall", true))
+        }.ifEmpty { allRows }
+        val latestDate = msiaOverall.mapNotNull { it.str("date").ifBlank { null } }.maxOrNull().orEmpty()
+        val latestRows = if (latestDate.isNotBlank()) msiaOverall.filter { it.str("date") == latestDate } else msiaOverall
+
+        val out = mutableListOf<IctIndicatorStat>()
+        for (obj in latestRows) {
+            val device = obj.str("device").ifBlank { obj.str("indicator") }
+            val prop = obj.doubleVal("proportion") ?: continue
+            if (device.isBlank()) continue
+            out.add(IctIndicatorStat(indicatorKey = device, percentage = prop, year = latestDate.take(4)))
+        }
+        return latestDate.take(4) to out.distinctBy { it.indicatorKey.lowercase() }
+    }
+
+    private fun parseMobileSex(payload: String?): Pair<String, IctIndicatorStat?> {
+        if (payload.isNullOrBlank()) return "" to null
+        val arr = parseJsonArray(payload) ?: return "" to null
+        val allRows = arr.mapNotNull { it as? JsonObject }
+        val msiaBoth = allRows.filter {
+            it.str("state").equals("Malaysia", true) &&
+                (it.str("sex").isBlank() || it.str("sex").equals("both", true))
+        }.ifEmpty { allRows }
+        val latestRow = msiaBoth.maxByOrNull { it.str("date") } ?: return "" to null
+        val prop = latestRow.doubleVal("proportion") ?: return "" to null
+        val year = latestRow.str("date").take(4)
+        return year to IctIndicatorStat(
+            indicatorKey = "mobile_phone_individual",
+            percentage = prop,
+            year = year
+        )
     }
 
     private fun parseLookupEntries(payload: String?, type: LookupCodeType): List<LookupCodeEntry> {
@@ -178,20 +255,29 @@ class ScienceDigitalRepository(
         val out = mutableListOf<LookupCodeEntry>()
         for (el in arr) {
             val obj = el as? JsonObject ?: continue
-            val code = obj.str("msic")
-                .ifBlank { obj.str("mcoicop") }
-                .ifBlank { obj.str("code") }
-                .ifBlank { obj.str("id") }
-            val descEn = obj.str("description_en")
+
+            val code = if (type == LookupCodeType.MSIC) {
+                firstValidCode(obj, "item", "class", "group", "division", "section", "msic", "code")
+            } else {
+                firstValidCode(obj, "subclass", "class", "group", "division", "mcoicop", "code")
+            }
+
+            val descEn = obj.str("desc_en")
+                .ifBlank { obj.str("description_en") }
                 .ifBlank { obj.str("description") }
-                .ifBlank { obj.str("desc_en") }
                 .ifBlank { obj.str("name") }
-            val descBm = obj.str("description_bm")
-                .ifBlank { obj.str("desc_bm") }
+            val descBm = obj.str("desc_bm")
+                .ifBlank { obj.str("description_bm") }
                 .ifBlank { descEn }
-            val grp = obj.str("section")
-                .ifBlank { obj.str("division") }
-                .ifBlank { obj.str("group") }
+
+            val sec = obj.str("section").takeIf { isValidCodeToken(it) }
+            val div = obj.str("division").takeIf { isValidCodeToken(it) }
+            val grp = when {
+                sec != null -> "Seksyen $sec"
+                div != null -> "Bahagian $div"
+                else -> obj.str("group").takeIf { isValidCodeToken(it) }.orEmpty()
+            }
+
             if (code.isBlank() || (descEn.isBlank() && descBm.isBlank())) continue
             out.add(
                 LookupCodeEntry(
@@ -204,6 +290,19 @@ class ScienceDigitalRepository(
             )
         }
         return out.distinctBy { it.code }
+    }
+
+    private fun firstValidCode(obj: JsonObject, vararg keys: String): String {
+        for (k in keys) {
+            val v = obj.str(k)
+            if (isValidCodeToken(v)) return v
+        }
+        return ""
+    }
+
+    private fun isValidCodeToken(raw: String): Boolean {
+        val t = raw.trim()
+        return t.isNotBlank() && t != "-" && !t.equals("overall", true) && !t.equals("null", true)
     }
 
     private fun extractPayload(res: ApiFetchResult): String? = when (res) {
