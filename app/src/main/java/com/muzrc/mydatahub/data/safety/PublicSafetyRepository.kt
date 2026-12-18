@@ -116,7 +116,8 @@ class PublicSafetyRepository(
         val typeBreakdown = detailRows
             .filter { it.date == latestDate && !it.type.equals("all", ignoreCase = true) && it.crimes > 0L }
             .groupBy { it.type to it.category }
-            .map { ((t, cat), rows) ->
+            .map { (key, rows) ->
+                val (t, cat) = key
                 CrimeTypeBreakdown(
                     rawType = t,
                     category = cat,

@@ -213,7 +213,8 @@ class HealthEducationRepository(
 
         val agg = mutableMapOf<String, Long>()
         for (obj in latestRows) {
-            val type = obj.str("facility").ifBlank { obj.str("type") }.ifBlank { continue }
+            val type = obj.str("facility").ifBlank { obj.str("type") }
+            if (type.isBlank()) continue
             val count = obj.longVal("facilities") ?: obj.longVal("count") ?: continue
             if (count > 0L) {
                 agg[type] = (agg[type] ?: 0L) + count
