@@ -49,11 +49,11 @@ import com.muzrc.mydatahub.BuildConfig
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
 import com.muzrc.mydatahub.core.location.MalaysiaLocations
 import com.muzrc.mydatahub.core.nativebridge.RustCore
-import com.muzrc.mydatahub.core.preferences.AppLanguage
 import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
 import com.muzrc.mydatahub.core.updater.UpdateUiState
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
+import com.muzrc.mydatahub.data.weather.WarningFormatter
 import com.muzrc.mydatahub.data.weather.WarningSeverity
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 
@@ -76,7 +76,15 @@ fun DashboardScreen(
         MalaysiaLocations.find(prefs.selectedState, prefs.selectedDistrict)
     }
 
-    val topWarning = weatherBundle?.warnings?.firstOrNull()
+    val formattedWarnings = remember(weatherBundle?.warnings, prefs.language, prefs.selectedState, prefs.selectedDistrict) {
+        WarningFormatter.formatList(
+            warnings = weatherBundle?.warnings.orEmpty(),
+            language = prefs.language,
+            userState = prefs.selectedState,
+            userDistrict = prefs.selectedDistrict
+        )
+    }
+    val topWarning = formattedWarnings.firstOrNull()
     val todayForecast = weatherBundle?.forecasts?.firstOrNull()
     val latestFuel = fuelBundle?.latest
 
@@ -85,7 +93,6 @@ fun DashboardScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header + Refresh Button
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -114,7 +121,6 @@ fun DashboardScreen(
             }
         }
 
-        // Update available banner
         if (updateState is UpdateUiState.Available) {
             item {
                 Card(
@@ -148,16 +154,18 @@ fun DashboardScreen(
             }
         }
 
-        // Automatic Active Weather Warning Banner
         if (topWarning != null) {
             item {
-                val warnColor = when (topWarning.severityLevel) {
+                val warnColor = when (topWarning.raw.severityLevel) {
                     WarningSeverity.SEVERE -> Color(0xFFDC2626)
                     WarningSeverity.MODERATE -> Color(0xFFD97706)
                     WarningSeverity.ADVISORY -> Color(0xFF0284C7)
                 }
-                val warnTitle = if (prefs.language == AppLanguage.EN) topWarning.titleEn else topWarning.titleBm
-                val warnText = if (prefs.language == AppLanguage.EN) topWarning.textEn else topWarning.textBm
+                val labelText = if (topWarning.affectsUserLocation) {
+                    "${strings.dashboardAlertActive} (${formattedWarnings.size}) • ${prefs.selectedState}"
+                } else {
+                    "${strings.dashboardAlertActive} (${formattedWarnings.size})"
+                }
 
                 Card(
                     shape = RoundedCornerShape(18.dp),
@@ -180,22 +188,22 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Bolt, contentDescription = null, tint = warnColor)
                         }
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "${strings.dashboardAlertActive} (${weatherBundle.warnings.size})",
+                                text = labelText,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = warnColor
                             )
                             Text(
-                                text = warnTitle,
+                                text = topWarning.badgeTitle,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = warnText,
+                                text = topWarning.summaryPreview,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
@@ -212,7 +220,6 @@ fun DashboardScreen(
             }
         }
 
-        // Global Location Bento Card
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -258,7 +265,6 @@ fun DashboardScreen(
             }
         }
 
-        // Live Weather Summary Bento Card (Phase 1)
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -343,7 +349,6 @@ fun DashboardScreen(
             }
         }
 
-        // Live Weekly Fuel Prices Bento Card (Phase 1)
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -419,7 +424,6 @@ fun DashboardScreen(
             }
         }
 
-        // Compact Engine Status Card
         item {
             val rustOk = RustCore.isNativeLoaded
             Card(
@@ -466,7 +470,6 @@ fun DashboardScreen(
             }
         }
 
-        // Quick Categories Section
         item {
             Text(
                 text = strings.quickCategoriesTitle,

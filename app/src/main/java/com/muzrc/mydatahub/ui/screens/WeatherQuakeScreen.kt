@@ -1,9 +1,13 @@
 package com.muzrc.mydatahub.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -22,10 +25,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.WaterDrop
@@ -47,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,18 +69,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
-import com.muzrc.mydatahub.core.preferences.AppLanguage
 import com.muzrc.mydatahub.core.preferences.PinnedItem
 import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
 import com.muzrc.mydatahub.data.weather.EarthquakeItem
+import com.muzrc.mydatahub.data.weather.FormattedWarning
+import com.muzrc.mydatahub.data.weather.WarningFormatter
 import com.muzrc.mydatahub.data.weather.WarningSeverity
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 import com.muzrc.mydatahub.data.weather.WeatherForecastDay
 import com.muzrc.mydatahub.data.weather.WeatherRepository
-import com.muzrc.mydatahub.data.weather.WeatherWarningItem
 import com.muzrc.mydatahub.ui.components.DataFeedStatus
 import com.muzrc.mydatahub.ui.components.DataStatusBanner
 import kotlinx.coroutines.launch
@@ -110,7 +120,15 @@ fun WeatherQuakeScreen(
         else -> DataFeedStatus.Loading
     }
 
-    val warnings = weatherBundle?.warnings.orEmpty()
+    val rawWarnings = weatherBundle?.warnings.orEmpty()
+    val formattedWarnings = remember(rawWarnings, prefs.language, prefs.selectedState, prefs.selectedDistrict) {
+        WarningFormatter.formatList(
+            warnings = rawWarnings,
+            language = prefs.language,
+            userState = prefs.selectedState,
+            userDistrict = prefs.selectedDistrict
+        )
+    }
     val earthquakes = weatherBundle?.earthquakes.orEmpty()
 
     val pinId = "weather_${activeLocationName.lowercase().replace(" ", "_")}"
@@ -121,8 +139,8 @@ fun WeatherQuakeScreen(
     val titleText = CategoryRegistry.findById(CategoryRegistry.ID_WEATHER_QUAKE)
         ?.title(prefs.language) ?: "Cuaca & Gempa Bumi"
 
-    val alertTabLabel = if (warnings.isNotEmpty()) {
-        "${strings.weatherTabAlerts} (${warnings.size})"
+    val alertTabLabel = if (formattedWarnings.isNotEmpty()) {
+        "${strings.weatherTabAlerts} (${formattedWarnings.size})"
     } else {
         strings.weatherTabAlerts
     }
@@ -218,7 +236,6 @@ fun WeatherQuakeScreen(
 
                 when (selectedTab) {
                     0 -> {
-                        // Search another Malaysian district/town
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(
@@ -309,7 +326,7 @@ fun WeatherQuakeScreen(
                     }
 
                     1 -> {
-                        if (warnings.isEmpty() && !isLoading) {
+                        if (formattedWarnings.isEmpty() && !isLoading) {
                             item {
                                 Card(
                                     shape = RoundedCornerShape(18.dp),
@@ -344,8 +361,14 @@ fun WeatherQuakeScreen(
                                 }
                             }
                         } else {
-                            items(warnings, key = { it.id }) { warning ->
-                                WeatherWarningCard(warning = warning, language = prefs.language)
+                            val autoExpandSingle = formattedWarnings.size == 1
+                            items(formattedWarnings, key = { it.raw.id }) { formatted ->
+                                StructuredWeatherWarningCard(
+                                    warning = formatted,
+                                    userState = prefs.selectedState,
+                                    userDistrict = prefs.selectedDistrict,
+                                    initiallyExpanded = autoExpandSingle
+                                )
                             }
                         }
                     }
@@ -369,6 +392,7 @@ fun WeatherQuakeScreen(
                             items(earthquakes, key = { it.id }) { quake ->
                                 EarthquakeCard(
                                     quake = quake,
+                                    formattedTime = WarningFormatter.formatDateTime(quake.localDateTime, prefs.language),
                                     userDistrictLabel = "${prefs.selectedDistrict}, ${prefs.selectedState}"
                                 )
                             }
@@ -611,88 +635,299 @@ private fun ForecastDayCard(day: WeatherForecastDay) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WeatherWarningCard(
-    warning: WeatherWarningItem,
-    language: AppLanguage
+private fun StructuredWeatherWarningCard(
+    warning: FormattedWarning,
+    userState: String,
+    userDistrict: String,
+    initiallyExpanded: Boolean
 ) {
     val strings = LocalAppStrings.current
-    val accent = when (warning.severityLevel) {
+    var expanded by remember(warning.raw.id, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
+
+    val accent = when (warning.raw.severityLevel) {
         WarningSeverity.SEVERE -> Color(0xFFDC2626)
         WarningSeverity.MODERATE -> Color(0xFFD97706)
         WarningSeverity.ADVISORY -> Color(0xFF0284C7)
     }
 
-    val title = if (language == AppLanguage.EN) warning.titleEn else warning.titleBm
-    val heading = if (language == AppLanguage.EN) warning.headingEn else warning.headingBm
-    val body = if (language == AppLanguage.EN) warning.textEn else warning.textBm
-    val instruction = if (language == AppLanguage.EN) warning.instructionEn else warning.instructionBm
-
     Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .clickable { expanded = !expanded }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                color = accent.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(8.dp)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                Surface(
+                    color = accent.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(8.dp)
                 ) {
-                    Icon(Icons.Rounded.Bolt, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
-                    Text(
-                        text = title,
-                        color = accent,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Bolt,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = warning.badgeTitle,
+                            color = accent,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                if (warning.affectsUserLocation) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "${strings.warningAffectsYourState} ($userState)",
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
-            if (heading.isNotBlank() && heading != title) {
+
+            if (!warning.displayHeadline.isNullOrBlank()) {
                 Text(
-                    text = heading,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            if (body.isNotBlank()) {
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = warning.displayHeadline,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
-            if (instruction.isNotBlank()) {
-                Text(
-                    text = instruction,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (warning.issuedAt.isNotBlank() || warning.validTo.isNotBlank()) {
-                HorizontalDivider()
-                val timeText = buildString {
-                    if (warning.issuedAt.isNotBlank()) {
-                        append("${strings.weatherIssuedLabel}: ${warning.issuedAt}")
-                    }
-                    if (warning.validTo.isNotBlank()) {
-                        if (isNotEmpty()) append("  •  ")
-                        append("${strings.weatherValidLabel}: ${warning.validTo}")
+
+            if (warning.affectedAreas.isNotEmpty()) {
+                val maxPreviewChips = 5
+                val visibleAreas = if (expanded) {
+                    warning.affectedAreas
+                } else {
+                    warning.affectedAreas.take(maxPreviewChips)
+                }
+                val hiddenCount = (warning.affectedAreas.size - maxPreviewChips).coerceAtLeast(0)
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = strings.warningAffectedAreasLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        visibleAreas.forEach { area ->
+                            val isUserArea = WarningFormatter.matchesAreaForUser(area, userState, userDistrict)
+                            Surface(
+                                color = if (isUserArea) {
+                                    accent.copy(alpha = 0.22f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
+                                },
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = area,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (isUserArea) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isUserArea) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        if (!expanded && hiddenCount > 0) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = strings.warningMoreAreasFormat.format(hiddenCount),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
                     }
                 }
+            }
+
+            if (!expanded) {
                 Text(
-                    text = timeText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = warning.summaryPreview,
+                    style = MaterialTheme.typography.bodySmall,
+                    lineHeight = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
+            } else {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    warning.sections.forEach { section ->
+                        if (section.header.isNotBlank()) {
+                            Text(
+                                text = section.header,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        section.points.forEach { point ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    if (point.title.isNotBlank() || point.numberLabel.isNotBlank()) {
+                                        val pointHeader = listOf(point.numberLabel, point.title)
+                                            .filter { it.isNotBlank() }
+                                            .joinToString(" ")
+                                        Text(
+                                            text = pointHeader,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = accent
+                                        )
+                                    }
+                                    Text(
+                                        text = point.body,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 20.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (warning.instruction.isNotBlank()) {
+                        Surface(
+                            color = accent.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Info,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = strings.warningSafetyAdviceLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = accent
+                                    )
+                                    Text(
+                                        text = warning.instruction,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        lineHeight = 19.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (warning.formattedIssued.isNotBlank() || warning.formattedValidTo.isNotBlank()) {
+                        Icon(
+                            Icons.Rounded.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        val timeSummary = buildString {
+                            if (warning.formattedIssued.isNotBlank()) {
+                                append("${strings.weatherIssuedLabel}: ${warning.formattedIssued}")
+                            }
+                            if (warning.formattedValidTo.isNotBlank()) {
+                                if (isNotEmpty()) append(" • ")
+                                append("${strings.weatherValidLabel}: ${warning.formattedValidTo}")
+                            }
+                        }
+                        Text(
+                            text = timeSummary,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(
+                        text = if (expanded) strings.warningHideDetailsBtn else strings.warningShowFullBtn,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }
@@ -701,6 +936,7 @@ private fun WeatherWarningCard(
 @Composable
 private fun EarthquakeCard(
     quake: EarthquakeItem,
+    formattedTime: String,
     userDistrictLabel: String
 ) {
     val strings = LocalAppStrings.current
@@ -754,7 +990,7 @@ private fun EarthquakeCard(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = quake.localDateTime,
+                    text = formattedTime.ifBlank { quake.localDateTime },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

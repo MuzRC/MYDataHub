@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 1 (1A + 1B) SELESAI — Sedia push untuk binaan & ujian APK Fasa 1
+Status       : Fasa 1 + Pembaikan UI Amaran Cuaca Berstruktur SELESAI — Sedia push & uji
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -82,6 +82,7 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               │   │   ├── FuelModels.kt
 │           │               │   │   └── FuelRepository.kt
 │           │               │   └── weather
+│           │               │       ├── WarningFormatter.kt
 │           │               │       ├── WeatherModels.kt
 │           │               │       └── WeatherRepository.kt
 │           │               └── ui
@@ -128,22 +129,20 @@ BAHAGIAN 3: REKOD STATUS KERJA
 ====================================================================
 
 [SUDAH DILAKSANAKAN]
-- Fasa 0 (0A, 0B & Hotfix CI/Rust) — LULUS BINAAN APK PERTAMA:
+- Fasa 0 (0A, 0B & Hotfix CI/Rust) — LULUS BINAAN APK:
   * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core), dwibahasa BM/EN, tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, registri 10 kategori, 4 templat UI guna semula.
   * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
   * Sistem Butang Update Manual dalam app (Peraturan 8): Foreground Service dataSync + WakeLock + WifiLock + HTTP Range resume (skrin off selamat) & auto-install tanpa freeze.
-- Fasa 1A (MYDataHub_Fasa1A.zip):
-  * Klien API berpusat DataGovApiClient.kt (Rust sliding-window rate limiter 4 req/minit + cache zlib).
-  * Model & repositori Cuaca/Amaran/Gempa MET Malaysia (WeatherModels.kt, WeatherRepository.kt + RustCore.haversineKm).
-  * Model & repositori Harga Minyak Mingguan (FuelModels.kt, FuelRepository.kt).
-  * Kemas kini AppStrings.kt (BM/EN), CategoryRegistry.kt & MYDataHubApp.kt.
-- Fasa 1B (MYDataHub_Fasa1B.zip):
-  * Skrin penuh Cuaca & Gempa Bumi (WeatherQuakeScreen.kt): 3 sub-tab (Ramalan 7 Hari + carian daerah lain, Amaran Cuaca berkod warna dwibahasa, Gempa Bumi dengan jarak Haversine Rust dari lokasi pengguna) + Pin ke Pantau.
-  * Skrin penuh Harga Minyak (FuelPriceScreen.kt): kad 4 jenis bahan api (RON95, RON97, Diesel Semenanjung, Diesel Sabah/Sarawak/Labuan) dengan petunjuk perubahan mingguan, graf garisan sejarah interaktif (Canvas natif: 3B/6B/1T & penapis siri), jadual 10 minggu terkini, dan pratonton PriceCatcher Fasa 2.
-  * Kemas kini DashboardScreen.kt (sepanduk amaran cuaca automatik, kad ringkasan Cuaca & Harga Minyak langsung, butang segar semula), MYDataHubRoot.kt (navigasi aktif Fasa 1 sambil kekalkan auto-install Peraturan 8), dan MainActivity.kt.
+- Fasa 1 (1A + 1B) — LULUS BINAAN & BERJAYA PASANG:
+  * Klien API berpusat DataGovApiClient.kt (Rust rate limiter 4 req/minit + cache zlib).
+  * Skrin penuh Cuaca & Gempa Bumi MET Malaysia (Ramalan 7 Hari, Amaran, Gempa Bumi + jarak Haversine Rust) dan Harga Minyak Mingguan + graf sejarah Canvas + Dashboard langsung.
+- Pembaikan UI Amaran Cuaca (MYDataHub_Fasa1_FixAmaran.zip):
+  * Menambah pemformat teks amaran berstruktur (WarningFormatter.kt) untuk memecahkan teks mentah MET Malaysia mengikut Seksyen (SEKSYEN A/B) & poin bernombor (1), 2)), mengekstrak cip kawasan terlibat secara automatik, membuang tajuk huruf besar yang berulang, serta memformat tarikh ISO kepada format mesra pembaca tanpa label "Sah hingga:" kosong.
+  * Menaik taraf WeatherQuakeScreen.kt dengan kad Amaran boleh buka/tutup (expandable) yang meletakkan amaran melibatkan negeri aktif pengguna di bahagian paling atas bersama lencana "Melibatkan Negeri Anda" dan serlahan cip kawasan.
+  * Mengemas kini sepanduk amaran di DashboardScreen.kt serta kamus dwibahasa AppStrings.kt.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Fasa1B.zip, push ke GitHub untuk binaan APK Fasa 1 (boleh diuji terus menggunakan butang Update Manual dalam app sedia ada!), dan memberi arahan untuk Fasa 2.
+- Menunggu pengguna ekstrak MYDataHub_Fasa1_FixAmaran.zip, push ke GitHub, dan mengesahkan paparan Amaran sudah kemas sebelum masuk Fasa 2.
 
 [DALAM PERANCANGAN]
 - Fasa 2 (Harga & Kos Sara Hidup Penuh):
