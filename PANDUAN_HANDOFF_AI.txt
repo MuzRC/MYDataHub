@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 (5A + 5B) + Kemaskini Pematuhan Awam GitHub SELESAI — KESEMUA 10/10 KATEGORI AKTIF!
+Status       : Fasa 5 (5A + 5B) + Pematuhan Awam GitHub + Lesen MIT SELESAI — MENUNGGU AUDIT 11 REPOSITORI & RAHSIA GIT
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -41,6 +41,7 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │   └── workflows
 │       └── android-release.yml
 ├── .gitignore
+├── LICENSE
 ├── PANDUAN_HANDOFF_AI.txt
 ├── README.md
 ├── app
@@ -181,20 +182,19 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Auto-Refresh WorkManager patuh had kadar + 4 saluran Notification Bar Android dengan anti-spam & deep-link.
   * Kategori 1 (Cuaca & Gempa MET), Kategori 2 (GTFS Realtime Protobuf Rust), Kategori 3 (Harga Minyak + PriceCatcher Rust), Kategori 4 (Ekonomi/BNM/OpenDOSM), Kategori 5 (Penumpang Rel/Bas + Pendaftaran JPJ Rust), Kategori 6 (Demografi & Isi Rumah), Kategori 7 (Keselamatan Awam PDRM), dan Kategori 8 (Kesihatan KKM & Pendidikan KPM).
 - Fasa 5A (MYDataHub_Fasa5A.zip):
-  * Model & repositori Kategori 9 (Alam Sekitar & Utiliti: water_consumption, water_production, electricity_consumption, air_pollution) dan Kategori 10 (Sains, Digital & Kamus Kod: hh_access_ict, MSIC & MCOICOP beserta sandaran rujukan pantas DOSM).
-  * Kemas kini CategoryRegistry.kt (10/10 AKTIF), AppStrings.kt & MYDataHubApp.kt.
+  * Model & repositori Kategori 9 (Alam Sekitar & Utiliti) dan Kategori 10 (Sains, Digital & Kamus Kod MSIC/MCOICOP).
 - Fasa 5B (MYDataHub_Fasa5B.zip):
-  * Skrin penuh Kategori 9 (EnvironmentUtilitiesScreen.kt) dan Kategori 10 (ScienceDigitalScreen.kt) beserta penyambungan akhir navigasi dalam MYDataHubRoot.kt & MainActivity.kt (melengkapkan 10/10 kategori sambil mengekalkan penuh auto-install Peraturan 8 & Floating Update Banner).
+  * Skrin penuh Kategori 9 & Kategori 10 beserta penyambungan navigasi akhir (10/10 kategori aktif, kekal penuh auto-install Peraturan 8 & Floating Update Banner).
 - Audit & Kemaskini Pematuhan Awam GitHub (MYDataHub_Compliance_Update.zip):
-  * Audit 9 fail teras (ikon, label, manifest, klien API, pemformat amaran, tetapan, skrin utama, rentetan dwibahasa & README) — lulus dari sudut Akta Lambang & Nama, etika API/had kadar, dan PDPA 2010 untuk edaran awam GitHub.
-  * README.md: Dokumentasi lengkap dengan penafian rasmi ("bukan aplikasi rasmi kerajaan"), jadual kredit sumber data CC BY 4.0, peringatan kecemasan, dan dasar privasi PDPA 2010.
-  * AppStrings.kt: Tambahan 9 kunci dwibahasa BM/EN (kini 284 kunci) bagi penafian, sumber agensi, privasi dan portal rasmi.
-  * SettingsScreen.kt: Diperluas seksyen Tentang, Penafian & Lesen Data dengan penafian bebas, senarai penuh agensi CC BY 4.0, privasi PDPA, peringatan kecemasan, dan pautan terus boleh klik ke portal rasmi (data.gov.my, OpenDOSM, MET, BNM, CC BY 4.0) sambil mengekalkan 100% sistem kemas kini manual Peraturan 8.
-  * DashboardScreen.kt: Tambahan nota kaki ringkas status aplikasi bebas pihak ketiga, lesen CC BY 4.0 & peringatan rujuk saluran rasmi kecemasan.
-  * WarningFormatter.kt: Diperbaiki pengekstrakan kawasan (`addCleanAreaTokens`) supaya nama daerah di dalam kurungan daripada teks amaran rasmi MET Malaysia tidak lagi dibuang dan dipaparkan tepat pada cip kawasan terjejas.
+  * Audit 9 fail teras (lulus Akta Lambang & Nama, etika API/had kadar, PDPA 2010).
+  * Kemaskini README.md, AppStrings.kt (284 kunci BM/EN), SettingsScreen.kt (penafian, sumber CC BY 4.0, privasi & pautan portal rasmi), DashboardScreen.kt (nota kaki penafian) & WarningFormatter.kt (kekalkan daerah dalam kurungan MET).
+- Penambahan Lesen MIT (MYDataHub_License_MIT.zip):
+  * Fail baharu `LICENSE` (MIT License 2026 Musa Bin Sarudin — klausa "AS IS" & had liabiliti kod sumber) ditambah di akar projek dan direkod dalam struktur tree dikunci.
+  * `README.md` dikemaskini dengan seksyen Lesen Kod Sumber (MIT) yang membezakan lesen kod sumber (MIT) daripada lesen data kerajaan (CC BY 4.0).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Compliance_Update.zip, push ke GitHub (branch main), semak halaman README awam & binaan APK terkini, serta menjalankan ujian menyeluruh pada telefon.
+- Menunggu pengguna memuat naik 11 fail `*Repository.kt`, `.gitignore`, `app/build.gradle.kts`, dan `.github/workflows/android-release.yml` untuk audit penuh semua URL API (pastikan tiada HTML scraping paksa) serta menyemak sejarah commit Git bagi memastikan tiada fail keystore/rahsia bocor ke repo public.
+- Menunggu pengguna ekstrak MYDataHub_License_MIT.zip (selepas MYDataHub_Compliance_Update.zip) dan push ke GitHub (branch main).
 
 [DALAM PERANCANGAN]
 - Penambahbaikan UI/UX, prestasi, atau tambahan set data baharu mengikut maklum balas pengguna selepas menguji versi lengkap 10/10 kategori ini.

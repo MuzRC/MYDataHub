@@ -68,6 +68,12 @@ Lesen data terbuka: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 ---
 
+## Lesen Kod Sumber
+
+Kod sumber aplikasi ini dilesenkan di bawah **MIT License** — lihat fail [LICENSE](LICENSE) untuk butiran penuh termasuk klausa penafian jaminan (*"AS IS"*) dan had liabiliti. Lesen ini terpakai kepada kod sumber aplikasi sahaja; set data awam kekal tertakluk kepada lesen **CC BY 4.0** dan terma agensi sumber masing-masing.
+
+---
+
 ## Pembangun
 
 Dibangunkan oleh **Musa Bin Sarudin (MuzRC)**.
