@@ -295,6 +295,16 @@ interface AppStrings {
     val digMcoicopLabel: String
     val digBuiltInRefBadge: String
     val digNoCodesFound: String
+    // Compliance: Legal Disclaimer, Official Sources & Privacy
+    val disclaimerBannerShort: String
+    val disclaimerEmergencyNote: String
+    val aboutIndependentTitle: String
+    val aboutIndependentBody: String
+    val aboutLicenseTitle: String
+    val aboutSourcesBody: String
+    val aboutPrivacyTitle: String
+    val aboutPrivacyBody: String
+    val aboutOfficialPortalsTitle: String
 }
 
 object StringsBM : AppStrings {
@@ -365,7 +375,7 @@ object StringsBM : AppStrings {
     override val installPermissionHint: String = "Sila benarkan pemasangan daripada sumber ini supaya auto-install berjalan lancar."
     override val cancelDownloadBtn: String = "Batal"
     override val updateErrorPrefix: String = "Ralat kemas kini: "
-    override val sectionAbout: String = "Tentang & Lesen Data"
+    override val sectionAbout: String = "Tentang, Penafian & Lesen Data"
     override val attributionBody: String = "Sumber data terbuka rasmi kerajaan Malaysia daripada data.gov.my di bawah lesen CC BY 4.0. Aplikasi bebas ini bukan aplikasi rasmi kerajaan."
     override val dataLoading: String = "Memuatkan data..."
     override val dataCachedPrefix: String = "Data Cache Tempatan"
@@ -573,6 +583,15 @@ object StringsBM : AppStrings {
     override val digMcoicopLabel: String = "MCOICOP (Perbelanjaan)"
     override val digBuiltInRefBadge: String = "Mod Rujukan Pantas DOSM"
     override val digNoCodesFound: String = "Tiada kod sepadan ditemui."
+    override val disclaimerBannerShort: String = "Aplikasi bebas pihak ketiga • Sumber data: data.gov.my (CC BY 4.0)"
+    override val disclaimerEmergencyNote: String = "Data dipaparkan seadanya dan mungkin dicache. Bagi situasi kecemasan, rujuk saluran rasmi MET, NADMA, KKM atau PDRM."
+    override val aboutIndependentTitle: String = "Penafian Aplikasi Bebas"
+    override val aboutIndependentBody: String = "MYDataHub dibangunkan secara bebas oleh pihak ketiga dan BUKAN aplikasi rasmi, tidak bergabung dengan, serta tidak disokong oleh Kerajaan Malaysia atau mana-mana agensi kerajaan."
+    override val aboutLicenseTitle: String = "Lesen & Sumber Data Terbuka (CC BY 4.0)"
+    override val aboutSourcesBody: String = "Data diperoleh terus daripada API terbuka awam: data.gov.my, OpenDOSM (DOSM), MET Malaysia, Bank Negara Malaysia (BNM Open API), KPDN (PriceCatcher), JPJ, PDRM, KKM (KKMNOW), KPM dan suapan GTFS terbuka."
+    override val aboutPrivacyTitle: String = "Privasi (PDPA 2010)"
+    override val aboutPrivacyBody: String = "Aplikasi ini tidak mengumpul, menjejak atau menjual data peribadi pengguna. Pilihan lokasi negeri/daerah dan senarai pantau hanya disimpan secara tempatan di dalam peranti anda."
+    override val aboutOfficialPortalsTitle: String = "Portal Rasmi Sumber Data"
 }
 
 object StringsEN : AppStrings {
@@ -643,7 +662,7 @@ object StringsEN : AppStrings {
     override val installPermissionHint: String = "Please allow installs from this source for seamless auto-install."
     override val cancelDownloadBtn: String = "Cancel"
     override val updateErrorPrefix: String = "Update error: "
-    override val sectionAbout: String = "About & Data License"
+    override val sectionAbout: String = "About, Disclaimer & Data License"
     override val attributionBody: String = "Powered by official Malaysia open datasets from data.gov.my under CC BY 4.0 license. This independent app is not an official government app."
     override val dataLoading: String = "Loading data..."
     override val dataCachedPrefix: String = "Local Cached Data"
@@ -851,6 +870,15 @@ object StringsEN : AppStrings {
     override val digMcoicopLabel: String = "MCOICOP (Spending)"
     override val digBuiltInRefBadge: String = "DOSM Quick Reference Mode"
     override val digNoCodesFound: String = "No matching codes found."
+    override val disclaimerBannerShort: String = "Independent third-party app • Data source: data.gov.my (CC BY 4.0)"
+    override val disclaimerEmergencyNote: String = "Data is provided as-is and may be cached. For emergencies, always refer to official MET, NADMA, MOH or PDRM channels."
+    override val aboutIndependentTitle: String = "Independent App Disclaimer"
+    override val aboutIndependentBody: String = "MYDataHub is an independent third-party application and is NOT an official app, nor affiliated with or endorsed by the Government of Malaysia or any government agency."
+    override val aboutLicenseTitle: String = "Open Data License & Sources (CC BY 4.0)"
+    override val aboutSourcesBody: String = "Data is fetched directly from official public APIs: data.gov.my, OpenDOSM (DOSM), MET Malaysia, Bank Negara Malaysia (BNM Open API), KPDN (PriceCatcher), JPJ, PDRM, MOH (KKMNOW), MOE and public GTFS feeds."
+    override val aboutPrivacyTitle: String = "Privacy (PDPA 2010)"
+    override val aboutPrivacyBody: String = "This app does not collect, track or sell personal user data. Your selected state/district and watchlist preferences are stored strictly locally on your device."
+    override val aboutOfficialPortalsTitle: String = "Official Data Source Portals"
 }
 
 fun stringsFor(language: AppLanguage): AppStrings =

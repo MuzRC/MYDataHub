@@ -45,9 +45,10 @@ object WarningFormatter {
     private val POINT_SPLIT_REGEX = Regex("""(?=(?:^|\s)\d+\)\s+)""")
     private val POINT_NUMBER_REGEX = Regex("""^(\d+\))\s*(.*)$""")
     private val POINT_CAPS_TITLE_REGEX = Regex("""^([A-Z0-9][A-Z0-9\s\-/()]{3,}?)\s+(?=[A-Z][a-z])""")
+    private val PAREN_GROUP_REGEX = Regex("""\(([^)]+)\)""")
 
     private val AREA_SEGMENT_REGEX = Regex(
-        """(?i)(?:di kawasan perairan|kawasan perairan|di perairan|over the waters of|waters of|di negeri|in the states of|melibatkan kawasan)\s+(.+?)(?=\s+(?:sehingga|until|berkuat\s+kuasa|valid)\b|\.\s|$)"""
+        """(?i)(?:di kawasan perairan|kawasan perairan|di perairan|over the waters of|waters of|di negeri|in the states of|melibatkan kawasan|di kawasan)\s+(.+?)(?=\s+(?:sehingga|until|berkuat\s+kuasa|valid)\b|\.\s|$)"""
     )
 
     private val STATE_ALIASES = mapOf(
@@ -292,28 +293,43 @@ object WarningFormatter {
 
         for (match in AREA_SEGMENT_REGEX.findAll(norm)) {
             val segment = match.groupValues[1].trim()
-            if (segment.contains("•")) {
-                segment.split("•").forEach { part ->
-                    addCleanAreaTokens(part, found)
-                }
-            } else {
-                segment.split(",").forEach { part ->
-                    addCleanAreaTokens(part, found)
-                }
+            segment.split(Regex("""[•;]""")).forEach { part ->
+                addCleanAreaTokens(part, found)
             }
         }
         return found.toList()
     }
 
     private fun addCleanAreaTokens(rawPart: String, out: MutableSet<String>) {
-        var clean = rawPart.replace(Regex("""\([^)]*\)"""), "").trim()
-        if (clean.contains(":")) {
-            clean = clean.substringBefore(":").trim()
+        if (rawPart.isBlank()) return
+
+        // Preserve district names listed inside parentheses in MET warnings (e.g., Sabah: Pedalaman (Beaufort, Tenom))
+        for (parenMatch in PAREN_GROUP_REGEX.findAll(rawPart)) {
+            val inside = parenMatch.groupValues[1].trim()
+            if (inside.isNotBlank() && !inside.any { it.isDigit() }) {
+                addSplitPlaceTokens(inside, out)
+            }
         }
-        clean.split(Regex("""\s+(?:dan|and)\s+""", RegexOption.IGNORE_CASE)).forEach { sub ->
-            val token = sub.trim(' ', '.', ',', ';', ':', '-')
-            if (token.length in 2..30 && !token.any { it.isDigit() }) {
-                out.add(token)
+
+        val outer = rawPart.replace(PAREN_GROUP_REGEX, " ").trim()
+        if (outer.contains(":")) {
+            val statePart = outer.substringBefore(":").trim()
+            val detailPart = outer.substringAfter(":").trim()
+            addSplitPlaceTokens(statePart, out)
+            addSplitPlaceTokens(detailPart, out)
+        } else {
+            addSplitPlaceTokens(outer, out)
+        }
+    }
+
+    private fun addSplitPlaceTokens(text: String, out: MutableSet<String>) {
+        if (text.isBlank()) return
+        text.split(",").forEach { commaPart ->
+            commaPart.split(Regex("""\s+(?:dan|and)\s+""", RegexOption.IGNORE_CASE)).forEach { sub ->
+                val token = sub.trim(' ', '.', ',', ';', ':', '-', '(', ')')
+                if (token.length in 2..35 && !token.any { it.isDigit() }) {
+                    out.add(token)
+                }
             }
         }
     }
