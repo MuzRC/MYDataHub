@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -50,16 +52,16 @@ import com.muzrc.mydatahub.core.updater.UpdateChecker
 import com.muzrc.mydatahub.core.updater.UpdateDownloadService
 import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
-import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
-import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.demography.DemographyRepository
 import com.muzrc.mydatahub.data.digital.ScienceDigitalRepository
 import com.muzrc.mydatahub.data.economy.EconomyRepository
 import com.muzrc.mydatahub.data.environment.EnvironmentRepository
+import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
+import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
-import com.muzrc.mydatahub.data.transit.TransitRepository
 import com.muzrc.mydatahub.data.safety.PublicSafetyRepository
 import com.muzrc.mydatahub.data.social.HealthEducationRepository
+import com.muzrc.mydatahub.data.transit.TransitRepository
 import com.muzrc.mydatahub.data.vehicles.VehiclesRepository
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 import com.muzrc.mydatahub.data.weather.WeatherRepository
@@ -68,17 +70,18 @@ import com.muzrc.mydatahub.ui.components.LocationPickerDialog
 import com.muzrc.mydatahub.ui.screens.CategoriesScreen
 import com.muzrc.mydatahub.ui.screens.CategoryPlaceholderScreen
 import com.muzrc.mydatahub.ui.screens.DashboardScreen
-import com.muzrc.mydatahub.ui.screens.FuelPriceScreen
-import com.muzrc.mydatahub.ui.screens.SettingsScreen
-import com.muzrc.mydatahub.ui.screens.WatchlistScreen
 import com.muzrc.mydatahub.ui.screens.DemographyScreen
 import com.muzrc.mydatahub.ui.screens.EconomyFinanceScreen
 import com.muzrc.mydatahub.ui.screens.EnvironmentUtilitiesScreen
+import com.muzrc.mydatahub.ui.screens.FuelPriceScreen
 import com.muzrc.mydatahub.ui.screens.HealthEducationScreen
+import com.muzrc.mydatahub.ui.screens.InfoScreen
 import com.muzrc.mydatahub.ui.screens.PublicSafetyScreen
 import com.muzrc.mydatahub.ui.screens.ScienceDigitalScreen
+import com.muzrc.mydatahub.ui.screens.SettingsScreen
 import com.muzrc.mydatahub.ui.screens.TransitGtfsScreen
 import com.muzrc.mydatahub.ui.screens.VehiclesTransportScreen
+import com.muzrc.mydatahub.ui.screens.WatchlistScreen
 import com.muzrc.mydatahub.ui.screens.WeatherQuakeScreen
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -90,6 +93,7 @@ private object Routes {
     const val CATEGORIES = "categories"
     const val WATCHLIST = "watchlist"
     const val SETTINGS = "settings"
+    const val INFO = "info"
     const val CATEGORY_DETAIL = "category/{categoryId}"
 
     fun categoryDetail(id: String) = "category/$id"
@@ -302,7 +306,8 @@ fun MYDataHubRoot(
         BottomTab(Routes.HOME, strings.navHome, Icons.Rounded.Home),
         BottomTab(Routes.CATEGORIES, strings.navCategories, Icons.Rounded.GridView),
         BottomTab(Routes.WATCHLIST, strings.navWatchlist, Icons.Rounded.Bookmark),
-        BottomTab(Routes.SETTINGS, strings.navSettings, Icons.Rounded.Settings, showBadge = hasUpdateAttention)
+        BottomTab(Routes.SETTINGS, strings.navSettings, Icons.Rounded.Settings, showBadge = hasUpdateAttention),
+        BottomTab(Routes.INFO, strings.navInfo, Icons.Rounded.Info)
     )
 
     val showBottomBar = currentRoute in bottomTabs.map { it.route }
@@ -324,7 +329,14 @@ fun MYDataHubRoot(
                                     Icon(tab.icon, contentDescription = tab.label)
                                 }
                             },
-                            label = { Text(tab.label) }
+                            label = {
+                                Text(
+                                    text = tab.label,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         )
                     }
                 }
@@ -363,7 +375,8 @@ fun MYDataHubRoot(
                             pricesInitialTab = 1
                             navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_PRICES_COST))
                         },
-                        onOpenSettingsUpdate = { navigateTopLevel(Routes.SETTINGS) }
+                        onOpenSettingsUpdate = { navigateTopLevel(Routes.SETTINGS) },
+                        onOpenInfo = { navigateTopLevel(Routes.INFO) }
                     )
                 }
 
@@ -430,6 +443,13 @@ fun MYDataHubRoot(
                             scope.launch { preferencesRepository.setNotifyAppUpdates(enabled) }
                         },
                         onOpenLocationPicker = { showLocationDialog = true }
+                    )
+                }
+
+                composable(Routes.INFO) {
+                    InfoScreen(
+                        updateState = updateState,
+                        onOpenSettingsUpdate = { navigateTopLevel(Routes.SETTINGS) }
                     )
                 }
 

@@ -111,7 +111,13 @@ object WarningFormatter {
 
         val sections = parseSections(rawBody)
         val displayHeadline = deduplicateHeadline(rawTitle, rawHeading)
-        val preview = buildSummaryPreview(sections, rawBody)
+        val preview = buildSummaryPreview(
+            sections = sections,
+            rawBody = rawBody,
+            affectsUser = affectsUser,
+            userState = userState,
+            userDistrict = userDistrict
+        )
 
         return FormattedWarning(
             raw = warning,
@@ -360,15 +366,38 @@ object WarningFormatter {
 
     private fun buildSummaryPreview(
         sections: List<FormattedWarningSection>,
-        rawBody: String
+        rawBody: String,
+        affectsUser: Boolean,
+        userState: String,
+        userDistrict: String
     ): String {
-        val firstPoint = sections.firstOrNull()?.points?.firstOrNull()
-        val candidate = firstPoint?.body?.ifBlank { null }
-            ?: rawBody.replace(Regex("""\s*•\s*"""), ", ")
+        val allPoints = sections.flatMap { it.points }
+
+        // Prioritize the point or sentence mentioning the user's active state/district
+        val userMatchedPoint = if (affectsUser) {
+            allPoints.firstOrNull { pt ->
+                matchesUserLocation(pt.body.lowercase(), userState, userDistrict)
+            }
+        } else {
+            null
+        }
+
+        val candidate = when {
+            userMatchedPoint != null && userMatchedPoint.body.isNotBlank() -> userMatchedPoint.body
+            affectsUser -> {
+                val cleanedRaw = rawBody.replace(Regex("""\s*•\s*"""), ", ")
+                val sentences = cleanedRaw.split(Regex("""\.\s+""")).map { it.trim() }.filter { it.isNotBlank() }
+                sentences.firstOrNull { matchesUserLocation(it.lowercase(), userState, userDistrict) }
+                    ?: allPoints.firstOrNull()?.body?.ifBlank { null }
+                    ?: cleanedRaw
+            }
+            else -> allPoints.firstOrNull()?.body?.ifBlank { null }
+                ?: rawBody.replace(Regex("""\s*•\s*"""), ", ")
+        }
 
         val firstSentence = candidate.substringBefore(". ").trim()
         return if (firstSentence.length in 25..220) {
-            "$firstSentence."
+            if (firstSentence.endsWith(".")) firstSentence else "$firstSentence."
         } else if (candidate.length > 160) {
             candidate.take(157).trimEnd() + "..."
         } else {

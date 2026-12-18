@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ShoppingCart
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -36,7 +36,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,10 +46,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.muzrc.mydatahub.BuildConfig
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
 import com.muzrc.mydatahub.core.location.MalaysiaLocations
-import com.muzrc.mydatahub.core.nativebridge.RustCore
+import com.muzrc.mydatahub.core.preferences.AppLanguage
 import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
 import com.muzrc.mydatahub.core.updater.UpdateUiState
@@ -71,7 +69,8 @@ fun DashboardScreen(
     onOpenCategory: (String) -> Unit,
     onOpenWeatherWarnings: () -> Unit,
     onOpenPriceCatcher: () -> Unit,
-    onOpenSettingsUpdate: () -> Unit
+    onOpenSettingsUpdate: () -> Unit,
+    onOpenInfo: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val featuredModules = CategoryRegistry.allModules.take(4)
@@ -96,29 +95,69 @@ fun DashboardScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Header + Compact Active Location Pill
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = strings.appName,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = strings.appTagline,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = strings.appName,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = strings.appTagline,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onRefresh, enabled = !isRefreshing) {
+                        if (isRefreshing) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Rounded.Refresh, contentDescription = strings.dashboardRefreshBtn)
+                        }
+                    }
                 }
-                IconButton(onClick = onRefresh, enabled = !isRefreshing) {
-                    if (isRefreshing) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Rounded.Refresh, contentDescription = strings.dashboardRefreshBtn)
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenLocationPicker() }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "${prefs.selectedDistrict}, ${prefs.selectedState}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = strings.changeLocation,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
@@ -223,51 +262,7 @@ fun DashboardScreen(
             }
         }
 
-        item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenLocationPicker() }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.LocationOn,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = strings.activeLocationLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${prefs.selectedDistrict}, ${prefs.selectedState}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    TextButton(onClick = onOpenLocationPicker) {
-                        Text(strings.changeLocation)
-                    }
-                }
-            }
-        }
-
+        // Today's Weather Card with 3-column Morning / Afternoon / Night
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -323,9 +318,12 @@ fun DashboardScreen(
                                 Text(
                                     text = todayForecast.summaryForecast,
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = tempText,
                                 style = MaterialTheme.typography.titleLarge,
@@ -336,11 +334,26 @@ fun DashboardScreen(
 
                         HorizontalDivider()
 
-                        Text(
-                            text = "${strings.weatherMorning}: ${todayForecast.morningForecast}  •  ${strings.weatherAfternoon}: ${todayForecast.afternoonForecast}  •  ${strings.weatherNight}: ${todayForecast.nightForecast}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            MiniWeatherPeriodTile(
+                                periodLabel = strings.weatherMorning,
+                                forecast = todayForecast.morningForecast,
+                                modifier = Modifier.weight(1f)
+                            )
+                            MiniWeatherPeriodTile(
+                                periodLabel = strings.weatherAfternoon,
+                                forecast = todayForecast.afternoonForecast,
+                                modifier = Modifier.weight(1f)
+                            )
+                            MiniWeatherPeriodTile(
+                                periodLabel = strings.weatherNight,
+                                forecast = todayForecast.nightForecast,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     } else {
                         Text(
                             text = if (isRefreshing) strings.dataLoading else strings.weatherNoForecast,
@@ -352,6 +365,7 @@ fun DashboardScreen(
             }
         }
 
+        // Weekly Fuel Price Card with human-readable date
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -381,7 +395,8 @@ fun DashboardScreen(
                             )
                         }
                         Text(
-                            text = latestFuel?.date ?: strings.dashboardViewAll,
+                            text = latestFuel?.date?.let { formatIsoDateHuman(it, prefs.language) }
+                                ?: strings.dashboardViewAll,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -427,7 +442,7 @@ fun DashboardScreen(
             }
         }
 
-        // PriceCatcher Groceries Quick Bento Card (Phase 2)
+        // PriceCatcher Groceries Quick Bento Card
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -475,52 +490,6 @@ fun DashboardScreen(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            }
-        }
-
-        item {
-            val rustOk = RustCore.isNativeLoaded
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (rustOk) Color(0xFF16A34A).copy(alpha = 0.14f)
-                                else Color(0xFFD97706).copy(alpha = 0.14f)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.Speed,
-                            contentDescription = null,
-                            tint = if (rustOk) Color(0xFF16A34A) else Color(0xFFD97706),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (rustOk) strings.rustEngineActive else strings.rustEngineFallback,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "MYDataHub v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             }
         }
@@ -578,6 +547,8 @@ fun DashboardScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = mod.accentColor,
                             fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -590,14 +561,16 @@ fun DashboardScreen(
             }
         }
 
-        // Independent Third-Party App & CC BY 4.0 Footer Note
+        // Independent Third-Party App & CC BY 4.0 Footer Note (Tappable to Info Tab)
         item {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpenInfo() }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = strings.disclaimerBannerShort,
@@ -606,15 +579,47 @@ fun DashboardScreen(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = strings.disclaimerEmergencyNote,
+                    text = strings.disclaimerSourceLine,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center
                 )
             }
         }
 
         item { Spacer(modifier = Modifier.height(8.dp)) }
+    }
+}
+
+@Composable
+private fun MiniWeatherPeriodTile(
+    periodLabel: String,
+    forecast: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = periodLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = forecast,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -647,4 +652,16 @@ private fun MiniFuelTile(
             )
         }
     }
+}
+
+private fun formatIsoDateHuman(raw: String, language: AppLanguage): String {
+    val parts = raw.trim().take(10).split("-")
+    if (parts.size != 3) return raw
+    val year = parts[0]
+    val monthIdx = (parts[1].toIntOrNull() ?: return raw).coerceIn(1, 12) - 1
+    val day = parts[2].toIntOrNull() ?: return raw
+    val monthsBm = arrayOf("Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis")
+    val monthsEn = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    val monthName = if (language == AppLanguage.EN) monthsEn[monthIdx] else monthsBm[monthIdx]
+    return "$day $monthName $year"
 }

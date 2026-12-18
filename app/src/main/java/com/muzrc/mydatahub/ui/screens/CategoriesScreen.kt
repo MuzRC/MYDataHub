@@ -7,15 +7,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -30,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +63,7 @@ fun CategoriesScreen(
                     mod.titleEn.lowercase().contains(q) ||
                     mod.shortDescBm.lowercase().contains(q) ||
                     mod.shortDescEn.lowercase().contains(q) ||
+                    mod.phaseTag.lowercase().contains(q) ||
                     mod.plannedEndpoints.any { it.lowercase().contains(q) }
             }
         }
@@ -90,15 +97,24 @@ fun CategoriesScreen(
                 CategoryStatus.PHASE_1_NEXT -> strings.statusPhase1Next
                 CategoryStatus.COMING_SOON -> strings.statusComingSoon
             }
+            val dotColor = when (mod.status) {
+                CategoryStatus.ACTIVE -> Color(0xFF16A34A)
+                CategoryStatus.PHASE_1_NEXT -> MaterialTheme.colorScheme.primary
+                CategoryStatus.COMING_SOON -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
+
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(188.dp)
                     .clickable { onOpenCategory(mod.id) }
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
@@ -108,15 +124,20 @@ fun CategoriesScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(11.dp))
                                 .background(mod.accentColor.copy(alpha = 0.15f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(mod.icon, contentDescription = null, tint = mod.accentColor)
+                            Icon(
+                                mod.icon,
+                                contentDescription = null,
+                                tint = mod.accentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                         Surface(
-                            color = mod.accentColor.copy(alpha = 0.12f),
+                            color = mod.accentColor.copy(alpha = 0.13f),
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
@@ -124,7 +145,10 @@ fun CategoriesScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = mod.accentColor,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
                         }
                     }
@@ -145,16 +169,37 @@ fun CategoriesScreen(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (mod.status == CategoryStatus.PHASE_1_NEXT) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        fontWeight = FontWeight.Medium
-                    )
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            )
+                            Text(
+                                text = statusLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = dotColor,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }

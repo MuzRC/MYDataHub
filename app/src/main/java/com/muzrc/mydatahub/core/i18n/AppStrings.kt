@@ -13,6 +13,7 @@ interface AppStrings {
     val navCategories: String
     val navWatchlist: String
     val navSettings: String
+    val navInfo: String
     // Dashboard
     val activeLocationLabel: String
     val changeLocation: String
@@ -61,7 +62,10 @@ interface AppStrings {
     val sectionStorage: String
     val cacheSizeLabel: String
     val clearCacheBtn: String
+    val clearApiCacheOnlyBtn: String
+    val clearAllStorageBtn: String
     val cacheClearedMsg: String
+    val apiCacheClearedMsg: String
     val sectionUpdate: String
     val currentVersionLabel: String
     val checkUpdateBtn: String
@@ -295,8 +299,9 @@ interface AppStrings {
     val digMcoicopLabel: String
     val digBuiltInRefBadge: String
     val digNoCodesFound: String
-    // Compliance: Legal Disclaimer, Official Sources & Privacy
+    // Compliance, Legal Disclaimer & Dedicated Info Tab
     val disclaimerBannerShort: String
+    val disclaimerSourceLine: String
     val disclaimerEmergencyNote: String
     val aboutIndependentTitle: String
     val aboutIndependentBody: String
@@ -305,6 +310,20 @@ interface AppStrings {
     val aboutPrivacyTitle: String
     val aboutPrivacyBody: String
     val aboutOfficialPortalsTitle: String
+    val infoScreenTitle: String
+    val infoDeveloperCredit: String
+    val infoMitLicenseTitle: String
+    val infoMitLicenseBody: String
+    val infoMitLicenseLinkLabel: String
+    val infoContactDevTitle: String
+    val infoContactDevBody: String
+    val infoGithubCommentBtn: String
+    val infoGithubRepoBtn: String
+    val infoQuickGuideTitle: String
+    val infoGuidePinTip: String
+    val infoGuideCacheTip: String
+    val infoGuideCsvTip: String
+    val infoOpenUpdateSettingsBtn: String
 }
 
 object StringsBM : AppStrings {
@@ -314,6 +333,7 @@ object StringsBM : AppStrings {
     override val navCategories: String = "Kategori"
     override val navWatchlist: String = "Pantau"
     override val navSettings: String = "Tetapan"
+    override val navInfo: String = "Info"
     override val activeLocationLabel: String = "Lokasi Aktif Sejagat"
     override val changeLocation: String = "Tukar"
     override val coreStatusTitle: String = "Status Teras Enjin"
@@ -356,9 +376,12 @@ object StringsBM : AppStrings {
     override val themeLight: String = "Cerah"
     override val themeDark: String = "Gelap"
     override val sectionStorage: String = "Storan & Cache Rust"
-    override val cacheSizeLabel: String = "Saiz Cache Termampat"
+    override val cacheSizeLabel: String = "Saiz Cache API Termampat"
     override val clearCacheBtn: String = "Kosongkan Cache"
-    override val cacheClearedMsg: String = "Cache tempatan telah dikosongkan."
+    override val clearApiCacheOnlyBtn: String = "Kosongkan Cache API Sahaja"
+    override val clearAllStorageBtn: String = "Padam Semua Cache & Fail CSV"
+    override val cacheClearedMsg: String = "Semua cache tempatan dan fail CSV telah dipadam."
+    override val apiCacheClearedMsg: String = "Cache API dikosongkan. Data CSV PriceCatcher & JPJ dikekalkan."
     override val sectionUpdate: String = "Kemas Kini Aplikasi (Manual)"
     override val currentVersionLabel: String = "Versi Semasa"
     override val checkUpdateBtn: String = "Semak Kemas Kini"
@@ -583,7 +606,8 @@ object StringsBM : AppStrings {
     override val digMcoicopLabel: String = "MCOICOP (Perbelanjaan)"
     override val digBuiltInRefBadge: String = "Mod Rujukan Pantas DOSM"
     override val digNoCodesFound: String = "Tiada kod sepadan ditemui."
-    override val disclaimerBannerShort: String = "Aplikasi bebas pihak ketiga • Sumber data: data.gov.my (CC BY 4.0)"
+    override val disclaimerBannerShort: String = "Aplikasi bebas pihak ketiga • Bukan aplikasi rasmi kerajaan"
+    override val disclaimerSourceLine: String = "Sumber data: data.gov.my (CC BY 4.0) • Ketik untuk info & lesen"
     override val disclaimerEmergencyNote: String = "Data dipaparkan seadanya dan mungkin dicache. Bagi situasi kecemasan, rujuk saluran rasmi MET, NADMA, KKM atau PDRM."
     override val aboutIndependentTitle: String = "Penafian Aplikasi Bebas"
     override val aboutIndependentBody: String = "MYDataHub dibangunkan secara bebas oleh pihak ketiga dan BUKAN aplikasi rasmi, tidak bergabung dengan, serta tidak disokong oleh Kerajaan Malaysia atau mana-mana agensi kerajaan."
@@ -592,6 +616,20 @@ object StringsBM : AppStrings {
     override val aboutPrivacyTitle: String = "Privasi (PDPA 2010)"
     override val aboutPrivacyBody: String = "Aplikasi ini tidak mengumpul, menjejak atau menjual data peribadi pengguna. Pilihan lokasi negeri/daerah dan senarai pantau hanya disimpan secara tempatan di dalam peranti anda."
     override val aboutOfficialPortalsTitle: String = "Portal Rasmi Sumber Data"
+    override val infoScreenTitle: String = "Info, Lesen & Bantuan"
+    override val infoDeveloperCredit: String = "Pembangun: Musa Bin Sarudin (MuzRC)"
+    override val infoMitLicenseTitle: String = "Lesen Kod Sumber (MIT License)"
+    override val infoMitLicenseBody: String = "Kod sumber MYDataHub dilesenkan di bawah MIT License dan disediakan seadanya ("AS IS") tanpa sebarang jaminan. Lesen ini hanya terpakai kepada kod aplikasi; data awam kekal di bawah lesen CC BY 4.0 agensi sumber."
+    override val infoMitLicenseLinkLabel: String = "Baca Fail LICENSE (MIT) di GitHub"
+    override val infoContactDevTitle: String = "Ada Masalah atau Cadangan?"
+    override val infoContactDevBody: String = "Jika terdapat ralat data, bug, atau cadangan penambahbaikan, sila hubungi pembangun terus di ruang komen GitHub rasmi aplikasi ini."
+    override val infoGithubCommentBtn: String = "Ruang Komen & Lapor Masalah (GitHub)"
+    override val infoGithubRepoBtn: String = "Buka Repositori GitHub (MuzRC/MYDataHub)"
+    override val infoQuickGuideTitle: String = "Panduan Ringkas Pengguna"
+    override val infoGuidePinTip: String = "Ketik ikon Pin pada daerah cuaca atau barang PriceCatcher untuk akses pantas di tab Pantau."
+    override val infoGuideCacheTip: String = "Data dicache secara tempatan (Rust zlib) bagi mematuhi had kadar pelayan kerajaan dan mempercepatkan paparan."
+    override val infoGuideCsvTip: String = "Data PriceCatcher & JPJ hanya perlu dimuat turun sekali dan diproses terus secara offline di telefon anda."
+    override val infoOpenUpdateSettingsBtn: String = "Semak Kemas Kini di Tetapan"
 }
 
 object StringsEN : AppStrings {
@@ -601,6 +639,7 @@ object StringsEN : AppStrings {
     override val navCategories: String = "Categories"
     override val navWatchlist: String = "Watchlist"
     override val navSettings: String = "Settings"
+    override val navInfo: String = "Info"
     override val activeLocationLabel: String = "Global Active Location"
     override val changeLocation: String = "Change"
     override val coreStatusTitle: String = "Core Engine Status"
@@ -643,9 +682,12 @@ object StringsEN : AppStrings {
     override val themeLight: String = "Light"
     override val themeDark: String = "Dark"
     override val sectionStorage: String = "Storage & Rust Cache"
-    override val cacheSizeLabel: String = "Compressed Cache Size"
+    override val cacheSizeLabel: String = "Compressed API Cache"
     override val clearCacheBtn: String = "Clear Cache"
-    override val cacheClearedMsg: String = "Local cache cleared."
+    override val clearApiCacheOnlyBtn: String = "Clear API Cache Only"
+    override val clearAllStorageBtn: String = "Clear All Cache & CSV Files"
+    override val cacheClearedMsg: String = "All local cache and CSV files cleared."
+    override val apiCacheClearedMsg: String = "API cache cleared. PriceCatcher & JPJ CSV files preserved."
     override val sectionUpdate: String = "App Update (Manual)"
     override val currentVersionLabel: String = "Current Version"
     override val checkUpdateBtn: String = "Check for Updates"
@@ -870,7 +912,8 @@ object StringsEN : AppStrings {
     override val digMcoicopLabel: String = "MCOICOP (Spending)"
     override val digBuiltInRefBadge: String = "DOSM Quick Reference Mode"
     override val digNoCodesFound: String = "No matching codes found."
-    override val disclaimerBannerShort: String = "Independent third-party app • Data source: data.gov.my (CC BY 4.0)"
+    override val disclaimerBannerShort: String = "Independent third-party app • Not an official government app"
+    override val disclaimerSourceLine: String = "Data source: data.gov.my (CC BY 4.0) • Tap for info & licenses"
     override val disclaimerEmergencyNote: String = "Data is provided as-is and may be cached. For emergencies, always refer to official MET, NADMA, MOH or PDRM channels."
     override val aboutIndependentTitle: String = "Independent App Disclaimer"
     override val aboutIndependentBody: String = "MYDataHub is an independent third-party application and is NOT an official app, nor affiliated with or endorsed by the Government of Malaysia or any government agency."
@@ -879,6 +922,20 @@ object StringsEN : AppStrings {
     override val aboutPrivacyTitle: String = "Privacy (PDPA 2010)"
     override val aboutPrivacyBody: String = "This app does not collect, track or sell personal user data. Your selected state/district and watchlist preferences are stored strictly locally on your device."
     override val aboutOfficialPortalsTitle: String = "Official Data Source Portals"
+    override val infoScreenTitle: String = "Info, Licenses & Support"
+    override val infoDeveloperCredit: String = "Developer: Musa Bin Sarudin (MuzRC)"
+    override val infoMitLicenseTitle: String = "Source Code License (MIT License)"
+    override val infoMitLicenseBody: String = "MYDataHub source code is licensed under the MIT License and provided "AS IS" without warranty of any kind. This license covers app code only; public datasets remain under CC BY 4.0 and source agency terms."
+    override val infoMitLicenseLinkLabel: String = "Read LICENSE (MIT) on GitHub"
+    override val infoContactDevTitle: String = "Issues or Suggestions?"
+    override val infoContactDevBody: String = "Found a data bug, display issue, or feature idea? Contact the developer directly in the official GitHub comment & issues section."
+    override val infoGithubCommentBtn: String = "Comments & Report Issues (GitHub)"
+    override val infoGithubRepoBtn: String = "Open GitHub Repository (MuzRC/MYDataHub)"
+    override val infoQuickGuideTitle: String = "Quick User Guide"
+    override val infoGuidePinTip: String = "Tap the Pin icon on weather districts or PriceCatcher groceries for instant access in the Watchlist tab."
+    override val infoGuideCacheTip: String = "Data is cached locally (Rust zlib) to respect government API rate limits and speed up loading."
+    override val infoGuideCsvTip: String = "PriceCatcher & JPJ CSV datasets only need to be downloaded once and are indexed offline on your device."
+    override val infoOpenUpdateSettingsBtn: String = "Check Updates in Settings"
 }
 
 fun stringsFor(language: AppLanguage): AppStrings =
