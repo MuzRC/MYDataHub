@@ -7,8 +7,11 @@ import com.muzrc.mydatahub.core.network.DataGovApiClient
 import com.muzrc.mydatahub.core.notifications.AppNotificationHelper
 import com.muzrc.mydatahub.core.preferences.UserPreferencesRepository
 import com.muzrc.mydatahub.core.sync.DataSyncScheduler
+import com.muzrc.mydatahub.data.economy.EconomyRepository
 import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
+import com.muzrc.mydatahub.data.transit.TransitRepository
+import com.muzrc.mydatahub.data.vehicles.VehiclesRepository
 import com.muzrc.mydatahub.data.weather.WeatherRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +41,15 @@ class MYDataHubApp : Application() {
     lateinit var priceCatcherRepository: PriceCatcherRepository
         private set
 
+    lateinit var transitRepository: TransitRepository
+        private set
+
+    lateinit var economyRepository: EconomyRepository
+        private set
+
+    lateinit var vehiclesRepository: VehiclesRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         preferencesRepository = UserPreferencesRepository(applicationContext)
@@ -46,6 +58,9 @@ class MYDataHubApp : Application() {
         weatherRepository = WeatherRepository(dataGovApiClient)
         fuelRepository = FuelRepository(dataGovApiClient)
         priceCatcherRepository = PriceCatcherRepository(applicationContext)
+        transitRepository = TransitRepository(cacheManager)
+        economyRepository = EconomyRepository(dataGovApiClient, cacheManager)
+        vehiclesRepository = VehiclesRepository(applicationContext, dataGovApiClient)
 
         RustCore.healthCheck()
         AppNotificationHelper.ensureChannels(applicationContext)

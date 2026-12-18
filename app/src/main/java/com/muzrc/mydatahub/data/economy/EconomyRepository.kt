@@ -1,0 +1,325 @@
+package com.muzrc.mydatahub.data.economy
+
+import com.muzrc.mydatahub.BuildConfig
+import com.muzrc.mydatahub.core.cache.LocalCacheManager
+import com.muzrc.mydatahub.core.nativebridge.RustCore
+import com.muzrc.mydatahub.core.network.ApiFetchResult
+import com.muzrc.mydatahub.core.network.DataGovApiClient
+import com.muzrc.mydatahub.core.network.HttpClientProvider
+import com.muzrc.mydatahub.ui.components.DataFeedStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import okhttp3.Request
+
+class EconomyRepository(
+    private val apiClient: DataGovApiClient,
+    private val cacheManager: LocalCacheManager
+) {
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    companion object {
+        private const val BNM_BASE = "https://api.bnm.gov.my/public"
+        private const val BNM_ACCEPT = "application/vnd.BNM.API.v1+json"
+        private const val BUCKET_BNM = "bnm"
+        private const val BUCKET_OPENDOSM = "opendosm"
+        private const val BUCKET_CATALOGUE = "data-catalogue"
+
+        private const val TTL_FX_MS = 2L * 60L * 60L * 1000L       // 2 hours
+        private const val TTL_MACRO_MS = 24L * 60L * 60L * 1000L   // 24 hours
+
+        private val POPULAR_ORDER = listOf("USD", "SGD", "GBP", "EUR", "JPY", "AUD", "CNY", "THB", "IDR", "BND", "SAR", "KRW", "HKD")
+    }
+
+    suspend fun loadEconomyBundle(forceRefresh: Boolean = false): EconomyBundle = withContext(Dispatchers.IO) {
+        // 1. Exchange Rates (Primary: BNM Open API, Fallback: data.gov.my exchangerates_daily_1200)
+        val bnmFxRes = fetchBnmJson(
+            url = "$BNM_BASE/exchange-rate",
+            cacheKey = "bnm_fx_latest",
+            ttlMs = TTL_FX_MS,
+            forceRefresh = forceRefresh
+        )
+        var currencies = parseBnmFx(extractPayload(bnmFxRes))
+        var primaryStatus = toStatus(bnmFxRes)
+
+        if (currencies.isEmpty()) {
+            val dgFxRes = apiClient.getJson(
+                endpointPathAndQuery = "/data-catalogue?id=exchangerates_daily_1200&sort=-date&limit=5",
+                bucket = BUCKET_CATALOGUE,
+                cacheKey = "datagov_fx_latest",
+                ttlMs = TTL_FX_MS,
+                forceRefresh = forceRefresh
+            )
+            currencies = parseDataGovFx(extractPayload(dgFxRes))
+            primaryStatus = toStatus(dgFxRes)
+        }
+
+        // 2. BNM Overnight Policy Rate (OPR)
+        val oprRes = fetchBnmJson(
+            url = "$BNM_BASE/opr",
+            cacheKey = "bnm_opr_latest",
+            ttlMs = TTL_MACRO_MS,
+            forceRefresh = forceRefresh
+        )
+        val opr = parseBnmOpr(extractPayload(oprRes))
+
+        // 3. OpenDOSM CPI Core (Inflation index)
+        val cpiRes = apiClient.getJson(
+            endpointPathAndQuery = "/opendosm?id=cpi_core&filter=overall@division&sort=-date&limit=36",
+            bucket = BUCKET_OPENDOSM,
+            cacheKey = "opendosm_cpi_core_36",
+            ttlMs = TTL_MACRO_MS,
+            forceRefresh = forceRefresh
+        )
+        val cpiSeries = parseCpiSeries(extractPayload(cpiRes))
+        val cpiYoY = computeYoYInflation(cpiSeries)
+
+        // 4. OpenDOSM Labour Force Survey (Monthly unemployment & participation)
+        val lfsRes = apiClient.getJson(
+            endpointPathAndQuery = "/opendosm?id=lfs_month&sort=-date&limit=36",
+            bucket = BUCKET_OPENDOSM,
+            cacheKey = "opendosm_lfs_month_36",
+            ttlMs = TTL_MACRO_MS,
+            forceRefresh = forceRefresh
+        )
+        val labourSeries = parseLabourSeries(extractPayload(lfsRes))
+
+        if (primaryStatus is DataFeedStatus.Error && (cpiSeries.isNotEmpty() || labourSeries.isNotEmpty())) {
+            primaryStatus = toStatus(lfsRes)
+        }
+
+        val fxDate = currencies.firstOrNull()?.date.orEmpty()
+
+        EconomyBundle(
+            currencies = currencies,
+            fxDate = fxDate,
+            opr = opr,
+            cpiSeriesAscending = cpiSeries,
+            cpiYoYPercent = cpiYoY,
+            labourSeriesAscending = labourSeries,
+            status = primaryStatus
+        )
+    }
+
+    private suspend fun fetchBnmJson(
+        url: String,
+        cacheKey: String,
+        ttlMs: Long,
+        forceRefresh: Boolean
+    ): ApiFetchResult {
+        val cached = cacheManager.get(cacheKey)
+        if (!forceRefresh && cached != null && !cached.isExpired) {
+            return ApiFetchResult.FromCache(cached.payload, cached.savedAtEpochMs, rateLimited = false)
+        }
+
+        val waitMs = RustCore.checkRateLimit(BUCKET_BNM, maxPerMinute = 30)
+        if (waitMs > 0L) {
+            return if (cached != null) {
+                ApiFetchResult.FromCache(cached.payload, cached.savedAtEpochMs, rateLimited = true)
+            } else {
+                ApiFetchResult.Error("Had kadar BNM API dicapai.", isRateLimited = true)
+            }
+        }
+
+        val req = Request.Builder()
+            .url(url)
+            .header("Accept", BNM_ACCEPT)
+            .header("User-Agent", "MYDataHub-Android/${BuildConfig.VERSION_NAME}")
+            .build()
+
+        return runCatching {
+            HttpClientProvider.apiClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    if (cached != null) {
+                        return ApiFetchResult.FromCache(cached.payload, cached.savedAtEpochMs, offlineFallback = true)
+                    }
+                    return ApiFetchResult.Error("BNM HTTP ${resp.code}")
+                }
+                val body = resp.body?.string().orEmpty()
+                if (body.isBlank()) {
+                    if (cached != null) {
+                        return ApiFetchResult.FromCache(cached.payload, cached.savedAtEpochMs, offlineFallback = true)
+                    }
+                    return ApiFetchResult.Error("Respons BNM kosong.")
+                }
+                cacheManager.put(cacheKey, body, ttlMs)
+                ApiFetchResult.Fresh(body, System.currentTimeMillis())
+            }
+        }.getOrElse { err ->
+            if (cached != null) {
+                ApiFetchResult.FromCache(cached.payload, cached.savedAtEpochMs, offlineFallback = true)
+            } else {
+                ApiFetchResult.Error(err.message ?: "Ralat rangkaian BNM")
+            }
+        }
+    }
+
+    private fun parseBnmFx(payload: String?): List<CurrencyRateItem> {
+        if (payload.isNullOrBlank()) return emptyList()
+        val arr = parseJsonArray(payload) ?: return emptyList()
+        val items = arr.mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val code = obj.str("currency_code").uppercase()
+            if (code.isBlank()) return@mapNotNull null
+            val unit = obj.intVal("unit") ?: 1
+            val rateObj = obj["rate"] as? JsonObject ?: return@mapNotNull null
+            val mid = rateObj.doubleVal("middle_rate") ?: return@mapNotNull null
+            val buy = rateObj.doubleVal("buying_rate")
+            val sell = rateObj.doubleVal("selling_rate")
+            val date = rateObj.str("date")
+            CurrencyRateItem(
+                code = code,
+                unit = unit,
+                buyingRate = buy,
+                sellingRate = sell,
+                middleRate = mid,
+                date = date
+            )
+        }
+        return sortCurrencies(items)
+    }
+
+    private fun parseDataGovFx(payload: String?): List<CurrencyRateItem> {
+        if (payload.isNullOrBlank()) return emptyList()
+        val arr = parseJsonArray(payload) ?: return emptyList()
+        val latestObj = arr.firstOrNull() as? JsonObject ?: return emptyList()
+        val date = latestObj.str("date")
+        val list = mutableListOf<CurrencyRateItem>()
+
+        for ((k, v) in latestObj) {
+            val keyLower = k.lowercase()
+            if (keyLower == "date" || keyLower == "series") continue
+            val rateVal = (v as? JsonPrimitive)?.doubleOrNull ?: continue
+            if (rateVal <= 0.0) continue
+            // Columns often look like "myr_usd" or "usd" or "myr_100idr"
+            val cleaned = keyLower.removePrefix("myr_").uppercase()
+            val unit = if (cleaned.startsWith("100")) 100 else 1
+            val code = cleaned.removePrefix("100").take(3)
+            if (code.length == 3 && code.all { it.isLetter() }) {
+                list.add(
+                    CurrencyRateItem(
+                        code = code,
+                        unit = unit,
+                        buyingRate = null,
+                        sellingRate = null,
+                        middleRate = rateVal,
+                        date = date
+                    )
+                )
+            }
+        }
+        return sortCurrencies(list)
+    }
+
+    private fun sortCurrencies(items: List<CurrencyRateItem>): List<CurrencyRateItem> {
+        return items.sortedWith(
+            compareBy<CurrencyRateItem> {
+                val idx = POPULAR_ORDER.indexOf(it.code)
+                if (idx >= 0) idx else 999
+            }.thenBy { it.code }
+        )
+    }
+
+    private fun parseBnmOpr(payload: String?): OprInfo? {
+        if (payload.isNullOrBlank()) return null
+        val root = runCatching { json.parseToJsonElement(payload) as? JsonObject }.getOrNull() ?: return null
+        val dataEl = root["data"] ?: return null
+        val obj = when (dataEl) {
+            is JsonObject -> dataEl
+            is JsonArray -> dataEl.firstOrNull() as? JsonObject
+            else -> null
+        } ?: return null
+
+        val rate = obj.doubleVal("new_opr_level") ?: obj.doubleVal("opr") ?: return null
+        val date = obj.str("date")
+        val change = obj.doubleVal("change_in_opr")
+        return OprInfo(
+            ratePercent = rate,
+            effectiveDate = date,
+            changeBps = change
+        )
+    }
+
+    private fun parseCpiSeries(payload: String?): List<CpiPoint> {
+        if (payload.isNullOrBlank()) return emptyList()
+        val arr = parseJsonArray(payload) ?: return emptyList()
+        return arr.mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val date = obj.str("date")
+            val value = obj.doubleVal("index") ?: obj.doubleVal("cpi") ?: return@mapNotNull null
+            if (date.isBlank()) return@mapNotNull null
+            CpiPoint(date = date, indexValue = value)
+        }.distinctBy { it.date }.sortedBy { it.date }
+    }
+
+    private fun computeYoYInflation(ascending: List<CpiPoint>): Double? {
+        if (ascending.size < 13) return null
+        val latest = ascending.last()
+        val yearAgo = ascending[ascending.size - 13]
+        if (yearAgo.indexValue <= 0.0) return null
+        return ((latest.indexValue - yearAgo.indexValue) / yearAgo.indexValue) * 100.0
+    }
+
+    private fun parseLabourSeries(payload: String?): List<LabourPoint> {
+        if (payload.isNullOrBlank()) return emptyList()
+        val arr = parseJsonArray(payload) ?: return emptyList()
+        return arr.mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val date = obj.str("date")
+            if (date.isBlank()) return@mapNotNull null
+            val uRate = obj.doubleVal("u_rate")
+            val pRate = obj.doubleVal("p_rate")
+            val emp = obj.doubleVal("lf_employed")
+            val unemp = obj.doubleVal("lf_unemployed")
+            if (uRate == null && pRate == null && emp == null) return@mapNotNull null
+            LabourPoint(
+                date = date,
+                unemploymentRate = uRate,
+                participationRate = pRate,
+                employedThousands = emp,
+                unemployedThousands = unemp
+            )
+        }.distinctBy { it.date }.sortedBy { it.date }
+    }
+
+    private fun extractPayload(res: ApiFetchResult): String? = when (res) {
+        is ApiFetchResult.Fresh -> res.payload
+        is ApiFetchResult.FromCache -> res.payload
+        is ApiFetchResult.Error -> null
+    }
+
+    private fun toStatus(res: ApiFetchResult): DataFeedStatus = when (res) {
+        is ApiFetchResult.Fresh -> DataFeedStatus.Fresh(DataGovApiClient.formatTimestamp(res.fetchedAtEpochMs))
+        is ApiFetchResult.FromCache -> DataFeedStatus.Cached(
+            updatedLabel = DataGovApiClient.formatTimestamp(res.savedAtEpochMs),
+            rateLimited = res.rateLimited
+        )
+        is ApiFetchResult.Error -> DataFeedStatus.Error(res.message)
+    }
+
+    private fun parseJsonArray(payload: String): JsonArray? = runCatching {
+        val elem: JsonElement = json.parseToJsonElement(payload)
+        when (elem) {
+            is JsonArray -> elem
+            is JsonObject -> elem["data"] as? JsonArray ?: elem["results"] as? JsonArray
+            else -> null
+        }
+    }.getOrNull()
+
+    private fun JsonObject.str(key: String): String =
+        (this[key] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+
+    private fun JsonObject.intVal(key: String): Int? =
+        (this[key] as? JsonPrimitive)?.let { it.intOrNull ?: it.doubleOrNull?.toInt() }
+
+    private fun JsonObject.doubleVal(key: String): Double? =
+        (this[key] as? JsonPrimitive)?.doubleOrNull
+}

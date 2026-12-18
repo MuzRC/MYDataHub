@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 2 (2A + 2B: PriceCatcher Penuh dengan Enjin Rust JNI) SELESAI — Sedia push & uji
+Status       : Fasa 3A (Enjin Protobuf GTFS & JPJ CSV Rust JNI + Repositori Transit, Ekonomi & Kenderaan) SELESAI — Sedia sambung Fasa 3B
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -83,12 +83,21 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               │       ├── UpdateModels.kt
 │           │               │       └── UpdateStateHolder.kt
 │           │               ├── data
+│           │               │   ├── economy
+│           │               │   │   ├── EconomyModels.kt
+│           │               │   │   └── EconomyRepository.kt
 │           │               │   ├── fuel
 │           │               │   │   ├── FuelModels.kt
 │           │               │   │   └── FuelRepository.kt
 │           │               │   ├── pricecatcher
 │           │               │   │   ├── PriceCatcherModels.kt
 │           │               │   │   └── PriceCatcherRepository.kt
+│           │               │   ├── transit
+│           │               │   │   ├── TransitModels.kt
+│           │               │   │   └── TransitRepository.kt
+│           │               │   ├── vehicles
+│           │               │   │   ├── VehiclesModels.kt
+│           │               │   │   └── VehiclesRepository.kt
 │           │               │   └── weather
 │           │               │       ├── WarningFormatter.kt
 │           │               │       ├── WeatherModels.kt
@@ -129,10 +138,12 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │       └── src
 │           ├── cache.rs
 │           ├── geo.rs
+│           ├── gtfs.rs
 │           ├── lib.rs
 │           ├── pricecatcher.rs
 │           ├── rate_limiter.rs
-│           └── search.rs
+│           ├── search.rs
+│           └── vehicles.rs
 └── settings.gradle.kts
 
 ====================================================================
@@ -140,28 +151,27 @@ BAHAGIAN 3: REKOD STATUS KERJA
 ====================================================================
 
 [SUDAH DILAKSANAKAN]
-- Fasa 0, Fasa 1 & Fasa 1.5 — SELESAI:
+- Fasa 0, Fasa 1, Fasa 1.5 & Fasa 2 — SELESAI:
   * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core), dwibahasa BM/EN, tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, registri 10 kategori, 4 templat UI guna semula.
   * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
   * Sistem Butang Update Manual (Peraturan 8: muat turun skrin-off + auto-install tanpa freeze) + Floating Update Banner ("Muat Turun Sekarang" / "Nanti").
   * Auto-Refresh WorkManager patuh had kadar + 4 saluran Notification Bar Android dengan anti-spam & deep-link.
-  * Skrin penuh Cuaca & Gempa Bumi MET Malaysia (Amaran berstruktur + ikon sederhana + jarak Haversine Rust) & Harga Minyak Mingguan + graf sejarah Canvas.
-- Fasa 2A (MYDataHub_Fasa2A.zip):
-  * Enjin Rust JNI PriceCatcher (pricecatcher.rs + csv 1.3): penstriman CSV rendah RAM (`ByteRecord`), indeks negeri padat & carian RAM < 1ms + 4 jambatan JNI dalam lib.rs & RustCore.kt.
-  * Model & repositori PriceCatcher (PriceCatcherModels.kt, PriceCatcherRepository.kt): muat turun pukal storage.data.gov.my/pricecatcher/ dengan auto-fallback bulan terkini.
-  * Kemas kini AppStrings.kt (166 kunci BM/EN) & MYDataHubApp.kt.
-- Fasa 2B (MYDataHub_Fasa2B.zip):
-  * Skrin penuh PriceCatcher (PriceCatcherTabContent.kt) disepadukan ke dalam tab ke-2 FuelPriceScreen.kt (Harga Minyak & PriceCatcher): muat turun + kemajuan + pengindeksan Rust, carian segera, cip penapis daerah (auto-pilih daerah aktif pengguna + Semua Daerah), cip kategori barang, susunan (Nama A-Z / Termurah / Banyak Kedai), kad ringkasan harga termurah/purata, ModalBottomSheet perbandingan semua kedai termurah-dahulu lengkap alamat & jenis premis, serta Pin barang runcit ke tab Pantau.
-  * Kemas kini DashboardScreen.kt (kad pintasan PriceCatcher terus ke tab 2), SettingsScreen.kt (paparan & pembersihan storan PriceCatcher), MYDataHubRoot.kt (mengekalkan penuh auto-install Peraturan 8 & FloatingUpdateBanner), dan MainActivity.kt.
+  * Kategori 1 (Cuaca & Gempa Bumi MET Malaysia) & Kategori 3 (Harga Minyak Mingguan + PriceCatcher Rust JNI).
+- Fasa 3A (MYDataHub_Fasa3A.zip):
+  * Enjin Rust JNI GTFS-Realtime Protobuf (rust/mydatahub_core/src/gtfs.rs): penyahkod format wayar Protobuf tulen tanpa kebergantungan protoc, kiraan jarak Haversine & kelajuan km/j untuk KTMB, Prasarana & BAS.MY.
+  * Enjin Rust JNI JPJ Kenderaan (rust/mydatahub_core/src/vehicles.rs): penstriman CSV rendah RAM untuk `cars_YYYY.csv`, agregasi jenama/model/bahan api (EV/Hibrid/Petrol/Diesel)/negeri & carian model pantas offline.
+  * 4 jambatan JNI baharu dalam lib.rs & RustCore.kt (jumlah 14 jambatan JNI).
+  * Lapisan model & repositori bagi Kategori 2 (TransitModels/Repository), Kategori 4 (EconomyModels/Repository: BNM FX + OPR + OpenDOSM CPI & LFS), dan Kategori 5 (VehiclesModels/Repository: ridership_headline + JPJ CSV).
+  * Kemas kini CategoryRegistry.kt (aktifkan Kategori 2, 4 & 5), AppStrings.kt (208 kunci BM/EN), dan MYDataHubApp.kt.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Fasa2B.zip (selepas MYDataHub_Fasa2A.zip), push ke GitHub untuk binaan APK Fasa 2, dan menguji fungsi PriceCatcher + Floating Update Notification.
+- Fasa 3B (Seterusnya — menunggu arahan pengguna untuk jana zip Fasa 3B):
+  * Skrin penuh Kategori 2: TransitGtfsScreen.kt (pemilih 12 agensi KTMB/Rapid/BAS.MY, radar GPS Canvas langsung, senarai kenderaan dengan kelajuan/jarak/laluan & pautan terus buka Google Maps).
+  * Skrin penuh Kategori 4: EconomyFinanceScreen.kt (3 sub-tab: Kadar Mata Wang BNM + Penukar Pantas MYR + OPR, Inflasi CPI Teras + graf garisan, Tenaga Buruh/Pengangguran + graf).
+  * Skrin penuh Kategori 5: VehiclesTransportScreen.kt (2 sub-tab: Penumpang Rel/Bas harian + graf, Pendaftaran Kenderaan JPJ + bar jenama popular, pecahan EV/Hibrid, & carian pantas model kereta Rust).
+  * Penyambungan penuh navigasi dalam MYDataHubRoot.kt, MainActivity.kt, dan pengurusan storan JPJ dalam SettingsScreen.kt (mengekalkan penuh auto-install Peraturan 8 & Floating Update).
 
 [DALAM PERANCANGAN]
-- Fasa 3 (Pengangkutan, Ekonomi & Kenderaan):
-  * Kategori 2: Pengangkutan Awam GTFS Realtime (KTMB, Prasarana, BAS.MY) + penyahkod Protobuf Rust.
-  * Kategori 4: Kewangan, Ekonomi & Buruh (exchangerates_daily_1200, cpi_core, KDNK, buruh).
-  * Kategori 5: Pengangkutan & Kenderaan (Pendaftaran kenderaan JPJ, ridership_headline).
 - Fasa 4 (Demografi, Keselamatan & Sosial):
   * Kategori 6: Demografi & Isi Rumah (population_district, population_dun, births, hies_district).
   * Kategori 7: Keselamatan Awam (crime_district, kehakiman).

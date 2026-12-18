@@ -49,6 +49,9 @@ object CategoryRegistry {
 
     const val ID_WEATHER_QUAKE = "weather_quake"
     const val ID_PRICES_COST = "prices_cost"
+    const val ID_TRANSIT_GTFS = "transit_gtfs"
+    const val ID_ECONOMY_FINANCE = "economy_finance"
+    const val ID_VEHICLES_JPJ = "vehicles_jpj"
 
     val allModules: List<CategoryModule> = listOf(
         CategoryModule(
@@ -76,23 +79,22 @@ object CategoryRegistry {
             shortDescEn = "Weekly fuel prices & PriceCatcher grocery tracker",
             phaseTag = "Fasa 1 & 2",
             status = CategoryStatus.ACTIVE,
-            templateType = UiTemplateType.STATS_CHART,
+            templateType = UiTemplateType.SEARCH_DIRECTORY,
             icon = Icons.Rounded.ShoppingCart,
             accentColor = Color(0xFFF59E0B),
             plannedEndpoints = listOf(
                 "/data-catalogue?id=fuelprice",
-                "/data-catalogue?id=pricecatcher",
-                "lookup_item & lookup_premise (Rust Engine)"
+                "storage.data.gov.my/pricecatcher (Rust Engine)"
             )
         ),
         CategoryModule(
-            id = "transit_gtfs",
+            id = ID_TRANSIT_GTFS,
             titleBm = "Pengangkutan Awam GTFS",
             titleEn = "Public Transit GTFS",
             shortDescBm = "GPS bas & tren masa nyata KTMB, Prasarana & BAS.MY",
             shortDescEn = "Live GPS buses & trains for KTMB, Prasarana & BAS.MY",
             phaseTag = "Fasa 3",
-            status = CategoryStatus.COMING_SOON,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.MAP_REALTIME,
             icon = Icons.Rounded.DirectionsBus,
             accentColor = Color(0xFF10B981),
@@ -103,36 +105,36 @@ object CategoryRegistry {
             )
         ),
         CategoryModule(
-            id = "economy_finance",
+            id = ID_ECONOMY_FINANCE,
             titleBm = "Kewangan, Ekonomi & Buruh",
             titleEn = "Finance, Economy & Labour",
-            shortDescBm = "Kadar mata wang, OPR, inflasi CPI, KDNK & gaji",
-            shortDescEn = "FX rates, OPR, CPI inflation, GDP & labour metrics",
+            shortDescBm = "Kadar mata wang BNM, OPR, inflasi CPI & tenaga buruh",
+            shortDescEn = "BNM FX rates, OPR, CPI inflation & labour metrics",
             phaseTag = "Fasa 3",
-            status = CategoryStatus.COMING_SOON,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.AccountBalance,
             accentColor = Color(0xFF6366F1),
             plannedEndpoints = listOf(
-                "/data-catalogue?id=exchangerates_daily_1200",
+                "api.bnm.gov.my/public/exchange-rate & /opr",
                 "/opendosm?id=cpi_core",
                 "/opendosm?id=lfs_month"
             )
         ),
         CategoryModule(
-            id = "vehicles_jpj",
+            id = ID_VEHICLES_JPJ,
             titleBm = "Pengangkutan & Kenderaan",
             titleEn = "Transport & Vehicles",
-            shortDescBm = "Pendaftaran kenderaan JPJ & penumpang LRT/MRT",
+            shortDescBm = "Pendaftaran kenderaan JPJ & penumpang LRT/MRT/KTMB",
             shortDescEn = "JPJ vehicle registrations & daily rail ridership",
             phaseTag = "Fasa 3",
-            status = CategoryStatus.COMING_SOON,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.SEARCH_DIRECTORY,
             icon = Icons.Rounded.DirectionsCar,
             accentColor = Color(0xFFEC4899),
             plannedEndpoints = listOf(
                 "/data-catalogue?id=ridership_headline",
-                "cars_registration (Parquet/CSV Rust Engine)"
+                "storage.data.gov.my/transportation/cars_YYYY.csv (Rust Engine)"
             )
         ),
         CategoryModule(

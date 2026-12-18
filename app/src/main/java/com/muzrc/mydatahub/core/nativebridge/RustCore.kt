@@ -92,6 +92,33 @@ object RustCore {
         districtFilter: String
     ): String
 
+    @JvmStatic
+    private external fun nativeDecodeGtfsRealtime(
+        pbBytes: ByteArray,
+        userLat: Double,
+        userLon: Double
+    ): String
+
+    @JvmStatic
+    private external fun nativeBuildVehiclesSummary(
+        csvPath: String,
+        stateFilter: String,
+        yearTag: String,
+        outputIndexPath: String
+    ): String
+
+    @JvmStatic
+    private external fun nativeGetVehiclesSummary(
+        indexPath: String
+    ): String
+
+    @JvmStatic
+    private external fun nativeSearchVehicleModels(
+        indexPath: String,
+        query: String,
+        limit: Int
+    ): String
+
     fun healthCheck(): String {
         return if (isNativeLoaded) {
             runCatching { nativeHealthCheck() }.getOrElse {
@@ -208,6 +235,53 @@ object RustCore {
         return runCatching {
             nativeGetPriceCatcherItemStores(indexPath, itemCode, districtFilter)
         }.getOrDefault("[]")
+    }
+
+    fun decodeGtfsRealtime(
+        pbBytes: ByteArray,
+        userLat: Double,
+        userLon: Double
+    ): String {
+        if (!isNativeLoaded) {
+            return """{"ok":false,"error":"Enjin Protobuf Rust tidak tersedia"}"""
+        }
+        return runCatching {
+            nativeDecodeGtfsRealtime(pbBytes, userLat, userLon)
+        }.getOrElse { err ->
+            """{"ok":false,"error":"${err.message.orEmpty().replace("\"", "'")}"}"""
+        }
+    }
+
+    fun buildVehiclesSummary(
+        csvPath: String,
+        stateFilter: String,
+        yearTag: String,
+        outputIndexPath: String
+    ): String {
+        if (!isNativeLoaded) {
+            return """{"ok":false,"error":"Enjin Rust JNI tidak tersedia"}"""
+        }
+        return runCatching {
+            nativeBuildVehiclesSummary(csvPath, stateFilter, yearTag, outputIndexPath)
+        }.getOrElse { err ->
+            """{"ok":false,"error":"${err.message.orEmpty().replace("\"", "'")}"}"""
+        }
+    }
+
+    fun getVehiclesSummary(indexPath: String): String {
+        if (!isNativeLoaded) return """{"ok":false,"error":"native_unavailable"}"""
+        return runCatching { nativeGetVehiclesSummary(indexPath) }
+            .getOrDefault("""{"ok":false,"error":"jni_error"}""")
+    }
+
+    fun searchVehicleModels(
+        indexPath: String,
+        query: String,
+        limit: Int = 80
+    ): String {
+        if (!isNativeLoaded) return "[]"
+        return runCatching { nativeSearchVehicleModels(indexPath, query, limit) }
+            .getOrDefault("[]")
     }
 
     private fun fallbackHaversineKm(
