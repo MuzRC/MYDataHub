@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.18",
-  "versionCode": 18,
-  "releaseNotes": "- Ciri baharu perbandingan harga barangan runcit diperkenalkan untuk membantu anda mencari harga terbaik dengan lebih pantas.\n- Peningkatan prestasi keseluruhan aplikasi untuk pengalaman carian yang lebih lancar.",
-  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.18/MYDataHub-v1.0.18-signed.apk",
-  "updatedAt": "2026-12-18T02:51:12.085009+00:00"
+  "latestVersion": "1.0.20",
+  "versionCode": 20,
+  "releaseNotes": "- Kemas kini aplikasi kepada versi terkini (v1.0.18) untuk prestasi yang lebih baik.\n- Penambahbaikan pada modul maklumat masa nyata pengangkutan awam, data ekonomi, dan maklumat kenderaan.",
+  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.20/MYDataHub-v1.0.20-signed.apk",
+  "updatedAt": "2026-12-18T03:03:00.406515+00:00"
 }
