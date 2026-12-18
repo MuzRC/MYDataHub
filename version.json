@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.10",
-  "versionCode": 10,
-  "releaseNotes": "- Menambah paparan maklumat cuaca dan amaran gempa bumi daripada MET Malaysia.\n- Memperkenalkan paparan harga minyak terkini lengkap dengan graf sejarah.\n- Membawa penambahbaikan pada paparan utama (dashboard) untuk akses yang lebih pantas dan langsung.",
-  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.10/MYDataHub-v1.0.10-signed.apk",
-  "updatedAt": "2026-12-18T01:55:20.783870+00:00"
+  "latestVersion": "1.0.12",
+  "versionCode": 12,
+  "releaseNotes": "- Memperkemaskan paparan amaran cuaca agar lebih kemas dan mudah dibaca.\n- Memperbaiki cara maklumat kawasan dan tarikh dipaparkan pada skrin.",
+  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.12/MYDataHub-v1.0.12-signed.apk",
+  "updatedAt": "2026-12-18T02:07:54.174533+00:00"
 }
