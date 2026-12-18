@@ -1,0 +1,187 @@
+package com.muzrc.mydatahub.core.sync
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.muzrc.mydatahub.MYDataHubApp
+import com.muzrc.mydatahub.core.location.MalaysiaLocations
+import com.muzrc.mydatahub.core.notifications.AppNotificationHelper
+import com.muzrc.mydatahub.core.preferences.AppLanguage
+import com.muzrc.mydatahub.core.updater.UpdateChecker
+import com.muzrc.mydatahub.core.updater.UpdateStateHolder
+import com.muzrc.mydatahub.core.updater.UpdateUiState
+import com.muzrc.mydatahub.data.weather.WarningFormatter
+import kotlinx.coroutines.flow.first
+
+/**
+ * Background periodic sync worker for MYDataHub.
+ * Respects api.data.gov.my rate limits via RustCore + LocalCacheManager TTLs,
+ * refreshes caches silently, and posts anti-spam notifications to the Android notification bar.
+ */
+class DataSyncWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+
+    companion object {
+        private const val FUEL_SYNC_MIN_INTERVAL_MS = 6L * 60L * 60L * 1000L // 6 hours
+        private const val APP_CHECK_MIN_INTERVAL_MS = 2L * 60L * 60L * 1000L // 2 hours
+        private const val QUAKE_ALERT_MIN_MAG = 5.0
+        private const val QUAKE_ALERT_NEAR_KM = 500.0
+    }
+
+    override suspend fun doWork(): Result {
+        val app = applicationContext as? MYDataHubApp ?: return Result.success()
+        val prefsRepo = app.preferencesRepository
+        val prefs = prefsRepo.preferencesFlow.first()
+
+        if (!prefs.autoSyncEnabled) {
+            return Result.success()
+        }
+
+        val tracking = prefsRepo.readTrackingState()
+        val now = System.currentTimeMillis()
+
+        // 1. Sync Weather Forecast, Warnings & Earthquakes (TTL-guarded & Rust rate-limited)
+        runCatching {
+            val bundle = app.weatherRepository.loadWeatherBundle(
+                state = prefs.selectedState,
+                district = prefs.selectedDistrict,
+                forceRefresh = false
+            )
+
+            // 1a. Weather Warnings Notification (anti-spam)
+            if (prefs.notifyWeatherWarnings && bundle.warnings.isNotEmpty()) {
+                val formatted = WarningFormatter.formatList(
+                    warnings = bundle.warnings,
+                    language = prefs.language,
+                    userState = prefs.selectedState,
+                    userDistrict = prefs.selectedDistrict
+                )
+                val relevant = if (prefs.notifyWarningsMyStateOnly) {
+                    formatted.filter { it.affectsUserLocation }
+                } else {
+                    formatted
+                }
+                val top = relevant.firstOrNull()
+                if (top != null) {
+                    val sig = "${top.raw.issuedAt}|${top.raw.titleBm}|${top.raw.headingBm}"
+                    if (sig != tracking.lastWarningSig) {
+                        val notifTitle = if (top.affectsUserLocation) {
+                            "${top.badgeTitle} (${prefs.selectedState})"
+                        } else {
+                            top.badgeTitle
+                        }
+                        AppNotificationHelper.notifyWeatherWarning(
+                            context = applicationContext,
+                            title = notifTitle,
+                            summary = top.summaryPreview
+                        )
+                        prefsRepo.saveLastWarningSig(sig)
+                    }
+                }
+            }
+
+            // 1b. Significant or Nearby Earthquake Notification (anti-spam)
+            if (prefs.notifyEarthquakes && bundle.earthquakes.isNotEmpty()) {
+                val notable = bundle.earthquakes.firstOrNull { q ->
+                    q.magnitude >= QUAKE_ALERT_MIN_MAG ||
+                        (q.distanceFromUserKm != null && q.distanceFromUserKm <= QUAKE_ALERT_NEAR_KM)
+                }
+                if (notable != null) {
+                    val sig = "${notable.localDateTime}|${notable.location}|${notable.magnitude}"
+                    if (sig != tracking.lastQuakeSig) {
+                        val distPart = notable.distanceFromUserKm?.let {
+                            if (prefs.language == AppLanguage.EN) {
+                                " • %.0f km from ${prefs.selectedDistrict}".format(it)
+                            } else {
+                                " • %.0f km dari ${prefs.selectedDistrict}".format(it)
+                            }
+                        }.orEmpty()
+                        val title = if (prefs.language == AppLanguage.EN) {
+                            "Earthquake M%.1f — ${notable.location}".format(notable.magnitude)
+                        } else {
+                            "Gempa Bumi M%.1f — ${notable.location}".format(notable.magnitude)
+                        }
+                        val formattedTime = WarningFormatter.formatDateTime(notable.localDateTime, prefs.language)
+                        val body = "$formattedTime$distPart"
+                        AppNotificationHelper.notifyEarthquake(
+                            context = applicationContext,
+                            title = title,
+                            summary = body
+                        )
+                        prefsRepo.saveLastQuakeSig(sig)
+                    }
+                }
+            }
+        }
+
+        // 2. Staggered Weekly Fuel Prices Sync (separate "data-catalogue" bucket, every 6h)
+        if (now - tracking.lastFuelSyncEpochMs >= FUEL_SYNC_MIN_INTERVAL_MS) {
+            runCatching {
+                val fuelBundle = app.fuelRepository.loadFuelPrices(forceRefresh = false)
+                val latest = fuelBundle.latest
+                if (latest != null) {
+                    val prevDate = tracking.lastFuelDate
+                    // Only notify when a brand-new effective date arrives (avoid notifying on first baseline sync)
+                    if (prefs.notifyDataUpdates && prevDate.isNotBlank() && latest.date != prevDate) {
+                        val userLoc = MalaysiaLocations.find(prefs.selectedState, prefs.selectedDistrict)
+                        val dieselVal = if (userLoc.isEastMalaysia) latest.dieselEastMsia else latest.dieselPeninsular
+                        val dieselTag = if (userLoc.isEastMalaysia) "Diesel S/S/L" else "Diesel Sem."
+                        val title = if (prefs.language == AppLanguage.EN) {
+                            "New Weekly Fuel Prices (${latest.date})"
+                        } else {
+                            "Harga Minyak Mingguan Baharu (${latest.date})"
+                        }
+                        val body = "RON95 RM %.2f • RON97 RM %.2f • $dieselTag RM %.2f".format(
+                            latest.ron95 ?: 0.0,
+                            latest.ron97 ?: 0.0,
+                            dieselVal ?: 0.0
+                        )
+                        AppNotificationHelper.notifyDataUpdate(
+                            context = applicationContext,
+                            title = title,
+                            summary = body,
+                            navTarget = AppNotificationHelper.TARGET_FUEL
+                        )
+                    }
+                    prefsRepo.saveFuelSyncResult(latest.date, now)
+                }
+            }
+        }
+
+        // 3. Periodic App Update Check (version.json on GitHub, every 2h)
+        if (now - tracking.lastAppCheckEpochMs >= APP_CHECK_MIN_INTERVAL_MS) {
+            runCatching {
+                val res = UpdateChecker.checkLatestVersion()
+                val remote = res.getOrNull()
+                if (remote != null && UpdateChecker.isNewerThanInstalled(remote)) {
+                    // Expose to in-app floating banner if app process is warm
+                    if (UpdateStateHolder.state.value is UpdateUiState.Idle ||
+                        UpdateStateHolder.state.value is UpdateUiState.UpToDate
+                    ) {
+                        UpdateStateHolder.update(UpdateUiState.Available(remote))
+                    }
+
+                    val alreadyNotified = remote.versionCode == tracking.lastAppVersionCode &&
+                        remote.latestVersion == tracking.lastAppVersionName
+                    if (prefs.notifyAppUpdates && !alreadyNotified) {
+                        AppNotificationHelper.notifyAppUpdate(
+                            context = applicationContext,
+                            versionName = remote.latestVersion,
+                            releaseNotes = remote.releaseNotes,
+                            language = prefs.language
+                        )
+                        prefsRepo.saveAppUpdateNotified(remote.versionCode, remote.latestVersion, now)
+                    } else {
+                        prefsRepo.saveAppCheckTimestamp(now)
+                    }
+                } else {
+                    prefsRepo.saveAppCheckTimestamp(now)
+                }
+            }
+        }
+
+        return Result.success()
+    }
+}

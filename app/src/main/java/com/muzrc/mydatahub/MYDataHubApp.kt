@@ -4,11 +4,20 @@ import android.app.Application
 import com.muzrc.mydatahub.core.cache.LocalCacheManager
 import com.muzrc.mydatahub.core.nativebridge.RustCore
 import com.muzrc.mydatahub.core.network.DataGovApiClient
+import com.muzrc.mydatahub.core.notifications.AppNotificationHelper
 import com.muzrc.mydatahub.core.preferences.UserPreferencesRepository
+import com.muzrc.mydatahub.core.sync.DataSyncScheduler
 import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.weather.WeatherRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MYDataHubApp : Application() {
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     lateinit var preferencesRepository: UserPreferencesRepository
         private set
@@ -32,6 +41,17 @@ class MYDataHubApp : Application() {
         dataGovApiClient = DataGovApiClient(cacheManager)
         weatherRepository = WeatherRepository(dataGovApiClient)
         fuelRepository = FuelRepository(dataGovApiClient)
+
         RustCore.healthCheck()
+        AppNotificationHelper.ensureChannels(applicationContext)
+
+        appScope.launch {
+            val prefs = preferencesRepository.preferencesFlow.first()
+            DataSyncScheduler.applySchedule(
+                context = applicationContext,
+                enabled = prefs.autoSyncEnabled,
+                intervalMinutes = prefs.syncIntervalMinutes
+            )
+        }
     }
 }

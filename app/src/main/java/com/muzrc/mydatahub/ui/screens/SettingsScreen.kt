@@ -1,7 +1,6 @@
 package com.muzrc.mydatahub.ui.screens
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +25,8 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,10 +55,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.muzrc.mydatahub.BuildConfig
 import com.muzrc.mydatahub.core.cache.LocalCacheManager
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.notifications.AppNotificationHelper
 import com.muzrc.mydatahub.core.preferences.AppLanguage
 import com.muzrc.mydatahub.core.preferences.AppThemeMode
 import com.muzrc.mydatahub.core.preferences.UserPreferences
@@ -76,6 +78,13 @@ fun SettingsScreen(
     cacheManager: LocalCacheManager,
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (AppThemeMode) -> Unit,
+    onAutoSyncChange: (Boolean) -> Unit,
+    onSyncIntervalChange: (Int) -> Unit,
+    onNotifyWarningsChange: (Boolean) -> Unit,
+    onNotifyMyStateOnlyChange: (Boolean) -> Unit,
+    onNotifyQuakesChange: (Boolean) -> Unit,
+    onNotifyDataUpdatesChange: (Boolean) -> Unit,
+    onNotifyAppUpdatesChange: (Boolean) -> Unit,
     onOpenLocationPicker: () -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -84,11 +93,16 @@ fun SettingsScreen(
 
     var cacheSizeBytes by remember { mutableLongStateOf(0L) }
     var cacheStatusMsg by remember { mutableStateOf<String?>(null) }
+    var testNotifMsg by remember { mutableStateOf<String?>(null) }
     var pendingDownloadInfo by remember { mutableStateOf<RemoteVersionInfo?>(null) }
+    var hasNotifPermission by remember {
+        mutableStateOf(AppNotificationHelper.hasNotificationPermission(context))
+    }
 
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { _ ->
+    ) { granted ->
+        hasNotifPermission = granted || AppNotificationHelper.hasNotificationPermission(context)
         val pending = pendingDownloadInfo
         if (pending != null) {
             pendingDownloadInfo = null
@@ -98,6 +112,7 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         cacheSizeBytes = cacheManager.getCacheSizeBytes()
+        hasNotifPermission = AppNotificationHelper.hasNotificationPermission(context)
     }
 
     fun startUpdateDownload(info: RemoteVersionInfo) {
@@ -105,16 +120,10 @@ fun SettingsScreen(
             ApkInstallerHelper.openInstallPermissionSettings(context)
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                pendingDownloadInfo = info
-                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                return
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
+            pendingDownloadInfo = info
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
         }
         UpdateDownloadService.startDownload(context, info.downloadUrl, info.latestVersion)
     }
@@ -132,6 +141,7 @@ fun SettingsScreen(
             )
         }
 
+        // Section 1: Manual In-App Update (Rule 8)
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -326,6 +336,157 @@ fun SettingsScreen(
             }
         }
 
+        // Section 2: Auto-Refresh & Notification Bar Controls
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = strings.sectionAutoSyncNotif,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (!hasNotifPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Text(
+                            text = strings.notifPermissionNeeded,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                        Button(
+                            onClick = {
+                                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(strings.grantNotifPermissionBtn)
+                        }
+                        HorizontalDivider()
+                    }
+
+                    // Master Auto-Sync Switch
+                    SettingSwitchRow(
+                        title = strings.autoSyncToggleTitle,
+                        subtitle = strings.autoSyncToggleSub,
+                        checked = prefs.autoSyncEnabled,
+                        onCheckedChange = onAutoSyncChange
+                    )
+
+                    if (prefs.autoSyncEnabled) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = strings.syncIntervalLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(15, 30, 60).forEach { mins ->
+                                    FilterChip(
+                                        selected = prefs.syncIntervalMinutes == mins,
+                                        onClick = { onSyncIntervalChange(mins) },
+                                        label = { Text("${mins}m") }
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        SettingSwitchRow(
+                            title = strings.notifyWarningsTitle,
+                            checked = prefs.notifyWeatherWarnings,
+                            onCheckedChange = onNotifyWarningsChange
+                        )
+
+                        if (prefs.notifyWeatherWarnings) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "${strings.notifyWarningsScopeLabel}:",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FilterChip(
+                                    selected = prefs.notifyWarningsMyStateOnly,
+                                    onClick = { onNotifyMyStateOnlyChange(true) },
+                                    label = { Text("${strings.notifyScopeMyState} (${prefs.selectedState})") }
+                                )
+                                FilterChip(
+                                    selected = !prefs.notifyWarningsMyStateOnly,
+                                    onClick = { onNotifyMyStateOnlyChange(false) },
+                                    label = { Text(strings.notifyScopeAllMsia) }
+                                )
+                            }
+                        }
+
+                        SettingSwitchRow(
+                            title = strings.notifyQuakesTitle,
+                            checked = prefs.notifyEarthquakes,
+                            onCheckedChange = onNotifyQuakesChange
+                        )
+
+                        SettingSwitchRow(
+                            title = strings.notifyDataUpdatesTitle,
+                            checked = prefs.notifyDataUpdates,
+                            onCheckedChange = onNotifyDataUpdatesChange
+                        )
+
+                        SettingSwitchRow(
+                            title = strings.notifyAppUpdatesTitle,
+                            checked = prefs.notifyAppUpdates,
+                            onCheckedChange = onNotifyAppUpdatesChange
+                        )
+                    }
+
+                    if (testNotifMsg != null) {
+                        Text(
+                            text = testNotifMsg.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
+                                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                val sent = AppNotificationHelper.showTestNotification(context, prefs.language)
+                                if (sent) {
+                                    testNotifMsg = strings.testNotificationSentMsg
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(strings.testNotificationBtn)
+                    }
+                }
+            }
+        }
+
+        // Section 3: Global Location
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -355,6 +516,7 @@ fun SettingsScreen(
             }
         }
 
+        // Section 4: Language & Theme
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -408,6 +570,7 @@ fun SettingsScreen(
             }
         }
 
+        // Section 5: Rust Compressed Cache Management
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -451,6 +614,7 @@ fun SettingsScreen(
             }
         }
 
+        // Section 6: Attribution & CC BY 4.0
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -474,6 +638,39 @@ fun SettingsScreen(
         }
 
         item { Spacer(modifier = Modifier.height(12.dp)) }
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
     }
 }
 

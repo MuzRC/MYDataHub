@@ -22,20 +22,26 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.DirectionsBoat
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.Button
@@ -652,6 +658,8 @@ private fun StructuredWeatherWarningCard(
         WarningSeverity.ADVISORY -> Color(0xFF0284C7)
     }
 
+    val badgeIcon = warningIconFor(warning.badgeTitle)
+
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -677,10 +685,10 @@ private fun StructuredWeatherWarningCard(
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Icon(
-                            Icons.Rounded.Bolt,
+                            badgeIcon,
                             contentDescription = null,
                             tint = accent,
                             modifier = Modifier.size(14.dp)
@@ -740,12 +748,23 @@ private fun StructuredWeatherWarningCard(
                 val hiddenCount = (warning.affectedAreas.size - maxPreviewChips).coerceAtLeast(0)
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = strings.warningAffectedAreasLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Place,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = strings.warningAffectedAreasLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -802,12 +821,32 @@ private fun StructuredWeatherWarningCard(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     warning.sections.forEach { section ->
                         if (section.header.isNotBlank()) {
-                            Text(
-                                text = section.header,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            val secIcon = if (section.header.contains("perkapalan", true) ||
+                                section.header.contains("shipping", true) ||
+                                section.header.contains("perairan", true)
+                            ) {
+                                Icons.Rounded.DirectionsBoat
+                            } else {
+                                Icons.Rounded.Info
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(top = 2.dp)
+                            ) {
+                                Icon(
+                                    secIcon,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = section.header,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                         section.points.forEach { point ->
                             Surface(
@@ -820,15 +859,33 @@ private fun StructuredWeatherWarningCard(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     if (point.title.isNotBlank() || point.numberLabel.isNotBlank()) {
-                                        val pointHeader = listOf(point.numberLabel, point.title)
-                                            .filter { it.isNotBlank() }
-                                            .joinToString(" ")
-                                        Text(
-                                            text = pointHeader,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            color = accent
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            if (point.numberLabel.isNotBlank()) {
+                                                Surface(
+                                                    color = accent.copy(alpha = 0.18f),
+                                                    shape = CircleShape
+                                                ) {
+                                                    Text(
+                                                        text = point.numberLabel.removeSuffix(")"),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = accent,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                            if (point.title.isNotBlank()) {
+                                                Text(
+                                                    text = point.title,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = accent
+                                                )
+                                            }
+                                        }
                                     }
                                     Text(
                                         text = point.body,
@@ -989,17 +1046,39 @@ private fun EarthquakeCard(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = formattedTime.ifBlank { quake.localDateTime },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (quake.depthKm != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(13.dp)
+                    )
                     Text(
-                        text = "${strings.quakeDepthLabel}: %.0f km".format(quake.depthKm),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = formattedTime.ifBlank { quake.localDateTime },
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+                if (quake.depthKm != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Layers,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "${strings.quakeDepthLabel}: %.0f km".format(quake.depthKm),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 if (quake.distanceMyDesc.isNotBlank()) {
                     Text(
@@ -1015,8 +1094,15 @@ private fun EarthquakeCard(
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
+                            Icon(
+                                Icons.Rounded.MyLocation,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(13.dp)
+                            )
                             Text(
                                 text = "${strings.quakeDistanceFromYou} ($userDistrictLabel): %.0f km".format(quake.distanceFromUserKm),
                                 style = MaterialTheme.typography.labelSmall,
@@ -1033,6 +1119,17 @@ private fun EarthquakeCard(
                 }
             }
         }
+    }
+}
+
+private fun warningIconFor(title: String): ImageVector {
+    val t = title.lowercase()
+    return when {
+        t.contains("laut") || t.contains("ombak") || t.contains("sea") -> Icons.Rounded.Waves
+        t.contains("angin") || t.contains("wind") -> Icons.Rounded.Air
+        t.contains("ribut") || t.contains("thunder") -> Icons.Rounded.Thunderstorm
+        t.contains("hujan") || t.contains("rain") -> Icons.Rounded.WaterDrop
+        else -> Icons.Rounded.Bolt
     }
 }
 

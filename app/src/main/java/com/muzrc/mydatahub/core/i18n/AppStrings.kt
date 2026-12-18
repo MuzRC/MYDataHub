@@ -132,7 +132,26 @@ data class AppStrings(
     val fuelHistoryTitle: String,
     val fuelNoData: String,
     val priceCatcherPhase2Title: String,
-    val priceCatcherPhase2Body: String
+    val priceCatcherPhase2Body: String,
+    // Phase 1.5: Auto-Sync, Notification Bar & Floating Update Banner
+    val sectionAutoSyncNotif: String,
+    val autoSyncToggleTitle: String,
+    val autoSyncToggleSub: String,
+    val syncIntervalLabel: String,
+    val notifyWarningsTitle: String,
+    val notifyWarningsScopeLabel: String,
+    val notifyScopeMyState: String,
+    val notifyScopeAllMsia: String,
+    val notifyQuakesTitle: String,
+    val notifyDataUpdatesTitle: String,
+    val notifyAppUpdatesTitle: String,
+    val notifPermissionNeeded: String,
+    val grantNotifPermissionBtn: String,
+    val testNotificationBtn: String,
+    val testNotificationSentMsg: String,
+    val floatingUpdateTitle: String,
+    val floatingDownloadNowBtn: String,
+    val floatingLaterBtn: String
 )
 
 val StringsBM = AppStrings(
@@ -255,7 +274,25 @@ val StringsBM = AppStrings(
     fuelHistoryTitle = "Rekod Mingguan Terkini",
     fuelNoData = "Data harga minyak belum dapat dimuatkan.",
     priceCatcherPhase2Title = "PriceCatcher Barang Runcit (Fasa 2)",
-    priceCatcherPhase2Body = "Carian harga barang runcit mengikut premis & daerah menggunakan enjin indeks pantas Rust akan diaktifkan dalam Fasa 2."
+    priceCatcherPhase2Body = "Carian harga barang runcit mengikut premis & daerah menggunakan enjin indeks pantas Rust akan diaktifkan dalam Fasa 2.",
+    sectionAutoSyncNotif = "Auto-Segar Data & Notifikasi",
+    autoSyncToggleTitle = "Auto-segar data di latar belakang",
+    autoSyncToggleSub = "Kemas kini data berkala mengikut had kadar api.data.gov.my",
+    syncIntervalLabel = "Selang Semakan",
+    notifyWarningsTitle = "Notifikasi Amaran Cuaca (MET)",
+    notifyWarningsScopeLabel = "Skop Amaran",
+    notifyScopeMyState = "Negeri Saya",
+    notifyScopeAllMsia = "Semua Negeri",
+    notifyQuakesTitle = "Notifikasi Gempa Bumi",
+    notifyDataUpdatesTitle = "Notifikasi Kemas Kini Data",
+    notifyAppUpdatesTitle = "Notifikasi Versi Baharu App",
+    notifPermissionNeeded = "Benarkan notifikasi supaya amaran cuaca & kemas kini muncul di notification bar.",
+    grantNotifPermissionBtn = "Benarkan Notifikasi",
+    testNotificationBtn = "Uji Notifikasi",
+    testNotificationSentMsg = "Notifikasi ujian telah dihantar ke notification bar.",
+    floatingUpdateTitle = "Kemas Kini Terkini Tersedia",
+    floatingDownloadNowBtn = "Muat Turun Sekarang",
+    floatingLaterBtn = "Nanti"
 )
 
 val StringsEN = AppStrings(
@@ -378,7 +415,25 @@ val StringsEN = AppStrings(
     fuelHistoryTitle = "Recent Weekly Records",
     fuelNoData = "Unable to load fuel price data yet.",
     priceCatcherPhase2Title = "PriceCatcher Groceries (Phase 2)",
-    priceCatcherPhase2Body = "Store-by-store grocery price search by district powered by the Rust fast index engine will launch in Phase 2."
+    priceCatcherPhase2Body = "Store-by-store grocery price search by district powered by the Rust fast index engine will launch in Phase 2.",
+    sectionAutoSyncNotif = "Auto-Refresh & Notifications",
+    autoSyncToggleTitle = "Background data auto-refresh",
+    autoSyncToggleSub = "Periodically refreshes data within api.data.gov.my limits",
+    syncIntervalLabel = "Check Interval",
+    notifyWarningsTitle = "Weather Warning Alerts (MET)",
+    notifyWarningsScopeLabel = "Warning Scope",
+    notifyScopeMyState = "My State",
+    notifyScopeAllMsia = "All States",
+    notifyQuakesTitle = "Earthquake Alerts",
+    notifyDataUpdatesTitle = "Data Update Alerts",
+    notifyAppUpdatesTitle = "App Update Alerts",
+    notifPermissionNeeded = "Allow notifications so weather alerts & updates appear in your notification bar.",
+    grantNotifPermissionBtn = "Allow Notifications",
+    testNotificationBtn = "Test Notification",
+    testNotificationSentMsg = "Test notification sent to notification bar.",
+    floatingUpdateTitle = "New Update Available",
+    floatingDownloadNowBtn = "Download Now",
+    floatingLaterBtn = "Later"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings =

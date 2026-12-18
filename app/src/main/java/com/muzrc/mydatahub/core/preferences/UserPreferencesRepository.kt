@@ -3,10 +3,14 @@ package com.muzrc.mydatahub.core.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -49,7 +53,25 @@ data class UserPreferences(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val selectedState: String = "Sabah",
     val selectedDistrict: String = "Kota Kinabalu",
-    val pinnedItems: List<PinnedItem> = emptyList()
+    val pinnedItems: List<PinnedItem> = emptyList(),
+    // Auto-sync & Notifications
+    val autoSyncEnabled: Boolean = true,
+    val syncIntervalMinutes: Int = 30,
+    val notifyWeatherWarnings: Boolean = true,
+    val notifyWarningsMyStateOnly: Boolean = true,
+    val notifyEarthquakes: Boolean = true,
+    val notifyDataUpdates: Boolean = true,
+    val notifyAppUpdates: Boolean = true
+)
+
+data class NotificationTrackingState(
+    val lastWarningSig: String = "",
+    val lastQuakeSig: String = "",
+    val lastFuelDate: String = "",
+    val lastAppVersionCode: Int = 0,
+    val lastAppVersionName: String = "",
+    val lastFuelSyncEpochMs: Long = 0L,
+    val lastAppCheckEpochMs: Long = 0L
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -62,6 +84,22 @@ class UserPreferencesRepository(private val context: Context) {
         val SELECTED_STATE = stringPreferencesKey("selected_state")
         val SELECTED_DISTRICT = stringPreferencesKey("selected_district")
         val PINNED_ITEMS_JSON = stringPreferencesKey("pinned_items_json")
+
+        val AUTO_SYNC_ENABLED = booleanPreferencesKey("auto_sync_enabled")
+        val SYNC_INTERVAL_MIN = intPreferencesKey("sync_interval_minutes")
+        val NOTIFY_WEATHER_WARNINGS = booleanPreferencesKey("notify_weather_warnings")
+        val NOTIFY_WARNINGS_MY_STATE_ONLY = booleanPreferencesKey("notify_warnings_my_state_only")
+        val NOTIFY_EARTHQUAKES = booleanPreferencesKey("notify_earthquakes")
+        val NOTIFY_DATA_UPDATES = booleanPreferencesKey("notify_data_updates")
+        val NOTIFY_APP_UPDATES = booleanPreferencesKey("notify_app_updates")
+
+        val LAST_WARNING_SIG = stringPreferencesKey("last_notified_warning_sig")
+        val LAST_QUAKE_SIG = stringPreferencesKey("last_notified_quake_sig")
+        val LAST_FUEL_DATE = stringPreferencesKey("last_notified_fuel_date")
+        val LAST_APP_VER_CODE = intPreferencesKey("last_notified_app_version_code")
+        val LAST_APP_VER_NAME = stringPreferencesKey("last_notified_app_version_name")
+        val LAST_FUEL_SYNC_MS = longPreferencesKey("last_fuel_sync_epoch_ms")
+        val LAST_APP_CHECK_MS = longPreferencesKey("last_app_check_epoch_ms")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -77,7 +115,27 @@ class UserPreferencesRepository(private val context: Context) {
             themeMode = AppThemeMode.fromCode(prefs[Keys.THEME_MODE]),
             selectedState = prefs[Keys.SELECTED_STATE] ?: "Sabah",
             selectedDistrict = prefs[Keys.SELECTED_DISTRICT] ?: "Kota Kinabalu",
-            pinnedItems = pins
+            pinnedItems = pins,
+            autoSyncEnabled = prefs[Keys.AUTO_SYNC_ENABLED] ?: true,
+            syncIntervalMinutes = (prefs[Keys.SYNC_INTERVAL_MIN] ?: 30).coerceIn(15, 120),
+            notifyWeatherWarnings = prefs[Keys.NOTIFY_WEATHER_WARNINGS] ?: true,
+            notifyWarningsMyStateOnly = prefs[Keys.NOTIFY_WARNINGS_MY_STATE_ONLY] ?: true,
+            notifyEarthquakes = prefs[Keys.NOTIFY_EARTHQUAKES] ?: true,
+            notifyDataUpdates = prefs[Keys.NOTIFY_DATA_UPDATES] ?: true,
+            notifyAppUpdates = prefs[Keys.NOTIFY_APP_UPDATES] ?: true
+        )
+    }
+
+    suspend fun readTrackingState(): NotificationTrackingState {
+        val prefs = context.dataStore.data.first()
+        return NotificationTrackingState(
+            lastWarningSig = prefs[Keys.LAST_WARNING_SIG].orEmpty(),
+            lastQuakeSig = prefs[Keys.LAST_QUAKE_SIG].orEmpty(),
+            lastFuelDate = prefs[Keys.LAST_FUEL_DATE].orEmpty(),
+            lastAppVersionCode = prefs[Keys.LAST_APP_VER_CODE] ?: 0,
+            lastAppVersionName = prefs[Keys.LAST_APP_VER_NAME].orEmpty(),
+            lastFuelSyncEpochMs = prefs[Keys.LAST_FUEL_SYNC_MS] ?: 0L,
+            lastAppCheckEpochMs = prefs[Keys.LAST_APP_CHECK_MS] ?: 0L
         )
     }
 
@@ -94,6 +152,61 @@ class UserPreferencesRepository(private val context: Context) {
             it[Keys.SELECTED_STATE] = state
             it[Keys.SELECTED_DISTRICT] = district
         }
+    }
+
+    suspend fun setAutoSyncEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_SYNC_ENABLED] = enabled }
+    }
+
+    suspend fun setSyncIntervalMinutes(minutes: Int) {
+        context.dataStore.edit { it[Keys.SYNC_INTERVAL_MIN] = minutes.coerceIn(15, 120) }
+    }
+
+    suspend fun setNotifyWeatherWarnings(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_WEATHER_WARNINGS] = enabled }
+    }
+
+    suspend fun setNotifyWarningsMyStateOnly(myStateOnly: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_WARNINGS_MY_STATE_ONLY] = myStateOnly }
+    }
+
+    suspend fun setNotifyEarthquakes(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_EARTHQUAKES] = enabled }
+    }
+
+    suspend fun setNotifyDataUpdates(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_DATA_UPDATES] = enabled }
+    }
+
+    suspend fun setNotifyAppUpdates(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_APP_UPDATES] = enabled }
+    }
+
+    suspend fun saveLastWarningSig(sig: String) {
+        context.dataStore.edit { it[Keys.LAST_WARNING_SIG] = sig }
+    }
+
+    suspend fun saveLastQuakeSig(sig: String) {
+        context.dataStore.edit { it[Keys.LAST_QUAKE_SIG] = sig }
+    }
+
+    suspend fun saveFuelSyncResult(latestDate: String, syncEpochMs: Long) {
+        context.dataStore.edit {
+            if (latestDate.isNotBlank()) it[Keys.LAST_FUEL_DATE] = latestDate
+            it[Keys.LAST_FUEL_SYNC_MS] = syncEpochMs
+        }
+    }
+
+    suspend fun saveAppUpdateNotified(versionCode: Int, versionName: String, checkEpochMs: Long) {
+        context.dataStore.edit {
+            it[Keys.LAST_APP_VER_CODE] = versionCode
+            it[Keys.LAST_APP_VER_NAME] = versionName
+            it[Keys.LAST_APP_CHECK_MS] = checkEpochMs
+        }
+    }
+
+    suspend fun saveAppCheckTimestamp(checkEpochMs: Long) {
+        context.dataStore.edit { it[Keys.LAST_APP_CHECK_MS] = checkEpochMs }
     }
 
     suspend fun togglePin(item: PinnedItem) {

@@ -1,5 +1,11 @@
 package com.muzrc.mydatahub.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
@@ -22,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -32,16 +39,22 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.muzrc.mydatahub.core.cache.LocalCacheManager
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.notifications.AppNotificationHelper
 import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.preferences.UserPreferencesRepository
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
+import com.muzrc.mydatahub.core.sync.DataSyncScheduler
 import com.muzrc.mydatahub.core.updater.ApkInstallerHelper
+import com.muzrc.mydatahub.core.updater.RemoteVersionInfo
+import com.muzrc.mydatahub.core.updater.UpdateChecker
+import com.muzrc.mydatahub.core.updater.UpdateDownloadService
 import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
 import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 import com.muzrc.mydatahub.data.weather.WeatherRepository
+import com.muzrc.mydatahub.ui.components.FloatingUpdateBanner
 import com.muzrc.mydatahub.ui.components.LocationPickerDialog
 import com.muzrc.mydatahub.ui.screens.CategoriesScreen
 import com.muzrc.mydatahub.ui.screens.CategoryPlaceholderScreen
@@ -78,7 +91,9 @@ fun MYDataHubRoot(
     preferencesRepository: UserPreferencesRepository,
     cacheManager: LocalCacheManager,
     weatherRepository: WeatherRepository,
-    fuelRepository: FuelRepository
+    fuelRepository: FuelRepository,
+    pendingNavTarget: String?,
+    onNavTargetConsumed: () -> Unit
 ) {
     val strings = LocalAppStrings.current
     val navController = rememberNavController()
@@ -87,8 +102,20 @@ fun MYDataHubRoot(
 
     val updateState by UpdateStateHolder.state.collectAsState()
     var showLocationDialog by remember { mutableStateOf(false) }
+    var floatingDismissed by remember { mutableStateOf(false) }
+    var pendingFloatingDownload by remember { mutableStateOf<RemoteVersionInfo?>(null) }
 
-    // Shared Phase 1 live state (auto-refreshed when location changes, backed by Rust zlib cache)
+    val notifPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        val pending = pendingFloatingDownload
+        if (pending != null) {
+            pendingFloatingDownload = null
+            UpdateDownloadService.startDownload(context, pending.downloadUrl, pending.latestVersion)
+        }
+    }
+
+    // Shared Phase 1 live state
     var weatherBundle by remember { mutableStateOf<WeatherBundle?>(null) }
     var fuelBundle by remember { mutableStateOf<FuelPriceBundle?>(null) }
     var isWeatherLoading by remember { mutableStateOf(false) }
@@ -136,7 +163,44 @@ fun MYDataHubRoot(
         }
     }
 
-    // Automatically reload weather when user switches global state/district
+    fun triggerFloatingDownload(info: RemoteVersionInfo) {
+        if (!ApkInstallerHelper.canRequestPackageInstalls(context)) {
+            ApkInstallerHelper.openInstallPermissionSettings(context)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !AppNotificationHelper.hasNotificationPermission(context)
+        ) {
+            pendingFloatingDownload = info
+            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        UpdateDownloadService.startDownload(context, info.downloadUrl, info.latestVersion)
+    }
+
+    // Keep WorkManager schedule synchronized with user settings
+    LaunchedEffect(prefs.autoSyncEnabled, prefs.syncIntervalMinutes) {
+        DataSyncScheduler.applySchedule(
+            context = context,
+            enabled = prefs.autoSyncEnabled,
+            intervalMinutes = prefs.syncIntervalMinutes
+        )
+    }
+
+    // Silent update check on app open -> triggers FloatingUpdateBanner when a newer version is available
+    LaunchedEffect(Unit) {
+        val curr = UpdateStateHolder.state.value
+        if (curr is UpdateUiState.Idle || curr is UpdateUiState.UpToDate) {
+            val res = UpdateChecker.checkLatestVersion()
+            val remote = res.getOrNull()
+            if (remote != null && UpdateChecker.isNewerThanInstalled(remote)) {
+                floatingDismissed = false
+                UpdateStateHolder.update(UpdateUiState.Available(remote))
+            }
+        }
+    }
+
+    // Reload weather automatically when global location changes
     LaunchedEffect(prefs.selectedState, prefs.selectedDistrict) {
         isWeatherLoading = true
         weatherBundle = weatherRepository.loadWeatherBundle(
@@ -147,14 +211,14 @@ fun MYDataHubRoot(
         isWeatherLoading = false
     }
 
-    // Load weekly fuel prices once on app start (served from cache if still fresh)
+    // Load weekly fuel prices on launch (cache-first)
     LaunchedEffect(Unit) {
         isFuelLoading = true
         fuelBundle = fuelRepository.loadFuelPrices(forceRefresh = false)
         isFuelLoading = false
     }
 
-    // Rule 8: If APK download finished while screen was off, auto-launch system installer cleanly on resume
+    // Rule 8: Auto-launch system installer cleanly when APK finishes downloading
     LaunchedEffect(updateState) {
         val state = updateState
         if (state is UpdateUiState.ReadyToInstall && !state.autoInstallLaunched) {
@@ -166,6 +230,44 @@ fun MYDataHubRoot(
                 }
             }
         }
+    }
+
+    fun navigateTopLevel(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    // Handle deep-links from Android Notification Bar taps
+    LaunchedEffect(pendingNavTarget) {
+        val target = pendingNavTarget ?: return@LaunchedEffect
+        when (target) {
+            AppNotificationHelper.TARGET_WEATHER_ALERTS -> {
+                weatherInitialTab = 1
+                navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
+            }
+            AppNotificationHelper.TARGET_WEATHER_QUAKES -> {
+                weatherInitialTab = 2
+                navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
+            }
+            AppNotificationHelper.TARGET_FUEL -> {
+                navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_PRICES_COST))
+            }
+            AppNotificationHelper.TARGET_APP_UPDATE -> {
+                floatingDismissed = false
+                val res = UpdateChecker.checkLatestVersion()
+                val remote = res.getOrNull()
+                if (remote != null && UpdateChecker.isNewerThanInstalled(remote)) {
+                    UpdateStateHolder.update(UpdateUiState.Available(remote))
+                }
+                navigateTopLevel(Routes.SETTINGS)
+            }
+        }
+        onNavTargetConsumed()
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -182,16 +284,6 @@ fun MYDataHubRoot(
     )
 
     val showBottomBar = currentRoute in bottomTabs.map { it.route }
-
-    fun navigateTopLevel(route: String) {
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
 
     Scaffold(
         bottomBar = {
@@ -217,113 +309,159 @@ fun MYDataHubRoot(
             }
         }
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Routes.HOME,
-            modifier = Modifier.padding(innerPadding)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
-            composable(Routes.HOME) {
-                DashboardScreen(
-                    prefs = prefs,
-                    updateState = updateState,
-                    weatherBundle = weatherBundle,
-                    fuelBundle = fuelBundle,
-                    isRefreshing = isWeatherLoading || isFuelLoading,
-                    onRefresh = { loadDashboardAll(forceRefresh = true) },
-                    onOpenLocationPicker = { showLocationDialog = true },
-                    onOpenCategory = { id ->
-                        weatherInitialTab = 0
-                        navController.navigate(Routes.categoryDetail(id))
-                    },
-                    onOpenWeatherWarnings = {
-                        weatherInitialTab = 1
-                        navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
-                    },
-                    onOpenSettingsUpdate = { navigateTopLevel(Routes.SETTINGS) }
-                )
-            }
+            NavHost(
+                navController = navController,
+                startDestination = Routes.HOME,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                composable(Routes.HOME) {
+                    DashboardScreen(
+                        prefs = prefs,
+                        updateState = updateState,
+                        weatherBundle = weatherBundle,
+                        fuelBundle = fuelBundle,
+                        isRefreshing = isWeatherLoading || isFuelLoading,
+                        onRefresh = { loadDashboardAll(forceRefresh = true) },
+                        onOpenLocationPicker = { showLocationDialog = true },
+                        onOpenCategory = { id ->
+                            weatherInitialTab = 0
+                            navController.navigate(Routes.categoryDetail(id))
+                        },
+                        onOpenWeatherWarnings = {
+                            weatherInitialTab = 1
+                            navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
+                        },
+                        onOpenSettingsUpdate = { navigateTopLevel(Routes.SETTINGS) }
+                    )
+                }
 
-            composable(Routes.CATEGORIES) {
-                CategoriesScreen(
-                    prefs = prefs,
-                    onOpenCategory = { id ->
-                        weatherInitialTab = 0
-                        navController.navigate(Routes.categoryDetail(id))
-                    }
-                )
-            }
+                composable(Routes.CATEGORIES) {
+                    CategoriesScreen(
+                        prefs = prefs,
+                        onOpenCategory = { id ->
+                            weatherInitialTab = 0
+                            navController.navigate(Routes.categoryDetail(id))
+                        }
+                    )
+                }
 
-            composable(Routes.WATCHLIST) {
-                WatchlistScreen(
-                    prefs = prefs,
-                    onOpenCategory = { id ->
-                        weatherInitialTab = 0
-                        navController.navigate(Routes.categoryDetail(id))
-                    },
-                    onRemovePin = { pin ->
-                        scope.launch { preferencesRepository.removePin(pin.categoryId, pin.id) }
-                    }
-                )
-            }
+                composable(Routes.WATCHLIST) {
+                    WatchlistScreen(
+                        prefs = prefs,
+                        onOpenCategory = { id ->
+                            weatherInitialTab = 0
+                            navController.navigate(Routes.categoryDetail(id))
+                        },
+                        onRemovePin = { pin ->
+                            scope.launch { preferencesRepository.removePin(pin.categoryId, pin.id) }
+                        }
+                    )
+                }
 
-            composable(Routes.SETTINGS) {
-                SettingsScreen(
-                    prefs = prefs,
-                    updateState = updateState,
-                    cacheManager = cacheManager,
-                    onLanguageChange = { lang ->
-                        scope.launch { preferencesRepository.setLanguage(lang) }
-                    },
-                    onThemeChange = { theme ->
-                        scope.launch { preferencesRepository.setThemeMode(theme) }
-                    },
-                    onOpenLocationPicker = { showLocationDialog = true }
-                )
-            }
+                composable(Routes.SETTINGS) {
+                    SettingsScreen(
+                        prefs = prefs,
+                        updateState = updateState,
+                        cacheManager = cacheManager,
+                        onLanguageChange = { lang ->
+                            scope.launch { preferencesRepository.setLanguage(lang) }
+                        },
+                        onThemeChange = { theme ->
+                            scope.launch { preferencesRepository.setThemeMode(theme) }
+                        },
+                        onAutoSyncChange = { enabled ->
+                            scope.launch { preferencesRepository.setAutoSyncEnabled(enabled) }
+                        },
+                        onSyncIntervalChange = { mins ->
+                            scope.launch { preferencesRepository.setSyncIntervalMinutes(mins) }
+                        },
+                        onNotifyWarningsChange = { enabled ->
+                            scope.launch { preferencesRepository.setNotifyWeatherWarnings(enabled) }
+                        },
+                        onNotifyMyStateOnlyChange = { myStateOnly ->
+                            scope.launch { preferencesRepository.setNotifyWarningsMyStateOnly(myStateOnly) }
+                        },
+                        onNotifyQuakesChange = { enabled ->
+                            scope.launch { preferencesRepository.setNotifyEarthquakes(enabled) }
+                        },
+                        onNotifyDataUpdatesChange = { enabled ->
+                            scope.launch { preferencesRepository.setNotifyDataUpdates(enabled) }
+                        },
+                        onNotifyAppUpdatesChange = { enabled ->
+                            scope.launch { preferencesRepository.setNotifyAppUpdates(enabled) }
+                        },
+                        onOpenLocationPicker = { showLocationDialog = true }
+                    )
+                }
 
-            composable(Routes.CATEGORY_DETAIL) { entry ->
-                val catId = entry.arguments?.getString("categoryId").orEmpty()
-                when (catId) {
-                    CategoryRegistry.ID_WEATHER_QUAKE -> {
-                        WeatherQuakeScreen(
-                            prefs = prefs,
-                            weatherBundle = weatherBundle,
-                            isLoading = isWeatherLoading,
-                            initialTab = weatherInitialTab,
-                            weatherRepository = weatherRepository,
-                            onRefresh = { loadWeather(forceRefresh = true) },
-                            onBack = { navController.popBackStack() },
-                            onTogglePin = { item ->
-                                scope.launch { preferencesRepository.togglePin(item) }
-                            }
-                        )
-                    }
+                composable(Routes.CATEGORY_DETAIL) { entry ->
+                    val catId = entry.arguments?.getString("categoryId").orEmpty()
+                    when (catId) {
+                        CategoryRegistry.ID_WEATHER_QUAKE -> {
+                            WeatherQuakeScreen(
+                                prefs = prefs,
+                                weatherBundle = weatherBundle,
+                                isLoading = isWeatherLoading,
+                                initialTab = weatherInitialTab,
+                                weatherRepository = weatherRepository,
+                                onRefresh = { loadWeather(forceRefresh = true) },
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
 
-                    CategoryRegistry.ID_PRICES_COST -> {
-                        FuelPriceScreen(
-                            prefs = prefs,
-                            fuelBundle = fuelBundle,
-                            isLoading = isFuelLoading,
-                            onRefresh = { loadFuel(forceRefresh = true) },
-                            onBack = { navController.popBackStack() },
-                            onTogglePin = { item ->
-                                scope.launch { preferencesRepository.togglePin(item) }
-                            }
-                        )
-                    }
+                        CategoryRegistry.ID_PRICES_COST -> {
+                            FuelPriceScreen(
+                                prefs = prefs,
+                                fuelBundle = fuelBundle,
+                                isLoading = isFuelLoading,
+                                onRefresh = { loadFuel(forceRefresh = true) },
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
 
-                    else -> {
-                        val mod = CategoryRegistry.findById(catId) ?: CategoryRegistry.allModules.first()
-                        CategoryPlaceholderScreen(
-                            module = mod,
-                            prefs = prefs,
-                            onBack = { navController.popBackStack() },
-                            onTogglePin = { item ->
-                                scope.launch { preferencesRepository.togglePin(item) }
-                            }
-                        )
+                        else -> {
+                            val mod = CategoryRegistry.findById(catId) ?: CategoryRegistry.allModules.first()
+                            CategoryPlaceholderScreen(
+                                module = mod,
+                                prefs = prefs,
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
                     }
                 }
+            }
+
+            // Floating Update Notification Overlay (shows outside Settings so user sees it right on app open)
+            if (currentRoute != Routes.SETTINGS) {
+                FloatingUpdateBanner(
+                    updateState = updateState,
+                    dismissed = floatingDismissed,
+                    onDownloadNow = { info -> triggerFloatingDownload(info) },
+                    onInstallNow = { path ->
+                        if (!ApkInstallerHelper.canRequestPackageInstalls(context)) {
+                            ApkInstallerHelper.openInstallPermissionSettings(context)
+                        } else {
+                            ApkInstallerHelper.launchInstaller(context, File(path))
+                        }
+                    },
+                    onCancelDownload = { UpdateDownloadService.cancelDownload(context) },
+                    onDismissLater = { floatingDismissed = true },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
         }
     }

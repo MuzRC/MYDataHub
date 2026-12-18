@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 1 + Pembaikan UI Amaran Cuaca Berstruktur SELESAI — Sedia push & uji
+Status       : Fasa 1.5 (Auto-Sync WorkManager, Notification Bar, Floating Update, Fix Seksyen Amaran & Ikon Sederhana) SELESAI
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -67,10 +67,15 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               │   ├── network
 │           │               │   │   ├── DataGovApiClient.kt
 │           │               │   │   └── HttpClientProvider.kt
+│           │               │   ├── notifications
+│           │               │   │   └── AppNotificationHelper.kt
 │           │               │   ├── preferences
 │           │               │   │   └── UserPreferencesRepository.kt
 │           │               │   ├── registry
 │           │               │   │   └── CategoryRegistry.kt
+│           │               │   ├── sync
+│           │               │   │   ├── DataSyncScheduler.kt
+│           │               │   │   └── DataSyncWorker.kt
 │           │               │   └── updater
 │           │               │       ├── ApkInstallerHelper.kt
 │           │               │       ├── UpdateChecker.kt
@@ -88,7 +93,8 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               └── ui
 │           │                   ├── MYDataHubRoot.kt
 │           │                   ├── components
-│           │                   │   └── CommonTemplates.kt
+│           │                   │   ├── CommonTemplates.kt
+│           │                   │   └── FloatingUpdateBanner.kt
 │           │                   ├── screens
 │           │                   │   ├── CategoriesScreen.kt
 │           │                   │   ├── CategoryPlaceholderScreen.kt
@@ -133,16 +139,18 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core), dwibahasa BM/EN, tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, registri 10 kategori, 4 templat UI guna semula.
   * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
   * Sistem Butang Update Manual dalam app (Peraturan 8): Foreground Service dataSync + WakeLock + WifiLock + HTTP Range resume (skrin off selamat) & auto-install tanpa freeze.
-- Fasa 1 (1A + 1B) — LULUS BINAAN & BERJAYA PASANG:
+- Fasa 1 (1A + 1B + Fix Amaran):
   * Klien API berpusat DataGovApiClient.kt (Rust rate limiter 4 req/minit + cache zlib).
-  * Skrin penuh Cuaca & Gempa Bumi MET Malaysia (Ramalan 7 Hari, Amaran, Gempa Bumi + jarak Haversine Rust) dan Harga Minyak Mingguan + graf sejarah Canvas + Dashboard langsung.
-- Pembaikan UI Amaran Cuaca (MYDataHub_Fasa1_FixAmaran.zip):
-  * Menambah pemformat teks amaran berstruktur (WarningFormatter.kt) untuk memecahkan teks mentah MET Malaysia mengikut Seksyen (SEKSYEN A/B) & poin bernombor (1), 2)), mengekstrak cip kawasan terlibat secara automatik, membuang tajuk huruf besar yang berulang, serta memformat tarikh ISO kepada format mesra pembaca tanpa label "Sah hingga:" kosong.
-  * Menaik taraf WeatherQuakeScreen.kt dengan kad Amaran boleh buka/tutup (expandable) yang meletakkan amaran melibatkan negeri aktif pengguna di bahagian paling atas bersama lencana "Melibatkan Negeri Anda" dan serlahan cip kawasan.
-  * Mengemas kini sepanduk amaran di DashboardScreen.kt serta kamus dwibahasa AppStrings.kt.
+  * Skrin penuh Cuaca & Gempa Bumi MET Malaysia dan Harga Minyak Mingguan + graf sejarah Canvas + Dashboard langsung.
+- Fasa 1.5 (MYDataHub_Fasa1_AutoSync_Notif.zip):
+  * Auto-Refresh Data Berjadual (WorkManager: DataSyncWorker.kt & DataSyncScheduler.kt) mematuhi had kadar api.data.gov.my (TTL & pengawal kadar Rust JNI), menyokong selang 15m / 30m / 60m.
+  * 4 Saluran Notification Bar Android (AppNotificationHelper.kt): Amaran Cuaca (MET) dengan penapis Negeri Saya / Semua Negeri, Gempa Bumi (M>=5.0 atau <=500km Haversine Rust), Kemas Kini Data (Harga Minyak & modul akan datang), dan Kemas Kini Aplikasi — lengkap sistem anti-spam DataStore & deep-link terus ke skrin berkaitan (MainActivity singleTop).
+  * Floating Notification Kemas Kini dalam app (FloatingUpdateBanner.kt): menyemak version.json secara senyap apabila app dibuka dan memaparkan kad terapung dengan pilihan "Muat Turun Sekarang" (terus guna enjin Peraturan 8 skrin-off + auto-install tanpa freeze) atau "Nanti".
+  * Membaiki pepijat pemisahan regex `SEKSYEN A / B` & `1) / 2)` dalam WarningFormatter.kt agar blok sub-kad terpisah kemas.
+  * Menambah ikon sederhana yang sesuai (tidak padat) pada jenis amaran cuaca, seksyen, nombor poin, kawasan terlibat, kedalaman & jarak gempa bumi, serta seksyen Tetapan Auto-Segar & Notifikasi.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Fasa1_FixAmaran.zip, push ke GitHub, dan mengesahkan paparan Amaran sudah kemas sebelum masuk Fasa 2.
+- Menunggu pengguna ekstrak MYDataHub_Fasa1_AutoSync_Notif.zip, push ke GitHub, dan menguji binaan APK Fasa 1.5 (semak pemisahan Seksyen Amaran, Uji Notifikasi di Tetapan, dan Floating Update pada kemas kini seterusnya).
 
 [DALAM PERANCANGAN]
 - Fasa 2 (Harga & Kos Sara Hidup Penuh):

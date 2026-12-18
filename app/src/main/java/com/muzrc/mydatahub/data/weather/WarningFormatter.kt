@@ -41,12 +41,13 @@ object WarningFormatter {
 
     private val ISO_DATE_TIME_REGEX = Regex("""^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})""")
     private val SECTION_SPLIT_REGEX = Regex("""(?i)(?=(?:SEKSYEN|SECTION)\s+[A-Z]\s*:)""")
-    private val POINT_SPLIT_REGEX = Regex("""(?=\d+\)\s+)""")
+    private val FIRST_POINT_REGEX = Regex("""(?:\s|^)(1\)\s+)""")
+    private val POINT_SPLIT_REGEX = Regex("""(?=(?:^|\s)\d+\)\s+)""")
     private val POINT_NUMBER_REGEX = Regex("""^(\d+\))\s*(.*)$""")
     private val POINT_CAPS_TITLE_REGEX = Regex("""^([A-Z0-9][A-Z0-9\s\-/()]{3,}?)\s+(?=[A-Z][a-z])""")
 
     private val AREA_SEGMENT_REGEX = Regex(
-        """(?i)(?:di kawasan perairan|kawasan perairan|di perairan|over the waters of|waters of|di negeri|in the states of|melibatkan kawasan)\s+(.+?)(?=\s+(?:sehingga|until|berkuat\s+kuasa|valid)|\.\s|$)"""
+        """(?i)(?:di kawasan perairan|kawasan perairan|di perairan|over the waters of|waters of|di negeri|in the states of|melibatkan kawasan)\s+(.+?)(?=\s+(?:sehingga|until|berkuat\s+kuasa|valid)\b|\.\s|$)"""
     )
 
     private val STATE_ALIASES = mapOf(
@@ -206,14 +207,15 @@ object WarningFormatter {
                 block.startsWith("SECTION", ignoreCase = true)
 
             if (hasSectionHeader) {
-                val firstPointMatch = Regex("""1\)\s+""").find(block)
-                val headerRaw = if (firstPointMatch != null) {
-                    block.substring(0, firstPointMatch.range.first).trim()
+                val firstPointMatch = FIRST_POINT_REGEX.find(block)
+                val splitIdx = firstPointMatch?.groups?.get(1)?.range?.first
+                val headerRaw = if (splitIdx != null) {
+                    block.substring(0, splitIdx).trim()
                 } else {
                     ""
                 }
-                val content = if (firstPointMatch != null) {
-                    block.substring(firstPointMatch.range.first).trim()
+                val content = if (splitIdx != null) {
+                    block.substring(splitIdx).trim()
                 } else {
                     block
                 }
@@ -282,9 +284,9 @@ object WarningFormatter {
         if (text.isBlank()) return emptyList()
 
         val norm = text
-            .replace(Regex("""N\.\s*Sembilan""", RegexOption.IGNORE_CASE), "Negeri Sembilan")
-            .replace(Regex("""P\.\s*Pinang""", RegexOption.IGNORE_CASE), "Pulau Pinang")
-            .replace(Regex("""W\.P\.\s*""", RegexOption.IGNORE_CASE), "WP ")
+            .replace(Regex("""\bN\.\s*Sembilan\b""", RegexOption.IGNORE_CASE), "Negeri Sembilan")
+            .replace(Regex("""\bP\.\s*Pinang\b""", RegexOption.IGNORE_CASE), "Pulau Pinang")
+            .replace(Regex("""\bW\.P\.\s*""", RegexOption.IGNORE_CASE), "WP ")
 
         val found = LinkedHashSet<String>()
 
