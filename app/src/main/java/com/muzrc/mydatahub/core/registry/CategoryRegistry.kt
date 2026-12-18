@@ -52,6 +52,9 @@ object CategoryRegistry {
     const val ID_TRANSIT_GTFS = "transit_gtfs"
     const val ID_ECONOMY_FINANCE = "economy_finance"
     const val ID_VEHICLES_JPJ = "vehicles_jpj"
+    const val ID_DEMOGRAPHY = "demography"
+    const val ID_PUBLIC_SAFETY = "public_safety"
+    const val ID_HEALTH_EDUCATION = "health_education"
 
     val allModules: List<CategoryModule> = listOf(
         CategoryModule(
@@ -138,13 +141,13 @@ object CategoryRegistry {
             )
         ),
         CategoryModule(
-            id = "demography",
+            id = ID_DEMOGRAPHY,
             titleBm = "Demografi & Isi Rumah",
             titleEn = "Demography & Households",
-            shortDescBm = "Populasi daerah/DUN, kelahiran & pendapatan isi rumah",
-            shortDescEn = "District/DUN population, births & household income",
+            shortDescBm = "Populasi daerah, kelahiran harian & pendapatan isi rumah",
+            shortDescEn = "District population, daily births & household income",
             phaseTag = "Fasa 4",
-            status = CategoryStatus.COMING_SOON,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.Groups,
             accentColor = Color(0xFF8B5CF6),
@@ -155,13 +158,13 @@ object CategoryRegistry {
             )
         ),
         CategoryModule(
-            id = "public_safety",
+            id = ID_PUBLIC_SAFETY,
             titleBm = "Keselamatan Awam",
             titleEn = "Public Safety",
-            shortDescBm = "Statistik jenayah mengikut daerah polis & kehakiman",
-            shortDescEn = "District crime statistics & judiciary datasets",
+            shortDescBm = "Statistik jenayah indeks mengikut daerah polis PDRM",
+            shortDescEn = "District index crime statistics (PDRM)",
             phaseTag = "Fasa 4",
-            status = CategoryStatus.COMING_SOON,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.Shield,
             accentColor = Color(0xFFEF4444),
@@ -170,13 +173,13 @@ object CategoryRegistry {
             )
         ),
         CategoryModule(
-            id = "health_education",
+            id = ID_HEALTH_EDUCATION,
             titleBm = "Kesihatan & Pendidikan",
             titleEn = "Health & Education",
-            shortDescBm = "Fasiliti kesihatan KKM, penyakit berjangkit & sekolah",
-            shortDescEn = "MOH healthcare facilities, diseases & education data",
+            shortDescBm = "Derma darah & fasiliti KKM, sekolah & enrolmen KPM",
+            shortDescEn = "MOH blood donations & facilities, MOE schools & enrolment",
             phaseTag = "Fasa 4",
-            status = CategoryStatus.COMING_SOON,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.LocalHospital,
             accentColor = Color(0xFF14B8A6),

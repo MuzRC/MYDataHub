@@ -7,9 +7,12 @@ import com.muzrc.mydatahub.core.network.DataGovApiClient
 import com.muzrc.mydatahub.core.notifications.AppNotificationHelper
 import com.muzrc.mydatahub.core.preferences.UserPreferencesRepository
 import com.muzrc.mydatahub.core.sync.DataSyncScheduler
+import com.muzrc.mydatahub.data.demography.DemographyRepository
 import com.muzrc.mydatahub.data.economy.EconomyRepository
 import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
+import com.muzrc.mydatahub.data.safety.PublicSafetyRepository
+import com.muzrc.mydatahub.data.social.HealthEducationRepository
 import com.muzrc.mydatahub.data.transit.TransitRepository
 import com.muzrc.mydatahub.data.vehicles.VehiclesRepository
 import com.muzrc.mydatahub.data.weather.WeatherRepository
@@ -50,6 +53,15 @@ class MYDataHubApp : Application() {
     lateinit var vehiclesRepository: VehiclesRepository
         private set
 
+    lateinit var demographyRepository: DemographyRepository
+        private set
+
+    lateinit var publicSafetyRepository: PublicSafetyRepository
+        private set
+
+    lateinit var healthEducationRepository: HealthEducationRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         preferencesRepository = UserPreferencesRepository(applicationContext)
@@ -61,6 +73,9 @@ class MYDataHubApp : Application() {
         transitRepository = TransitRepository(cacheManager)
         economyRepository = EconomyRepository(dataGovApiClient, cacheManager)
         vehiclesRepository = VehiclesRepository(applicationContext, dataGovApiClient)
+        demographyRepository = DemographyRepository(dataGovApiClient)
+        publicSafetyRepository = PublicSafetyRepository(dataGovApiClient)
+        healthEducationRepository = HealthEducationRepository(dataGovApiClient)
 
         RustCore.healthCheck()
         AppNotificationHelper.ensureChannels(applicationContext)
