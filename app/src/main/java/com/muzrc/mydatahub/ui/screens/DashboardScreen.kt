@@ -86,7 +86,10 @@ fun DashboardScreen(
             userDistrict = prefs.selectedDistrict
         )
     }
-    val topWarning = formattedWarnings.firstOrNull()
+    val unreadWarnings = remember(formattedWarnings, prefs.readWarningIds) {
+        formattedWarnings.filter { warningReadKey(it.raw) !in prefs.readWarningIds }
+    }
+    val topWarning = unreadWarnings.firstOrNull()
     val todayForecast = weatherBundle?.forecasts?.firstOrNull()
     val latestFuel = fuelBundle?.latest
 
@@ -204,9 +207,9 @@ fun DashboardScreen(
                     WarningSeverity.ADVISORY -> Color(0xFF0284C7)
                 }
                 val labelText = if (topWarning.affectsUserLocation) {
-                    "${strings.dashboardAlertActive} (${formattedWarnings.size}) • ${prefs.selectedState}"
+                    "${strings.dashboardAlertActive} (${unreadWarnings.size}) • ${prefs.selectedState}"
                 } else {
-                    "${strings.dashboardAlertActive} (${formattedWarnings.size})"
+                    "${strings.dashboardAlertActive} (${unreadWarnings.size})"
                 }
 
                 Card(

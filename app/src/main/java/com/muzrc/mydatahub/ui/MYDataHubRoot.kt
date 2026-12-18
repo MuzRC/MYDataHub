@@ -467,6 +467,12 @@ fun MYDataHubRoot(
                                 onBack = { navController.popBackStack() },
                                 onTogglePin = { item ->
                                     scope.launch { preferencesRepository.togglePin(item) }
+                                },
+                                onMarkWarningRead = { key ->
+                                    scope.launch { preferencesRepository.markWarningRead(key) }
+                                },
+                                onMarkAllWarningsRead = { keys ->
+                                    scope.launch { preferencesRepository.markWarningsRead(keys) }
                                 }
                             )
                         }

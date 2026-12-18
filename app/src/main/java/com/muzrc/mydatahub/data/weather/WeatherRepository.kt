@@ -25,9 +25,9 @@ class WeatherRepository(
 
     companion object {
         private const val BUCKET_WEATHER = "weather"
-        private const val TTL_FORECAST_MS = 60L * 60L * 1000L   // 1 hour
-        private const val TTL_WARNING_MS = 15L * 60L * 1000L    // 15 minutes
-        private const val TTL_EARTHQUAKE_MS = 15L * 60L * 1000L // 15 minutes
+        private const val TTL_FORECAST_MS = 30L * 60L * 1000L   // 30 minutes
+        private const val TTL_WARNING_MS = 3L * 60L * 1000L     // 3 minutes (frequent MET check)
+        private const val TTL_EARTHQUAKE_MS = 3L * 60L * 1000L  // 3 minutes (frequent MET check)
     }
 
     suspend fun loadWeatherBundle(

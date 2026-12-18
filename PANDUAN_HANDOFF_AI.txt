@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 + Pematuhan Awam + Lesen MIT + UI Tab Info + Pembaikan API V2 & V3 (BUDI95, GTFS Kangar, MET) SELESAI!
+Status       : Fasa 5 + Tab Info Bersih (tiada JNI) + Amaran Mark as Read + Kekerapan Fetch MET 3 Minit SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -187,8 +187,14 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * `WeatherRepository.kt`: menambah sokongan kolum `n_distancemas` bagi data gempa bumi MET dan menetapkan `cacheEmptyPayload = false` untuk ramalan cuaca serta gempa (mengekalkan `true` bagi amaran cuaca).
   * `AppStrings.kt`: dikemas kini kepada 307 kunci dwibahasa BM/EN (mengekalkan penuh 303 kunci Tab Info & Pematuhan + 4 kunci subsidi minyak).
 
+- Kemaskini Tab Info, Amaran Mark as Read & Kekerapan MET (MYDataHub_UI_AlertRead_Update.zip):
+  * `InfoScreen.kt`: membuang label status `Enjin Rust JNI Aktif` & ikon meter kelajuan daripada kad identiti app (enjin Rust kekal berjalan di belakang tabir).
+  * `UserPreferencesRepository.kt`, `WeatherQuakeScreen.kt`, `DashboardScreen.kt` & `MYDataHubRoot.kt`: menambah fungsi **Tanda Dibaca** & **Tanda Semua Dibaca** pada Amaran Cuaca MET (disimpan kekal dalam DataStore), memalapkan kad yang sudah dibaca berserta lencana `Sudah Dibaca`, dan mengemas kini kiraan serta kad amaran di skrin Utama supaya hanya memaparkan amaran belum dibaca.
+  * `WeatherRepository.kt`: meningkatkan kekerapan fetch MET dengan selamat dalam had kadar — Amaran & Gempa setiap **3 minit** (daripada 15 minit) dan Ramalan setiap **30 minit** (daripada 60 minit).
+  * `AppStrings.kt`: dikemas kini kepada 310 kunci dwibahasa BM/EN.
+
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_API_Fix_V3.zip, push ke GitHub (branch main), dan uji paparan Harga Minyak BUDI95/Diesel BUDI, GTFS BAS.MY Kangar & Cuaca/Gempa MET.
+- Menunggu pengguna ekstrak MYDataHub_UI_AlertRead_Update.zip, push ke GitHub (branch main), dan uji Tab Info baharu, fungsi Mark as Read pada Amaran Cuaca, serta kekerapan fetch MET.
 
 [DALAM PERANCANGAN]
 - Penambahbaikan UI/UX, prestasi, atau tambahan set data baharu (seperti cpi_state_inflation, epf_dividend, registrations_type_fuel) mengikut maklum balas pengguna.

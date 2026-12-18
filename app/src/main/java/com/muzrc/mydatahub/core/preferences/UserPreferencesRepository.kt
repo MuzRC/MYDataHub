@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -54,6 +55,7 @@ data class UserPreferences(
     val selectedState: String = "Sabah",
     val selectedDistrict: String = "Kota Kinabalu",
     val pinnedItems: List<PinnedItem> = emptyList(),
+    val readWarningIds: Set<String> = emptySet(),
     // Auto-sync & Notifications
     val autoSyncEnabled: Boolean = true,
     val syncIntervalMinutes: Int = 30,
@@ -84,6 +86,7 @@ class UserPreferencesRepository(private val context: Context) {
         val SELECTED_STATE = stringPreferencesKey("selected_state")
         val SELECTED_DISTRICT = stringPreferencesKey("selected_district")
         val PINNED_ITEMS_JSON = stringPreferencesKey("pinned_items_json")
+        val READ_WARNING_IDS = stringSetPreferencesKey("read_warning_ids")
 
         val AUTO_SYNC_ENABLED = booleanPreferencesKey("auto_sync_enabled")
         val SYNC_INTERVAL_MIN = intPreferencesKey("sync_interval_minutes")
@@ -116,6 +119,7 @@ class UserPreferencesRepository(private val context: Context) {
             selectedState = prefs[Keys.SELECTED_STATE] ?: "Sabah",
             selectedDistrict = prefs[Keys.SELECTED_DISTRICT] ?: "Kota Kinabalu",
             pinnedItems = pins,
+            readWarningIds = prefs[Keys.READ_WARNING_IDS] ?: emptySet(),
             autoSyncEnabled = prefs[Keys.AUTO_SYNC_ENABLED] ?: true,
             syncIntervalMinutes = (prefs[Keys.SYNC_INTERVAL_MIN] ?: 30).coerceIn(15, 120),
             notifyWeatherWarnings = prefs[Keys.NOTIFY_WEATHER_WARNINGS] ?: true,
@@ -207,6 +211,25 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun saveAppCheckTimestamp(checkEpochMs: Long) {
         context.dataStore.edit { it[Keys.LAST_APP_CHECK_MS] = checkEpochMs }
+    }
+
+    suspend fun markWarningRead(warningKey: String) {
+        if (warningKey.isBlank()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.READ_WARNING_IDS] ?: emptySet()
+            val updated = (current + warningKey).toList().takeLast(80).toSet()
+            prefs[Keys.READ_WARNING_IDS] = updated
+        }
+    }
+
+    suspend fun markWarningsRead(warningKeys: Collection<String>) {
+        val valid = warningKeys.filter { it.isNotBlank() }
+        if (valid.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.READ_WARNING_IDS] ?: emptySet()
+            val updated = (current + valid).toList().takeLast(80).toSet()
+            prefs[Keys.READ_WARNING_IDS] = updated
+        }
     }
 
     suspend fun togglePin(item: PinnedItem) {

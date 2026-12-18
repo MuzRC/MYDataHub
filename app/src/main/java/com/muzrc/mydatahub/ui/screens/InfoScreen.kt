@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material3.Button
@@ -48,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.muzrc.mydatahub.BuildConfig
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
-import com.muzrc.mydatahub.core.nativebridge.RustCore
 import com.muzrc.mydatahub.core.updater.UpdateUiState
 
 private const val GITHUB_REPO_URL = "https://github.com/MuzRC/MYDataHub"
@@ -62,7 +60,6 @@ fun InfoScreen(
 ) {
     val strings = LocalAppStrings.current
     val uriHandler = LocalUriHandler.current
-    val rustOk = RustCore.isNativeLoaded
 
     val officialPortals = remember {
         listOf(
@@ -87,7 +84,7 @@ fun InfoScreen(
             )
         }
 
-        // Card 1: App Identity, Developer Credit & Rust JNI Engine Status
+        // Card 1: App Identity & Developer Credit (Clean, without Rust JNI badge)
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -106,16 +103,13 @@ fun InfoScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    if (rustOk) Color(0xFF16A34A).copy(alpha = 0.16f)
-                                    else Color(0xFFD97706).copy(alpha = 0.16f)
-                                ),
+                                .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Rounded.Speed,
+                                Icons.Rounded.Info,
                                 contentDescription = null,
-                                tint = if (rustOk) Color(0xFF16A34A) else Color(0xFFD97706),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -124,12 +118,6 @@ fun InfoScreen(
                                 text = "${strings.appName} v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (rustOk) strings.rustEngineActive else strings.rustEngineFallback,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (rustOk) Color(0xFF16A34A) else Color(0xFFD97706),
-                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = strings.infoDeveloperCredit,
@@ -251,7 +239,7 @@ fun InfoScreen(
             }
         }
 
-        // Card 3: Quick User Guide (Helps avoid user confusion)
+        // Card 3: Quick User Guide
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),

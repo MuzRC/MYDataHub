@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DirectionsBoat
+import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
@@ -89,9 +90,13 @@ import com.muzrc.mydatahub.data.weather.WarningSeverity
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 import com.muzrc.mydatahub.data.weather.WeatherForecastDay
 import com.muzrc.mydatahub.data.weather.WeatherRepository
+import com.muzrc.mydatahub.data.weather.WeatherWarningItem
 import com.muzrc.mydatahub.ui.components.DataFeedStatus
 import com.muzrc.mydatahub.ui.components.DataStatusBanner
 import kotlinx.coroutines.launch
+
+internal fun warningReadKey(w: WeatherWarningItem): String =
+    "${w.issuedAt}|${w.validTo}|${w.headingBm.take(48)}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,7 +108,9 @@ fun WeatherQuakeScreen(
     weatherRepository: WeatherRepository,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
-    onTogglePin: (PinnedItem) -> Unit
+    onTogglePin: (PinnedItem) -> Unit,
+    onMarkWarningRead: (String) -> Unit = {},
+    onMarkAllWarningsRead: (List<String>) -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val scope = rememberCoroutineScope()
@@ -135,6 +142,11 @@ fun WeatherQuakeScreen(
             userDistrict = prefs.selectedDistrict
         )
     }
+    val unreadWarningKeys = remember(formattedWarnings, prefs.readWarningIds) {
+        formattedWarnings
+            .map { warningReadKey(it.raw) }
+            .filter { it !in prefs.readWarningIds }
+    }
     val earthquakes = weatherBundle?.earthquakes.orEmpty()
 
     val pinId = "weather_${activeLocationName.lowercase().replace(" ", "_")}"
@@ -145,8 +157,8 @@ fun WeatherQuakeScreen(
     val titleText = CategoryRegistry.findById(CategoryRegistry.ID_WEATHER_QUAKE)
         ?.title(prefs.language) ?: "Cuaca & Gempa Bumi"
 
-    val alertTabLabel = if (formattedWarnings.isNotEmpty()) {
-        "${strings.weatherTabAlerts} (${formattedWarnings.size})"
+    val alertTabLabel = if (unreadWarningKeys.isNotEmpty()) {
+        "${strings.weatherTabAlerts} (${unreadWarningKeys.size})"
     } else {
         strings.weatherTabAlerts
     }
@@ -367,13 +379,43 @@ fun WeatherQuakeScreen(
                                 }
                             }
                         } else {
+                            if (unreadWarningKeys.isNotEmpty()) {
+                                item {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        TextButton(
+                                            onClick = { onMarkAllWarningsRead(unreadWarningKeys) }
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.DoneAll,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.size(6.dp))
+                                            Text(
+                                                text = strings.warningMarkAllReadBtn,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
                             val autoExpandSingle = formattedWarnings.size == 1
                             items(formattedWarnings, key = { it.raw.id }) { formatted ->
+                                val readKey = warningReadKey(formatted.raw)
+                                val isRead = readKey in prefs.readWarningIds
                                 StructuredWeatherWarningCard(
                                     warning = formatted,
                                     userState = prefs.selectedState,
                                     userDistrict = prefs.selectedDistrict,
-                                    initiallyExpanded = autoExpandSingle
+                                    initiallyExpanded = autoExpandSingle,
+                                    isRead = isRead,
+                                    onMarkRead = { onMarkWarningRead(readKey) }
                                 )
                             }
                         }
@@ -647,7 +689,9 @@ private fun StructuredWeatherWarningCard(
     warning: FormattedWarning,
     userState: String,
     userDistrict: String,
-    initiallyExpanded: Boolean
+    initiallyExpanded: Boolean,
+    isRead: Boolean,
+    onMarkRead: () -> Unit
 ) {
     val strings = LocalAppStrings.current
     var expanded by remember(warning.raw.id, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
@@ -662,7 +706,13 @@ private fun StructuredWeatherWarningCard(
 
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isRead) {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
@@ -727,6 +777,32 @@ private fun StructuredWeatherWarningCard(
                         }
                     }
                 }
+
+                if (isRead) {
+                    Surface(
+                        color = Color(0xFF16A34A).copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = Color(0xFF16A34A),
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = strings.warningReadBadge,
+                                color = Color(0xFF16A34A),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             }
 
             if (!warning.displayHeadline.isNullOrBlank()) {
@@ -734,7 +810,7 @@ private fun StructuredWeatherWarningCard(
                     text = warning.displayHeadline,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -937,17 +1013,13 @@ private fun StructuredWeatherWarningCard(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (warning.formattedIssued.isNotBlank() || warning.formattedValidTo.isNotBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (warning.formattedIssued.isNotBlank() || warning.formattedValidTo.isNotBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Icon(
                             Icons.Rounded.Schedule,
                             contentDescription = null,
@@ -973,17 +1045,41 @@ private fun StructuredWeatherWarningCard(
                     }
                 }
 
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(
-                        text = if (expanded) strings.warningHideDetailsBtn else strings.warningShowFullBtn,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Icon(
-                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    if (!isRead) {
+                        TextButton(onClick = onMarkRead) {
+                            Icon(
+                                Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.size(4.dp))
+                            Text(
+                                text = strings.warningMarkReadBtn,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.size(1.dp))
+                    }
+
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(
+                            text = if (expanded) strings.warningHideDetailsBtn else strings.warningShowFullBtn,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Icon(
+                            imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }

@@ -122,6 +122,9 @@ interface AppStrings {
     val warningShowFullBtn: String
     val warningHideDetailsBtn: String
     val warningMoreAreasFormat: String
+    val warningMarkReadBtn: String
+    val warningMarkAllReadBtn: String
+    val warningReadBadge: String
     // Phase 1: Fuel Prices
     val fuelScreenTitle: String
     val fuelEffectiveDateLabel: String
@@ -439,6 +442,9 @@ object StringsBM : AppStrings {
     override val warningShowFullBtn: String = "Lihat Butiran Penuh"
     override val warningHideDetailsBtn: String = "Ringkaskan"
     override val warningMoreAreasFormat: String = "+%d lagi"
+    override val warningMarkReadBtn: String = "Tanda Dibaca"
+    override val warningMarkAllReadBtn: String = "Tanda Semua Dibaca"
+    override val warningReadBadge: String = "Sudah Dibaca"
     override val fuelScreenTitle: String = "Harga & Kos Sara Hidup"
     override val fuelEffectiveDateLabel: String = "Berkuat kuasa mulai"
     override val fuelRon95Label: String = "RON95"
@@ -749,6 +755,9 @@ object StringsEN : AppStrings {
     override val warningShowFullBtn: String = "View Full Details"
     override val warningHideDetailsBtn: String = "Collapse"
     override val warningMoreAreasFormat: String = "+%d more"
+    override val warningMarkReadBtn: String = "Mark as Read"
+    override val warningMarkAllReadBtn: String = "Mark All Read"
+    override val warningReadBadge: String = "Read"
     override val fuelScreenTitle: String = "Prices & Cost of Living"
     override val fuelEffectiveDateLabel: String = "Effective from"
     override val fuelRon95Label: String = "RON95"
