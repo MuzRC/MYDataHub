@@ -68,6 +68,7 @@ import com.muzrc.mydatahub.core.updater.UpdateChecker
 import com.muzrc.mydatahub.core.updater.UpdateDownloadService
 import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
+import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -76,6 +77,7 @@ fun SettingsScreen(
     prefs: UserPreferences,
     updateState: UpdateUiState,
     cacheManager: LocalCacheManager,
+    priceCatcherRepository: PriceCatcherRepository,
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (AppThemeMode) -> Unit,
     onAutoSyncChange: (Boolean) -> Unit,
@@ -92,6 +94,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     var cacheSizeBytes by remember { mutableLongStateOf(0L) }
+    var pcStorageBytes by remember { mutableLongStateOf(0L) }
     var cacheStatusMsg by remember { mutableStateOf<String?>(null) }
     var testNotifMsg by remember { mutableStateOf<String?>(null) }
     var pendingDownloadInfo by remember { mutableStateOf<RemoteVersionInfo?>(null) }
@@ -112,6 +115,7 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         cacheSizeBytes = cacheManager.getCacheSizeBytes()
+        pcStorageBytes = priceCatcherRepository.getStorageUsageBytes()
         hasNotifPermission = AppNotificationHelper.hasNotificationPermission(context)
     }
 
@@ -381,7 +385,6 @@ fun SettingsScreen(
                         HorizontalDivider()
                     }
 
-                    // Master Auto-Sync Switch
                     SettingSwitchRow(
                         title = strings.autoSyncToggleTitle,
                         subtitle = strings.autoSyncToggleSub,
@@ -570,7 +573,7 @@ fun SettingsScreen(
             }
         }
 
-        // Section 5: Rust Compressed Cache Management
+        // Section 5: Rust Compressed Cache & PriceCatcher Local Storage
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
@@ -578,7 +581,7 @@ fun SettingsScreen(
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -586,6 +589,11 @@ fun SettingsScreen(
                     }
                     Text(
                         text = "${strings.cacheSizeLabel}: ${formatBytes(cacheSizeBytes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "${strings.pcStorageUsageLabel}: ${formatBytes(pcStorageBytes)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -600,7 +608,9 @@ fun SettingsScreen(
                         onClick = {
                             scope.launch {
                                 cacheManager.clearAll()
+                                priceCatcherRepository.clearAllData()
                                 cacheSizeBytes = cacheManager.getCacheSizeBytes()
+                                pcStorageBytes = priceCatcherRepository.getStorageUsageBytes()
                                 cacheStatusMsg = strings.cacheClearedMsg
                             }
                         },

@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
                         cacheManager = app.cacheManager,
                         weatherRepository = app.weatherRepository,
                         fuelRepository = app.fuelRepository,
+                        priceCatcherRepository = app.priceCatcherRepository,
                         pendingNavTarget = pendingTarget,
                         onNavTargetConsumed = { pendingNavTargetFlow.value = null }
                     )

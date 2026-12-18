@@ -2,6 +2,7 @@ package com.muzrc.mydatahub.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,13 +37,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,10 +67,12 @@ import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
 import com.muzrc.mydatahub.data.fuel.FuelPriceRecord
+import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
+import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherSyncState
 import com.muzrc.mydatahub.ui.components.DataFeedStatus
 import com.muzrc.mydatahub.ui.components.DataStatusBanner
 import com.muzrc.mydatahub.ui.components.StatKpiCardTemplate
-import com.muzrc.mydatahub.ui.components.StatusAlertCardTemplate
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private enum class FuelSeriesFilter {
@@ -79,13 +88,40 @@ fun FuelPriceScreen(
     prefs: UserPreferences,
     fuelBundle: FuelPriceBundle?,
     isLoading: Boolean,
+    initialTab: Int = 0,
+    priceCatcherRepository: PriceCatcherRepository,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onTogglePin: (PinnedItem) -> Unit
 ) {
     val strings = LocalAppStrings.current
-    var rangeWeeks by remember { mutableIntStateOf(13) } // 13 = 3M, 26 = 6M, 52 = 1Y
+    val scope = rememberCoroutineScope()
+
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    var rangeWeeks by remember { mutableIntStateOf(13) }
     var seriesFilter by remember { mutableStateOf(FuelSeriesFilter.ALL) }
+
+    // PriceCatcher local Rust index state (auto-loads cached index instantly if available)
+    var pcSyncState by remember(prefs.selectedState) {
+        mutableStateOf<PriceCatcherSyncState>(PriceCatcherSyncState.Idle)
+    }
+
+    LaunchedEffect(prefs.selectedState) {
+        val cached = priceCatcherRepository.loadCachedReadyState(prefs.selectedState)
+        if (cached != null) {
+            pcSyncState = cached
+        }
+    }
+
+    fun triggerPriceCatcherSync(forceRefresh: Boolean) {
+        scope.launch {
+            priceCatcherRepository.syncAndIndexForState(
+                stateName = prefs.selectedState,
+                forceRefresh = forceRefresh,
+                onProgress = { progressState -> pcSyncState = progressState }
+            )
+        }
+    }
 
     val userLoc = remember(prefs.selectedState, prefs.selectedDistrict) {
         MalaysiaLocations.find(prefs.selectedState, prefs.selectedDistrict)
@@ -120,287 +156,352 @@ fun FuelPriceScreen(
                     }
                 },
                 actions = {
-                    IconButton(
-                        onClick = {
-                            val sub = if (latest != null) {
-                                "RON95 ${formatRm(latest.ron95)} • RON97 ${formatRm(latest.ron97)} • Diesel ${formatRm(if (userLoc.isEastMalaysia) latest.dieselEastMsia else latest.dieselPeninsular)}"
-                            } else {
-                                strings.dashboardFuelCardTitle
-                            }
-                            onTogglePin(
-                                PinnedItem(
-                                    id = pinId,
-                                    categoryId = CategoryRegistry.ID_PRICES_COST,
-                                    title = strings.dashboardFuelCardTitle,
-                                    subtitle = sub
+                    if (selectedTab == 0) {
+                        IconButton(
+                            onClick = {
+                                val sub = if (latest != null) {
+                                    "RON95 ${formatRm(latest.ron95)} • RON97 ${formatRm(latest.ron97)} • Diesel ${formatRm(if (userLoc.isEastMalaysia) latest.dieselEastMsia else latest.dieselPeninsular)}"
+                                } else {
+                                    strings.dashboardFuelCardTitle
+                                }
+                                onTogglePin(
+                                    PinnedItem(
+                                        id = pinId,
+                                        categoryId = CategoryRegistry.ID_PRICES_COST,
+                                        title = strings.dashboardFuelCardTitle,
+                                        subtitle = sub
+                                    )
                                 )
+                            }
+                        ) {
+                            Icon(
+                                Icons.Rounded.PushPin,
+                                contentDescription = null,
+                                tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    ) {
-                        Icon(
-                            Icons.Rounded.PushPin,
-                            contentDescription = null,
-                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
-                    IconButton(onClick = onRefresh) {
+                    IconButton(
+                        onClick = {
+                            if (selectedTab == 0) onRefresh() else triggerPriceCatcherSync(true)
+                        }
+                    ) {
                         Icon(Icons.Rounded.Refresh, contentDescription = strings.dashboardRefreshBtn)
                     }
                 }
             )
         }
     ) { innerPadding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(innerPadding)
         ) {
-            item {
-                DataStatusBanner(status = status, onRetry = onRefresh)
-            }
-
-            if (isLoading && latest == null) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-            } else if (latest == null) {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
-                        Text(
-                            text = strings.fuelNoData,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                }
-            } else {
-                // Effective Date Banner
-                item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.LocalGasStation,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "${strings.fuelEffectiveDateLabel}: ${latest.date}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                }
-
-                // 2x2 Fuel KPI Cards
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            val (d95Text, d95Good) = formatFuelDelta(delta?.ron95Delta, strings.fuelUnchanged)
-                            StatKpiCardTemplate(
-                                label = strings.fuelRon95Label,
-                                value = formatRm(latest.ron95),
-                                deltaText = "$d95Text ${strings.fuelPerLitre}",
-                                isPositiveTrend = d95Good,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            val (d97Text, d97Good) = formatFuelDelta(delta?.ron97Delta, strings.fuelUnchanged)
-                            StatKpiCardTemplate(
-                                label = strings.fuelRon97Label,
-                                value = formatRm(latest.ron97),
-                                deltaText = "$d97Text ${strings.fuelPerLitre}",
-                                isPositiveTrend = d97Good,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            val (dPenText, dPenGood) = formatFuelDelta(delta?.dieselPeninsularDelta, strings.fuelUnchanged)
-                            StatKpiCardTemplate(
-                                label = strings.fuelDieselPeninsularLabel,
-                                value = formatRm(latest.dieselPeninsular),
-                                deltaText = "$dPenText ${strings.fuelPerLitre}",
-                                isPositiveTrend = dPenGood,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            val (dEastText, dEastGood) = formatFuelDelta(delta?.dieselEastMsiaDelta, strings.fuelUnchanged)
-                            StatKpiCardTemplate(
-                                label = strings.fuelDieselEastMsiaLabel,
-                                value = formatRm(latest.dieselEastMsia),
-                                deltaText = "$dEastText ${strings.fuelPerLitre}",
-                                isPositiveTrend = dEastGood,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-
-                // Interactive Historical Line Chart
-                if (chartSlice.size >= 2) {
-                    item {
-                        Card(
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    text = strings.fuelTrendChartTitle,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                // Time range chips
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(
-                                        selected = rangeWeeks == 13,
-                                        onClick = { rangeWeeks = 13 },
-                                        label = { Text(strings.fuelRange3M) }
-                                    )
-                                    FilterChip(
-                                        selected = rangeWeeks == 26,
-                                        onClick = { rangeWeeks = 26 },
-                                        label = { Text(strings.fuelRange6M) }
-                                    )
-                                    FilterChip(
-                                        selected = rangeWeeks == 52,
-                                        onClick = { rangeWeeks = 52 },
-                                        label = { Text(strings.fuelRange1Y) }
-                                    )
-                                }
-
-                                // Series filter chips
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    item {
-                                        FilterChip(
-                                            selected = seriesFilter == FuelSeriesFilter.ALL,
-                                            onClick = { seriesFilter = FuelSeriesFilter.ALL },
-                                            label = { Text("Semua / All") }
-                                        )
-                                    }
-                                    item {
-                                        FilterChip(
-                                            selected = seriesFilter == FuelSeriesFilter.RON97,
-                                            onClick = { seriesFilter = FuelSeriesFilter.RON97 },
-                                            label = { Text("RON97") }
-                                        )
-                                    }
-                                    item {
-                                        FilterChip(
-                                            selected = seriesFilter == FuelSeriesFilter.DIESEL_PENINSULAR,
-                                            onClick = { seriesFilter = FuelSeriesFilter.DIESEL_PENINSULAR },
-                                            label = { Text("Diesel Sem.") }
-                                        )
-                                    }
-                                    item {
-                                        FilterChip(
-                                            selected = seriesFilter == FuelSeriesFilter.RON95_AND_EAST_DIESEL,
-                                            onClick = { seriesFilter = FuelSeriesFilter.RON95_AND_EAST_DIESEL },
-                                            label = { Text("RON95 & Sabah/Sarawak") }
-                                        )
-                                    }
-                                }
-
-                                FuelHistoryLineChart(
-                                    records = chartSlice,
-                                    filter = seriesFilter
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Recent Weekly Records Table Card
-                if (recentRecords.isNotEmpty()) {
-                    item {
-                        Card(
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = strings.fuelHistoryTitle,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Row(modifier = Modifier.fillMaxWidth()) {
-                                    Text("Tarikh", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.3f))
-                                    Text("95", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.8f))
-                                    Text("97", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.8f))
-                                    Text("D.Sem", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.9f))
-                                    Text("D.SSL", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.9f))
-                                }
-                                HorizontalDivider()
-                                recentRecords.forEach { rec ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 3.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(rec.date, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1.3f))
-                                        Text(formatShortPrice(rec.ron95), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.8f))
-                                        Text(formatShortPrice(rec.ron97), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.8f))
-                                        Text(formatShortPrice(rec.dieselPeninsular), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.9f))
-                                        Text(formatShortPrice(rec.dieselEastMsia), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.9f))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Phase 2 PriceCatcher preview banner
-            item {
-                StatusAlertCardTemplate(
-                    badgeText = "FASA 2 • PRICECATCHER RUST ENGINE",
-                    headline = strings.priceCatcherPhase2Title,
-                    detail = strings.priceCatcherPhase2Body,
-                    accentColor = Color(0xFFF59E0B)
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text(strings.pricesTabFuel, maxLines = 1) }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text(strings.pricesTabPriceCatcher, maxLines = 1) }
                 )
             }
 
-            item { Spacer(modifier = Modifier.height(10.dp)) }
+            if (selectedTab == 1) {
+                PriceCatcherTabContent(
+                    prefs = prefs,
+                    repository = priceCatcherRepository,
+                    syncState = pcSyncState,
+                    onTriggerSync = { force -> triggerPriceCatcherSync(force) },
+                    onTogglePin = onTogglePin
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    item {
+                        DataStatusBanner(status = status, onRetry = onRefresh)
+                    }
+
+                    if (isLoading && latest == null) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    } else if (latest == null) {
+                        item {
+                            Card(
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                Text(
+                                    text = strings.fuelNoData,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        item {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.LocalGasStation,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "${strings.fuelEffectiveDateLabel}: ${latest.date}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    val (d95Text, d95Good) = formatFuelDelta(delta?.ron95Delta, strings.fuelUnchanged)
+                                    StatKpiCardTemplate(
+                                        label = strings.fuelRon95Label,
+                                        value = formatRm(latest.ron95),
+                                        deltaText = "$d95Text ${strings.fuelPerLitre}",
+                                        isPositiveTrend = d95Good,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    val (d97Text, d97Good) = formatFuelDelta(delta?.ron97Delta, strings.fuelUnchanged)
+                                    StatKpiCardTemplate(
+                                        label = strings.fuelRon97Label,
+                                        value = formatRm(latest.ron97),
+                                        deltaText = "$d97Text ${strings.fuelPerLitre}",
+                                        isPositiveTrend = d97Good,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    val (dPenText, dPenGood) = formatFuelDelta(delta?.dieselPeninsularDelta, strings.fuelUnchanged)
+                                    StatKpiCardTemplate(
+                                        label = strings.fuelDieselPeninsularLabel,
+                                        value = formatRm(latest.dieselPeninsular),
+                                        deltaText = "$dPenText ${strings.fuelPerLitre}",
+                                        isPositiveTrend = dPenGood,
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    val (dEastText, dEastGood) = formatFuelDelta(delta?.dieselEastMsiaDelta, strings.fuelUnchanged)
+                                    StatKpiCardTemplate(
+                                        label = strings.fuelDieselEastMsiaLabel,
+                                        value = formatRm(latest.dieselEastMsia),
+                                        deltaText = "$dEastText ${strings.fuelPerLitre}",
+                                        isPositiveTrend = dEastGood,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (chartSlice.size >= 2) {
+                            item {
+                                Card(
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Text(
+                                            text = strings.fuelTrendChartTitle,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            FilterChip(
+                                                selected = rangeWeeks == 13,
+                                                onClick = { rangeWeeks = 13 },
+                                                label = { Text(strings.fuelRange3M) }
+                                            )
+                                            FilterChip(
+                                                selected = rangeWeeks == 26,
+                                                onClick = { rangeWeeks = 26 },
+                                                label = { Text(strings.fuelRange6M) }
+                                            )
+                                            FilterChip(
+                                                selected = rangeWeeks == 52,
+                                                onClick = { rangeWeeks = 52 },
+                                                label = { Text(strings.fuelRange1Y) }
+                                            )
+                                        }
+
+                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            item {
+                                                FilterChip(
+                                                    selected = seriesFilter == FuelSeriesFilter.ALL,
+                                                    onClick = { seriesFilter = FuelSeriesFilter.ALL },
+                                                    label = { Text("Semua / All") }
+                                                )
+                                            }
+                                            item {
+                                                FilterChip(
+                                                    selected = seriesFilter == FuelSeriesFilter.RON97,
+                                                    onClick = { seriesFilter = FuelSeriesFilter.RON97 },
+                                                    label = { Text("RON97") }
+                                                )
+                                            }
+                                            item {
+                                                FilterChip(
+                                                    selected = seriesFilter == FuelSeriesFilter.DIESEL_PENINSULAR,
+                                                    onClick = { seriesFilter = FuelSeriesFilter.DIESEL_PENINSULAR },
+                                                    label = { Text("Diesel Sem.") }
+                                                )
+                                            }
+                                            item {
+                                                FilterChip(
+                                                    selected = seriesFilter == FuelSeriesFilter.RON95_AND_EAST_DIESEL,
+                                                    onClick = { seriesFilter = FuelSeriesFilter.RON95_AND_EAST_DIESEL },
+                                                    label = { Text("RON95 & Sabah/Sarawak") }
+                                                )
+                                            }
+                                        }
+
+                                        FuelHistoryLineChart(
+                                            records = chartSlice,
+                                            filter = seriesFilter
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (recentRecords.isNotEmpty()) {
+                            item {
+                                Card(
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = strings.fuelHistoryTitle,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Row(modifier = Modifier.fillMaxWidth()) {
+                                            Text("Tarikh", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1.3f))
+                                            Text("95", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.8f))
+                                            Text("97", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.8f))
+                                            Text("D.Sem", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.9f))
+                                            Text("D.SSL", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.9f))
+                                        }
+                                        HorizontalDivider()
+                                        recentRecords.forEach { rec ->
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 3.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(rec.date, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1.3f))
+                                                Text(formatShortPrice(rec.ron95), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.8f))
+                                                Text(formatShortPrice(rec.ron97), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.8f))
+                                                Text(formatShortPrice(rec.dieselPeninsular), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.9f))
+                                                Text(formatShortPrice(rec.dieselEastMsia), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.9f))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Direct shortcut card to switch to PriceCatcher Tab 2
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectedTab = 1 }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0xFFF59E0B).copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.ShoppingCart,
+                                        contentDescription = null,
+                                        tint = Color(0xFFD97706)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = strings.priceCatcherPhase2Title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = strings.priceCatcherPhase2Body,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    item { Spacer(modifier = Modifier.height(10.dp)) }
+                }
+            }
         }
     }
 }
@@ -453,7 +554,6 @@ private fun FuelHistoryLineChart(
     val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Legend
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(activeLines) { spec ->
                 Row(
@@ -481,7 +581,6 @@ private fun FuelHistoryLineChart(
                 .height(185.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Y-axis min/mid/max labels
             Column(
                 modifier = Modifier
                     .height(185.dp)
@@ -501,7 +600,6 @@ private fun FuelHistoryLineChart(
                 val w = size.width
                 val h = size.height
 
-                // Horizontal grid lines
                 for (i in 0..2) {
                     val y = h * (i / 2f)
                     drawLine(
@@ -554,7 +652,6 @@ private fun FuelHistoryLineChart(
             }
         }
 
-        // X-axis date endpoints
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -581,10 +678,6 @@ private fun formatRm(value: Double?): String =
 private fun formatShortPrice(value: Double?): String =
     if (value != null) "%.2f".format(value) else "-"
 
-/**
- * For fuel prices, a price decrease (< 0) is a positive/good trend for consumers (green),
- * while a price increase (> 0) is shown in red.
- */
 private fun formatFuelDelta(delta: Double?, unchangedLabel: String): Pair<String, Boolean?> {
     if (delta == null || abs(delta) < 0.001) {
         return unchangedLabel to null

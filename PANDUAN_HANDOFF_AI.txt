@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 2A (Enjin Streaming CSV & Carian Pantas Rust PriceCatcher + Repositori) SELESAI — Sedia sambung Fasa 2B
+Status       : Fasa 2 (2A + 2B: PriceCatcher Penuh dengan Enjin Rust JNI) SELESAI — Sedia push & uji
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -103,6 +103,7 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │                   │   ├── CategoryPlaceholderScreen.kt
 │           │                   │   ├── DashboardScreen.kt
 │           │                   │   ├── FuelPriceScreen.kt
+│           │                   │   ├── PriceCatcherTabContent.kt
 │           │                   │   ├── SettingsScreen.kt
 │           │                   │   ├── WatchlistScreen.kt
 │           │                   │   └── WeatherQuakeScreen.kt
@@ -146,15 +147,15 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Auto-Refresh WorkManager patuh had kadar + 4 saluran Notification Bar Android dengan anti-spam & deep-link.
   * Skrin penuh Cuaca & Gempa Bumi MET Malaysia (Amaran berstruktur + ikon sederhana + jarak Haversine Rust) & Harga Minyak Mingguan + graf sejarah Canvas.
 - Fasa 2A (MYDataHub_Fasa2A.zip):
-  * Enjin Rust JNI PriceCatcher (rust/mydatahub_core/src/pricecatcher.rs & Cargo.toml + csv 1.3): penstriman CSV rendah RAM (`ByteRecord`) untuk `lookup_item.csv`, `lookup_premise.csv`, dan fail bulanan `pricecatcher_YYYY-MM.csv`, membina indeks negeri padat & cache RAM untuk carian barang < 1ms serta perbandingan harga premis termurah.
-  * 4 jambatan JNI baharu dalam lib.rs & RustCore.kt (buildPriceCatcherIndex, getPriceCatcherMeta, searchPriceCatcherItems, getPriceCatcherItemStores).
-  * Model & repositori PriceCatcher (PriceCatcherModels.kt, PriceCatcherRepository.kt): muat turun pukal terus dari storage.data.gov.my/pricecatcher/ (tanpa had 4 req/minit) dengan auto-fallback bulan terkini -> bulan lepas -> 2 bulan lepas, kemajuan muat turun, serta TTL cache tempatan.
-  * Kemas kini AppStrings.kt (166 kunci dwibahasa BM/EN) & pendaftaran priceCatcherRepository dalam MYDataHubApp.kt.
+  * Enjin Rust JNI PriceCatcher (pricecatcher.rs + csv 1.3): penstriman CSV rendah RAM (`ByteRecord`), indeks negeri padat & carian RAM < 1ms + 4 jambatan JNI dalam lib.rs & RustCore.kt.
+  * Model & repositori PriceCatcher (PriceCatcherModels.kt, PriceCatcherRepository.kt): muat turun pukal storage.data.gov.my/pricecatcher/ dengan auto-fallback bulan terkini.
+  * Kemas kini AppStrings.kt (166 kunci BM/EN) & MYDataHubApp.kt.
+- Fasa 2B (MYDataHub_Fasa2B.zip):
+  * Skrin penuh PriceCatcher (PriceCatcherTabContent.kt) disepadukan ke dalam tab ke-2 FuelPriceScreen.kt (Harga Minyak & PriceCatcher): muat turun + kemajuan + pengindeksan Rust, carian segera, cip penapis daerah (auto-pilih daerah aktif pengguna + Semua Daerah), cip kategori barang, susunan (Nama A-Z / Termurah / Banyak Kedai), kad ringkasan harga termurah/purata, ModalBottomSheet perbandingan semua kedai termurah-dahulu lengkap alamat & jenis premis, serta Pin barang runcit ke tab Pantau.
+  * Kemas kini DashboardScreen.kt (kad pintasan PriceCatcher terus ke tab 2), SettingsScreen.kt (paparan & pembersihan storan PriceCatcher), MYDataHubRoot.kt (mengekalkan penuh auto-install Peraturan 8 & FloatingUpdateBanner), dan MainActivity.kt.
 
 [SEDANG DILAKSANAKAN]
-- Fasa 2B (Seterusnya — menunggu arahan pengguna untuk jana zip Fasa 2B):
-  * Integrasi UI penuh PriceCatcher dalam skrin Harga & Kos Sara Hidup (2 tab: Harga Minyak & PriceCatcher): bar carian segera Rust, cip penapis daerah (auto-pilih daerah aktif pengguna + Semua Daerah), cip kategori barang, susunan (Nama / Termurah / Banyak Kedai), kad ringkasan harga termurah/purata/julat, modal perbandingan semua kedai termurah-dahulu lengkap alamat & jenis premis, dan butang Pin barang ke tab Pantau.
-  * Kemas kini DashboardScreen.kt (kad pintasan PriceCatcher), MYDataHubRoot.kt, MainActivity.kt & SettingsScreen.kt (pengurusan saiz storan PriceCatcher).
+- Menunggu pengguna ekstrak MYDataHub_Fasa2B.zip (selepas MYDataHub_Fasa2A.zip), push ke GitHub untuk binaan APK Fasa 2, dan menguji fungsi PriceCatcher + Floating Update Notification.
 
 [DALAM PERANCANGAN]
 - Fasa 3 (Pengangkutan, Ekonomi & Kenderaan):

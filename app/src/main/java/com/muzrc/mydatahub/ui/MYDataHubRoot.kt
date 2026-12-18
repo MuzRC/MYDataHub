@@ -52,6 +52,7 @@ import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
 import com.muzrc.mydatahub.data.fuel.FuelRepository
+import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 import com.muzrc.mydatahub.data.weather.WeatherRepository
 import com.muzrc.mydatahub.ui.components.FloatingUpdateBanner
@@ -92,6 +93,7 @@ fun MYDataHubRoot(
     cacheManager: LocalCacheManager,
     weatherRepository: WeatherRepository,
     fuelRepository: FuelRepository,
+    priceCatcherRepository: PriceCatcherRepository,
     pendingNavTarget: String?,
     onNavTargetConsumed: () -> Unit
 ) {
@@ -115,12 +117,12 @@ fun MYDataHubRoot(
         }
     }
 
-    // Shared Phase 1 live state
     var weatherBundle by remember { mutableStateOf<WeatherBundle?>(null) }
     var fuelBundle by remember { mutableStateOf<FuelPriceBundle?>(null) }
     var isWeatherLoading by remember { mutableStateOf(false) }
     var isFuelLoading by remember { mutableStateOf(false) }
     var weatherInitialTab by remember { mutableIntStateOf(0) }
+    var pricesInitialTab by remember { mutableIntStateOf(0) }
 
     fun loadWeather(forceRefresh: Boolean) {
         scope.launch {
@@ -178,7 +180,6 @@ fun MYDataHubRoot(
         UpdateDownloadService.startDownload(context, info.downloadUrl, info.latestVersion)
     }
 
-    // Keep WorkManager schedule synchronized with user settings
     LaunchedEffect(prefs.autoSyncEnabled, prefs.syncIntervalMinutes) {
         DataSyncScheduler.applySchedule(
             context = context,
@@ -187,7 +188,6 @@ fun MYDataHubRoot(
         )
     }
 
-    // Silent update check on app open -> triggers FloatingUpdateBanner when a newer version is available
     LaunchedEffect(Unit) {
         val curr = UpdateStateHolder.state.value
         if (curr is UpdateUiState.Idle || curr is UpdateUiState.UpToDate) {
@@ -200,7 +200,6 @@ fun MYDataHubRoot(
         }
     }
 
-    // Reload weather automatically when global location changes
     LaunchedEffect(prefs.selectedState, prefs.selectedDistrict) {
         isWeatherLoading = true
         weatherBundle = weatherRepository.loadWeatherBundle(
@@ -211,7 +210,6 @@ fun MYDataHubRoot(
         isWeatherLoading = false
     }
 
-    // Load weekly fuel prices on launch (cache-first)
     LaunchedEffect(Unit) {
         isFuelLoading = true
         fuelBundle = fuelRepository.loadFuelPrices(forceRefresh = false)
@@ -242,7 +240,6 @@ fun MYDataHubRoot(
         }
     }
 
-    // Handle deep-links from Android Notification Bar taps
     LaunchedEffect(pendingNavTarget) {
         val target = pendingNavTarget ?: return@LaunchedEffect
         when (target) {
@@ -255,6 +252,7 @@ fun MYDataHubRoot(
                 navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
             }
             AppNotificationHelper.TARGET_FUEL -> {
+                pricesInitialTab = 0
                 navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_PRICES_COST))
             }
             AppNotificationHelper.TARGET_APP_UPDATE -> {
@@ -330,11 +328,16 @@ fun MYDataHubRoot(
                         onOpenLocationPicker = { showLocationDialog = true },
                         onOpenCategory = { id ->
                             weatherInitialTab = 0
+                            pricesInitialTab = 0
                             navController.navigate(Routes.categoryDetail(id))
                         },
                         onOpenWeatherWarnings = {
                             weatherInitialTab = 1
                             navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
+                        },
+                        onOpenPriceCatcher = {
+                            pricesInitialTab = 1
+                            navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_PRICES_COST))
                         },
                         onOpenSettingsUpdate = { navigateTopLevel(Routes.SETTINGS) }
                     )
@@ -345,6 +348,7 @@ fun MYDataHubRoot(
                         prefs = prefs,
                         onOpenCategory = { id ->
                             weatherInitialTab = 0
+                            pricesInitialTab = 0
                             navController.navigate(Routes.categoryDetail(id))
                         }
                     )
@@ -355,6 +359,10 @@ fun MYDataHubRoot(
                         prefs = prefs,
                         onOpenCategory = { id ->
                             weatherInitialTab = 0
+                            val hasPinnedPc = prefs.pinnedItems.any {
+                                it.categoryId == CategoryRegistry.ID_PRICES_COST && it.id.startsWith("pc_")
+                            }
+                            pricesInitialTab = if (id == CategoryRegistry.ID_PRICES_COST && hasPinnedPc) 1 else 0
                             navController.navigate(Routes.categoryDetail(id))
                         },
                         onRemovePin = { pin ->
@@ -368,6 +376,7 @@ fun MYDataHubRoot(
                         prefs = prefs,
                         updateState = updateState,
                         cacheManager = cacheManager,
+                        priceCatcherRepository = priceCatcherRepository,
                         onLanguageChange = { lang ->
                             scope.launch { preferencesRepository.setLanguage(lang) }
                         },
@@ -422,6 +431,8 @@ fun MYDataHubRoot(
                                 prefs = prefs,
                                 fuelBundle = fuelBundle,
                                 isLoading = isFuelLoading,
+                                initialTab = pricesInitialTab,
+                                priceCatcherRepository = priceCatcherRepository,
                                 onRefresh = { loadFuel(forceRefresh = true) },
                                 onBack = { navController.popBackStack() },
                                 onTogglePin = { item ->
@@ -445,7 +456,6 @@ fun MYDataHubRoot(
                 }
             }
 
-            // Floating Update Notification Overlay (shows outside Settings so user sees it right on app open)
             if (currentRoute != Routes.SETTINGS) {
                 FloatingUpdateBanner(
                     updateState = updateState,
