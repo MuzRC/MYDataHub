@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.20",
-  "versionCode": 20,
-  "releaseNotes": "- Kemas kini aplikasi kepada versi terkini (v1.0.18) untuk prestasi yang lebih baik.\n- Penambahbaikan pada modul maklumat masa nyata pengangkutan awam, data ekonomi, dan maklumat kenderaan.",
-  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.20/MYDataHub-v1.0.20-signed.apk",
-  "updatedAt": "2026-12-18T03:03:00.406515+00:00"
+  "latestVersion": "1.0.23",
+  "versionCode": 23,
+  "releaseNotes": "- fix(fasa3): buang parameter vehiclesRepository tersasar dalam MYDataHubRoot\n- Fasa 3: Modul GTFS Realtime Protobuf, Ekonomi/BNM & Kenderaan JPJ (Rust JNI)\n- chore: kemaskini version.json ke v1.0.20 (build 20)",
+  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.23/MYDataHub-v1.0.23-signed.apk",
+  "updatedAt": "2026-12-18T03:24:34.947059+00:00"
 }
