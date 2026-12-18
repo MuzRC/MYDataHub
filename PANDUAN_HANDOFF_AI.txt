@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 4 (4A + 4B: Demografi, Keselamatan Awam PDRM & Kesihatan/Pendidikan) SELESAI — 8/10 kategori aktif!
+Status       : Fasa 4 + Hotfix AppStrings (interface 0-param bebas had 255 JVM) SELESAI — Sedia push & uji binaan APK
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -181,8 +181,11 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Skrin penuh Kategori 8 (HealthEducationScreen.kt): 2 sub-tab dimuat secara berasingan — Kesihatan KKM (derma darah harian/30 hari + graf + fasiliti negeri) dan Pendidikan KPM (jumlah sekolah rendah/menengah & enrolmen murid + carian daerah).
   * Penyambungan penuh navigasi dalam MYDataHubRoot.kt & MainActivity.kt (mengekalkan penuh auto-install Peraturan 8 & Floating Update Banner).
 
+- Hotfix Fasa 4 AppStrings (MYDataHub_Hotfix_Fasa4_AppStrings.zip):
+  * Menukar `data class AppStrings` (247 medan, melebihi had 255 slot parameter `copy$default` JVM) kepada `@Immutable interface AppStrings` yang dilaksanakan oleh `object StringsBM : AppStrings` dan `object StringsEN : AppStrings` (0 parameter pembina, sedia menampung Fasa 5 dan seterusnya tanpa melanggar had JVM).
+
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Fasa4B.zip (selepas MYDataHub_Fasa4A.zip), push ke GitHub untuk binaan APK Fasa 4 (8 daripada 10 kategori kini aktif sepenuhnya!), dan memberi arahan untuk Fasa 5 (2 kategori terakhir).
+- Menunggu pengguna ekstrak MYDataHub_Hotfix_Fasa4_AppStrings.zip, push semula ke GitHub untuk binaan APK Fasa 4 (8/10 kategori aktif), dan memberi arahan untuk Fasa 5 (2 kategori terakhir).
 
 [DALAM PERANCANGAN]
 - Fasa 5 (Alam Sekitar, Utiliti & Digital — 2 Kategori Terakhir):

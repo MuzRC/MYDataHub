@@ -1,654 +1,774 @@
 package com.muzrc.mydatahub.core.i18n
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import com.muzrc.mydatahub.core.preferences.AppLanguage
 
-data class AppStrings(
-    val appName: String,
-    val appTagline: String,
+@Immutable
+interface AppStrings {
+    val appName: String
+    val appTagline: String
     // Bottom Navigation
-    val navHome: String,
-    val navCategories: String,
-    val navWatchlist: String,
-    val navSettings: String,
+    val navHome: String
+    val navCategories: String
+    val navWatchlist: String
+    val navSettings: String
     // Dashboard
-    val activeLocationLabel: String,
-    val changeLocation: String,
-    val coreStatusTitle: String,
-    val rustEngineActive: String,
-    val rustEngineFallback: String,
-    val quickCategoriesTitle: String,
-    val phase0NoticeTitle: String,
-    val phase0NoticeBody: String,
-    val updateBannerTitle: String,
-    val updateBannerAction: String,
-    val dashboardRefreshBtn: String,
-    val dashboardWeatherCardTitle: String,
-    val dashboardFuelCardTitle: String,
-    val dashboardAlertActive: String,
-    val dashboardViewAll: String,
+    val activeLocationLabel: String
+    val changeLocation: String
+    val coreStatusTitle: String
+    val rustEngineActive: String
+    val rustEngineFallback: String
+    val quickCategoriesTitle: String
+    val phase0NoticeTitle: String
+    val phase0NoticeBody: String
+    val updateBannerTitle: String
+    val updateBannerAction: String
+    val dashboardRefreshBtn: String
+    val dashboardWeatherCardTitle: String
+    val dashboardFuelCardTitle: String
+    val dashboardAlertActive: String
+    val dashboardViewAll: String
     // Categories Hub
-    val allCategoriesTitle: String,
-    val searchCategoryHint: String,
-    val statusActive: String,
-    val statusPhase1Next: String,
-    val statusComingSoon: String,
-    val templateLabel: String,
-    val plannedPhaseLabel: String,
-    val plannedEndpointsLabel: String,
-    val pinCategorySample: String,
-    val unpinCategorySample: String,
-    val templatePreviewTitle: String,
-    val templatePreviewHint: String,
+    val allCategoriesTitle: String
+    val searchCategoryHint: String
+    val statusActive: String
+    val statusPhase1Next: String
+    val statusComingSoon: String
+    val templateLabel: String
+    val plannedPhaseLabel: String
+    val plannedEndpointsLabel: String
+    val pinCategorySample: String
+    val unpinCategorySample: String
+    val templatePreviewTitle: String
+    val templatePreviewHint: String
     // Watchlist (Pantau)
-    val watchlistTitle: String,
-    val watchlistEmptyTitle: String,
-    val watchlistEmptyBody: String,
-    val removePin: String,
+    val watchlistTitle: String
+    val watchlistEmptyTitle: String
+    val watchlistEmptyBody: String
+    val removePin: String
     // Settings
-    val settingsTitle: String,
-    val sectionLocation: String,
-    val stateLabel: String,
-    val districtLabel: String,
-    val sectionAppearance: String,
-    val languageLabel: String,
-    val themeLabel: String,
-    val themeSystem: String,
-    val themeLight: String,
-    val themeDark: String,
-    val sectionStorage: String,
-    val cacheSizeLabel: String,
-    val clearCacheBtn: String,
-    val cacheClearedMsg: String,
-    val sectionUpdate: String,
-    val currentVersionLabel: String,
-    val checkUpdateBtn: String,
-    val checkingUpdate: String,
-    val upToDateMsg: String,
-    val updateAvailableTitle: String,
-    val downloadAndInstallBtn: String,
-    val downloadingTitle: String,
-    val screenOffSafeHint: String,
-    val verifyingApkMsg: String,
-    val readyToInstallMsg: String,
-    val installNowBtn: String,
-    val grantInstallPermissionBtn: String,
-    val installPermissionHint: String,
-    val cancelDownloadBtn: String,
-    val updateErrorPrefix: String,
-    val sectionAbout: String,
-    val attributionBody: String,
+    val settingsTitle: String
+    val sectionLocation: String
+    val stateLabel: String
+    val districtLabel: String
+    val sectionAppearance: String
+    val languageLabel: String
+    val themeLabel: String
+    val themeSystem: String
+    val themeLight: String
+    val themeDark: String
+    val sectionStorage: String
+    val cacheSizeLabel: String
+    val clearCacheBtn: String
+    val cacheClearedMsg: String
+    val sectionUpdate: String
+    val currentVersionLabel: String
+    val checkUpdateBtn: String
+    val checkingUpdate: String
+    val upToDateMsg: String
+    val updateAvailableTitle: String
+    val downloadAndInstallBtn: String
+    val downloadingTitle: String
+    val screenOffSafeHint: String
+    val verifyingApkMsg: String
+    val readyToInstallMsg: String
+    val installNowBtn: String
+    val grantInstallPermissionBtn: String
+    val installPermissionHint: String
+    val cancelDownloadBtn: String
+    val updateErrorPrefix: String
+    val sectionAbout: String
+    val attributionBody: String
     // Data Status Banner
-    val dataLoading: String,
-    val dataCachedPrefix: String,
-    val dataRateLimitedCache: String,
-    val dataErrorRetry: String,
-    val closeBtn: String,
-    val selectLocationTitle: String,
+    val dataLoading: String
+    val dataCachedPrefix: String
+    val dataRateLimitedCache: String
+    val dataErrorRetry: String
+    val closeBtn: String
+    val selectLocationTitle: String
     // Phase 1: Weather & Earthquakes
-    val weatherTabForecast: String,
-    val weatherTabAlerts: String,
-    val weatherTabQuakes: String,
-    val weatherSearchHint: String,
-    val weatherSearchBtn: String,
-    val weatherResetLocationBtn: String,
-    val weatherTodayTitle: String,
-    val weatherMorning: String,
-    val weatherAfternoon: String,
-    val weatherNight: String,
-    val weatherTempRange: String,
-    val weatherSevenDayTitle: String,
-    val weatherNoForecast: String,
-    val weatherNoWarningsTitle: String,
-    val weatherNoWarningsBody: String,
-    val weatherIssuedLabel: String,
-    val weatherValidLabel: String,
-    val weatherNoQuakes: String,
-    val quakeDepthLabel: String,
-    val quakeDistanceFromYou: String,
-    val quakeRustComputedTag: String,
-    val pinDistrictBtn: String,
-    val unpinDistrictBtn: String,
+    val weatherTabForecast: String
+    val weatherTabAlerts: String
+    val weatherTabQuakes: String
+    val weatherSearchHint: String
+    val weatherSearchBtn: String
+    val weatherResetLocationBtn: String
+    val weatherTodayTitle: String
+    val weatherMorning: String
+    val weatherAfternoon: String
+    val weatherNight: String
+    val weatherTempRange: String
+    val weatherSevenDayTitle: String
+    val weatherNoForecast: String
+    val weatherNoWarningsTitle: String
+    val weatherNoWarningsBody: String
+    val weatherIssuedLabel: String
+    val weatherValidLabel: String
+    val weatherNoQuakes: String
+    val quakeDepthLabel: String
+    val quakeDistanceFromYou: String
+    val quakeRustComputedTag: String
+    val pinDistrictBtn: String
+    val unpinDistrictBtn: String
     // Phase 1 Fix: Structured Weather Warnings
-    val warningAffectsYourState: String,
-    val warningAffectedAreasLabel: String,
-    val warningSafetyAdviceLabel: String,
-    val warningShowFullBtn: String,
-    val warningHideDetailsBtn: String,
-    val warningMoreAreasFormat: String,
+    val warningAffectsYourState: String
+    val warningAffectedAreasLabel: String
+    val warningSafetyAdviceLabel: String
+    val warningShowFullBtn: String
+    val warningHideDetailsBtn: String
+    val warningMoreAreasFormat: String
     // Phase 1: Fuel Prices
-    val fuelScreenTitle: String,
-    val fuelEffectiveDateLabel: String,
-    val fuelRon95Label: String,
-    val fuelRon97Label: String,
-    val fuelDieselPeninsularLabel: String,
-    val fuelDieselEastMsiaLabel: String,
-    val fuelUnchanged: String,
-    val fuelPerLitre: String,
-    val fuelTrendChartTitle: String,
-    val fuelRange3M: String,
-    val fuelRange6M: String,
-    val fuelRange1Y: String,
-    val fuelHistoryTitle: String,
-    val fuelNoData: String,
-    val priceCatcherPhase2Title: String,
-    val priceCatcherPhase2Body: String,
+    val fuelScreenTitle: String
+    val fuelEffectiveDateLabel: String
+    val fuelRon95Label: String
+    val fuelRon97Label: String
+    val fuelDieselPeninsularLabel: String
+    val fuelDieselEastMsiaLabel: String
+    val fuelUnchanged: String
+    val fuelPerLitre: String
+    val fuelTrendChartTitle: String
+    val fuelRange3M: String
+    val fuelRange6M: String
+    val fuelRange1Y: String
+    val fuelHistoryTitle: String
+    val fuelNoData: String
+    val priceCatcherPhase2Title: String
+    val priceCatcherPhase2Body: String
     // Phase 1.5: Auto-Sync, Notification Bar & Floating Update Banner
-    val sectionAutoSyncNotif: String,
-    val autoSyncToggleTitle: String,
-    val autoSyncToggleSub: String,
-    val syncIntervalLabel: String,
-    val notifyWarningsTitle: String,
-    val notifyWarningsScopeLabel: String,
-    val notifyScopeMyState: String,
-    val notifyScopeAllMsia: String,
-    val notifyQuakesTitle: String,
-    val notifyDataUpdatesTitle: String,
-    val notifyAppUpdatesTitle: String,
-    val notifPermissionNeeded: String,
-    val grantNotifPermissionBtn: String,
-    val testNotificationBtn: String,
-    val testNotificationSentMsg: String,
-    val floatingUpdateTitle: String,
-    val floatingDownloadNowBtn: String,
-    val floatingLaterBtn: String,
+    val sectionAutoSyncNotif: String
+    val autoSyncToggleTitle: String
+    val autoSyncToggleSub: String
+    val syncIntervalLabel: String
+    val notifyWarningsTitle: String
+    val notifyWarningsScopeLabel: String
+    val notifyScopeMyState: String
+    val notifyScopeAllMsia: String
+    val notifyQuakesTitle: String
+    val notifyDataUpdatesTitle: String
+    val notifyAppUpdatesTitle: String
+    val notifPermissionNeeded: String
+    val grantNotifPermissionBtn: String
+    val testNotificationBtn: String
+    val testNotificationSentMsg: String
+    val floatingUpdateTitle: String
+    val floatingDownloadNowBtn: String
+    val floatingLaterBtn: String
     // Phase 2: PriceCatcher (Rust Fast Index & Store Comparison)
-    val pricesTabFuel: String,
-    val pricesTabPriceCatcher: String,
-    val pcTitle: String,
-    val pcSubtitle: String,
-    val pcDownloadStartBtn: String,
-    val pcRedownloadBtn: String,
-    val pcDownloadingLabel: String,
-    val pcIndexingRustLabel: String,
-    val pcReadySummaryFormat: String,
-    val pcSearchHint: String,
-    val pcAllDistricts: String,
-    val pcAllCategories: String,
-    val pcSortName: String,
-    val pcSortCheapest: String,
-    val pcSortMostStores: String,
-    val pcCheapestBadge: String,
-    val pcAvgPriceLabel: String,
-    val pcPriceRangeLabel: String,
-    val pcStoresCountFormat: String,
-    val pcNoResults: String,
-    val pcCompareStoresTitle: String,
-    val pcCheapestAtLabel: String,
-    val pcPinItemBtn: String,
-    val pcUnpinItemBtn: String,
-    val pcDataSourceNote: String,
-    val pcStorageUsageLabel: String,
-    val pcDashboardCardTitle: String,
-    val pcDashboardCardHint: String,
+    val pricesTabFuel: String
+    val pricesTabPriceCatcher: String
+    val pcTitle: String
+    val pcSubtitle: String
+    val pcDownloadStartBtn: String
+    val pcRedownloadBtn: String
+    val pcDownloadingLabel: String
+    val pcIndexingRustLabel: String
+    val pcReadySummaryFormat: String
+    val pcSearchHint: String
+    val pcAllDistricts: String
+    val pcAllCategories: String
+    val pcSortName: String
+    val pcSortCheapest: String
+    val pcSortMostStores: String
+    val pcCheapestBadge: String
+    val pcAvgPriceLabel: String
+    val pcPriceRangeLabel: String
+    val pcStoresCountFormat: String
+    val pcNoResults: String
+    val pcCompareStoresTitle: String
+    val pcCheapestAtLabel: String
+    val pcPinItemBtn: String
+    val pcUnpinItemBtn: String
+    val pcDataSourceNote: String
+    val pcStorageUsageLabel: String
+    val pcDashboardCardTitle: String
+    val pcDashboardCardHint: String
     // Phase 3: Transit GTFS Realtime, Economy & JPJ Vehicles
-    val transitTitle: String,
-    val transitSearchHint: String,
-    val transitActiveCountFormat: String,
-    val transitNoVehicles: String,
-    val transitOpenMapBtn: String,
-    val transitSpeedFormat: String,
-    val transitRouteLabel: String,
-    val transitRadarTitle: String,
-    val transitProtobufTag: String,
-    val econTitle: String,
-    val econTabFx: String,
-    val econTabInflation: String,
-    val econTabLabour: String,
-    val econOprTitle: String,
-    val econConverterTitle: String,
-    val econAmountMyrHint: String,
-    val econBuySellFormat: String,
-    val econCpiLatestLabel: String,
-    val econCpiYoYLabel: String,
-    val econCpiChartTitle: String,
-    val econUnemploymentLabel: String,
-    val econParticipationLabel: String,
-    val econEmployedLabel: String,
-    val econLabourChartTitle: String,
-    val econNoData: String,
-    val vehTitle: String,
-    val vehTabRidership: String,
-    val vehTabJpj: String,
-    val vehTotalRailLabel: String,
-    val vehTotalBusLabel: String,
-    val vehRidershipChartTitle: String,
-    val vehRidershipBreakdownTitle: String,
-    val vehJpjIntroTitle: String,
-    val vehJpjIntroSub: String,
-    val vehJpjDownloadBtn: String,
-    val vehJpjScopeMalaysia: String,
-    val vehJpjTotalRegLabel: String,
-    val vehJpjEvHybridLabel: String,
-    val vehJpjTopMakersTitle: String,
-    val vehJpjFuelTitle: String,
-    val vehJpjSearchModelHint: String,
+    val transitTitle: String
+    val transitSearchHint: String
+    val transitActiveCountFormat: String
+    val transitNoVehicles: String
+    val transitOpenMapBtn: String
+    val transitSpeedFormat: String
+    val transitRouteLabel: String
+    val transitRadarTitle: String
+    val transitProtobufTag: String
+    val econTitle: String
+    val econTabFx: String
+    val econTabInflation: String
+    val econTabLabour: String
+    val econOprTitle: String
+    val econConverterTitle: String
+    val econAmountMyrHint: String
+    val econBuySellFormat: String
+    val econCpiLatestLabel: String
+    val econCpiYoYLabel: String
+    val econCpiChartTitle: String
+    val econUnemploymentLabel: String
+    val econParticipationLabel: String
+    val econEmployedLabel: String
+    val econLabourChartTitle: String
+    val econNoData: String
+    val vehTitle: String
+    val vehTabRidership: String
+    val vehTabJpj: String
+    val vehTotalRailLabel: String
+    val vehTotalBusLabel: String
+    val vehRidershipChartTitle: String
+    val vehRidershipBreakdownTitle: String
+    val vehJpjIntroTitle: String
+    val vehJpjIntroSub: String
+    val vehJpjDownloadBtn: String
+    val vehJpjScopeMalaysia: String
+    val vehJpjTotalRegLabel: String
+    val vehJpjEvHybridLabel: String
+    val vehJpjTopMakersTitle: String
+    val vehJpjFuelTitle: String
+    val vehJpjSearchModelHint: String
     val vehJpjStorageLabel: String
-)
+    // Phase 4: Demography, Public Safety & Health/Education
+    val demoTitle: String
+    val demoTabPop: String
+    val demoTabHousehold: String
+    val demoTabBirths: String
+    val demoStatePopLabel: String
+    val demoDistrictPopLabel: String
+    val demoPopTrendTitle: String
+    val demoDistrictRankingTitle: String
+    val demoIncomeMedianLabel: String
+    val demoIncomeMeanLabel: String
+    val demoExpenditureLabel: String
+    val demoGiniPovertyLabel: String
+    val demoDailyBirthsTitle: String
+    val demoLatestBirthsLabel: String
+    val demoAvgBirthsLabel: String
+    val demoNoData: String
+    val safetyTitle: String
+    val safetyTabOverview: String
+    val safetyTabDistricts: String
+    val safetyTotalCrimesLabel: String
+    val safetyAssaultLabel: String
+    val safetyPropertyLabel: String
+    val safetyTrendChartTitle: String
+    val safetyTypeBreakdownTitle: String
+    val safetyDistrictRankingTitle: String
+    val safetyNoData: String
+    val socialTitle: String
+    val socialTabHealth: String
+    val socialTabEducation: String
+    val healthDailyDonationsLabel: String
+    val healthLast30DaysLabel: String
+    val healthDonationChartTitle: String
+    val healthFacilitiesTitle: String
+    val healthNoData: String
+    val eduTotalSchoolsLabel: String
+    val eduTotalStudentsLabel: String
+    val eduPrimarySecondaryFormat: String
+    val eduDistrictListTitle: String
+    val eduNoData: String
+}
 
-val StringsBM = AppStrings(
-    appName = "MYDataHub",
-    appTagline = "Hab Data Terbuka Malaysia",
-    navHome = "Utama",
-    navCategories = "Kategori",
-    navWatchlist = "Pantau",
-    navSettings = "Tetapan",
-    activeLocationLabel = "Lokasi Aktif Sejagat",
-    changeLocation = "Tukar",
-    coreStatusTitle = "Status Teras Enjin",
-    rustEngineActive = "Enjin Rust JNI Aktif",
-    rustEngineFallback = "Mod Sandaran Kotlin",
-    quickCategoriesTitle = "Laluan Pantas Kategori",
-    phase0NoticeTitle = "Rangka Teras Sedia (Fasa 0)",
-    phase0NoticeBody = "Navigasi modular, konteks lokasi sejagat, pemampatan cache Rust, dwibahasa BM/EN, dan sistem kemas kini manual sudah aktif.",
-    updateBannerTitle = "Kemas kini baharu tersedia",
-    updateBannerAction = "Kemas Kini",
-    dashboardRefreshBtn = "Segar Semula",
-    dashboardWeatherCardTitle = "Cuaca Hari Ini (MET)",
-    dashboardFuelCardTitle = "Harga Minyak Minggu Ini",
-    dashboardAlertActive = "Amaran Cuaca Aktif",
-    dashboardViewAll = "Lihat Penuh",
-    allCategoriesTitle = "10 Kategori Data Malaysia",
-    searchCategoryHint = "Cari kategori atau set data...",
-    statusActive = "Aktif",
-    statusPhase1Next = "Fasa 1 Seterusnya",
-    statusComingSoon = "Akan Datang",
-    templateLabel = "Templat Paparan",
-    plannedPhaseLabel = "Fasa Pelaksanaan",
-    plannedEndpointsLabel = "Sumber API Dirancang",
-    pinCategorySample = "Pin ke Pantau",
-    unpinCategorySample = "Nyahpin",
-    templatePreviewTitle = "Rangka Templat Sedia Disambung",
-    templatePreviewHint = "Skrin ini menggunakan templat modular guna semula yang akan menerima data langsung dari api.data.gov.my apabila fasa ini diaktifkan.",
-    watchlistTitle = "Senarai Pantau",
-    watchlistEmptyTitle = "Tiada item dipantau lagi",
-    watchlistEmptyBody = "Pin daerah cuaca, harga minyak, barang PriceCatcher, atau kategori kegemaran anda di sini untuk semakan pantas.",
-    removePin = "Buang",
-    settingsTitle = "Tetapan",
-    sectionLocation = "Lokasi Sejagat",
-    stateLabel = "Negeri",
-    districtLabel = "Daerah / Bandar",
-    sectionAppearance = "Bahasa & Paparan",
-    languageLabel = "Bahasa Aplikasi",
-    themeLabel = "Tema Warna",
-    themeSystem = "Sistem",
-    themeLight = "Cerah",
-    themeDark = "Gelap",
-    sectionStorage = "Storan & Cache Rust",
-    cacheSizeLabel = "Saiz Cache Termampat",
-    clearCacheBtn = "Kosongkan Cache",
-    cacheClearedMsg = "Cache tempatan telah dikosongkan.",
-    sectionUpdate = "Kemas Kini Aplikasi (Manual)",
-    currentVersionLabel = "Versi Semasa",
-    checkUpdateBtn = "Semak Kemas Kini",
-    checkingUpdate = "Menyemak versi terkini dari GitHub...",
-    upToDateMsg = "Aplikasi anda sudah menggunakan versi terkini.",
-    updateAvailableTitle = "Versi baharu tersedia",
-    downloadAndInstallBtn = "Muat Turun & Pasang Automatik",
-    downloadingTitle = "Memuat turun kemas kini...",
-    screenOffSafeHint = "Muat turun berjalan di latar belakang walaupun skrin dipadam.",
-    verifyingApkMsg = "Mengesahkan fail APK...",
-    readyToInstallMsg = "Muat turun selesai. Sedia untuk pemasangan.",
-    installNowBtn = "Pasang Sekarang",
-    grantInstallPermissionBtn = "Benarkan Pemasangan APK",
-    installPermissionHint = "Sila benarkan pemasangan daripada sumber ini supaya auto-install berjalan lancar.",
-    cancelDownloadBtn = "Batal",
-    updateErrorPrefix = "Ralat kemas kini: ",
-    sectionAbout = "Tentang & Lesen Data",
-    attributionBody = "Sumber data terbuka rasmi kerajaan Malaysia daripada data.gov.my di bawah lesen CC BY 4.0. Aplikasi bebas ini bukan aplikasi rasmi kerajaan.",
-    dataLoading = "Memuatkan data...",
-    dataCachedPrefix = "Data Cache Tempatan",
-    dataRateLimitedCache = "Had kadar API aktif — memaparkan data cache tempatan.",
-    dataErrorRetry = "Gagal menyambung. Ketik untuk cuba lagi.",
-    closeBtn = "Tutup",
-    selectLocationTitle = "Pilih Lokasi Sejagat",
-    weatherTabForecast = "Ramalan 7 Hari",
-    weatherTabAlerts = "Amaran",
-    weatherTabQuakes = "Gempa Bumi",
-    weatherSearchHint = "Cari daerah/bandar lain (cth: Sandakan)...",
-    weatherSearchBtn = "Cari",
-    weatherResetLocationBtn = "Lokasi Saya",
-    weatherTodayTitle = "Ramalan Hari Ini",
-    weatherMorning = "Pagi",
-    weatherAfternoon = "Petang",
-    weatherNight = "Malam",
-    weatherTempRange = "Suhu",
-    weatherSevenDayTitle = "Ramalan 7 Hari Akan Datang",
-    weatherNoForecast = "Tiada rekod ramalan ditemui untuk kawasan ini.",
-    weatherNoWarningsTitle = "Tiada amaran cuaca aktif",
-    weatherNoWarningsBody = "MET Malaysia tidak mengeluarkan sebarang amaran cuaca buruk buat masa ini.",
-    weatherIssuedLabel = "Dikeluarkan",
-    weatherValidLabel = "Sah hingga",
-    weatherNoQuakes = "Tiada rekod gempa bumi terkini daripada MET Malaysia.",
-    quakeDepthLabel = "Kedalaman",
-    quakeDistanceFromYou = "Jarak dari lokasi anda",
-    quakeRustComputedTag = "Kiraan Haversine Rust",
-    pinDistrictBtn = "Pin Daerah Ini",
-    unpinDistrictBtn = "Nyahpin Daerah",
-    warningAffectsYourState = "Melibatkan Negeri Anda",
-    warningAffectedAreasLabel = "Kawasan Terlibat",
-    warningSafetyAdviceLabel = "Nasihat Keselamatan",
-    warningShowFullBtn = "Lihat Butiran Penuh",
-    warningHideDetailsBtn = "Ringkaskan",
-    warningMoreAreasFormat = "+%d lagi",
-    fuelScreenTitle = "Harga & Kos Sara Hidup",
-    fuelEffectiveDateLabel = "Berkuat kuasa mulai",
-    fuelRon95Label = "RON95",
-    fuelRon97Label = "RON97",
-    fuelDieselPeninsularLabel = "Diesel (Semenanjung)",
-    fuelDieselEastMsiaLabel = "Diesel (Sabah/Sarawak/Labuan)",
-    fuelUnchanged = "Kekal",
-    fuelPerLitre = "/ liter",
-    fuelTrendChartTitle = "Graf Sejarah Harga Minyak (RM)",
-    fuelRange3M = "3 Bulan",
-    fuelRange6M = "6 Bulan",
-    fuelRange1Y = "1 Tahun",
-    fuelHistoryTitle = "Rekod Mingguan Terkini",
-    fuelNoData = "Data harga minyak belum dapat dimuatkan.",
-    priceCatcherPhase2Title = "PriceCatcher Barang Runcit",
-    priceCatcherPhase2Body = "Banding harga barang runcit mengikut premis & daerah menggunakan enjin indeks pantas Rust.",
-    sectionAutoSyncNotif = "Auto-Segar Data & Notifikasi",
-    autoSyncToggleTitle = "Auto-segar data di latar belakang",
-    autoSyncToggleSub = "Kemas kini data berkala mengikut had kadar api.data.gov.my",
-    syncIntervalLabel = "Selang Semakan",
-    notifyWarningsTitle = "Notifikasi Amaran Cuaca (MET)",
-    notifyWarningsScopeLabel = "Skop Amaran",
-    notifyScopeMyState = "Negeri Saya",
-    notifyScopeAllMsia = "Semua Negeri",
-    notifyQuakesTitle = "Notifikasi Gempa Bumi",
-    notifyDataUpdatesTitle = "Notifikasi Kemas Kini Data",
-    notifyAppUpdatesTitle = "Notifikasi Versi Baharu App",
-    notifPermissionNeeded = "Benarkan notifikasi supaya amaran cuaca & kemas kini muncul di notification bar.",
-    grantNotifPermissionBtn = "Benarkan Notifikasi",
-    testNotificationBtn = "Uji Notifikasi",
-    testNotificationSentMsg = "Notifikasi ujian telah dihantar ke notification bar.",
-    floatingUpdateTitle = "Kemas Kini Terkini Tersedia",
-    floatingDownloadNowBtn = "Muat Turun Sekarang",
-    floatingLaterBtn = "Nanti",
-    pricesTabFuel = "Harga Minyak",
-    pricesTabPriceCatcher = "PriceCatcher",
-    pcTitle = "Banding Harga Barang Runcit",
-    pcSubtitle = "Data rasmi KPDN (storage.data.gov.my) diproses terus di telefon menggunakan enjin Rust JNI.",
-    pcDownloadStartBtn = "Muat Turun & Indeks Data Negeri",
-    pcRedownloadBtn = "Kemas Kini Data CSV",
-    pcDownloadingLabel = "Memuat turun fail KPDN...",
-    pcIndexingRustLabel = "Enjin Rust sedang mengindeks data negeri",
-    pcReadySummaryFormat = "%d barang • %d premis • Terkini: %s",
-    pcSearchHint = "Cari barang (cth: ayam, telur, beras, minyak)...",
-    pcAllDistricts = "Semua Daerah",
-    pcAllCategories = "Semua Kategori",
-    pcSortName = "Nama A-Z",
-    pcSortCheapest = "Termurah",
-    pcSortMostStores = "Banyak Kedai",
-    pcCheapestBadge = "Termurah",
-    pcAvgPriceLabel = "Purata",
-    pcPriceRangeLabel = "Julat",
-    pcStoresCountFormat = "%d premis",
-    pcNoResults = "Tiada barang sepadan ditemui di kawasan ini.",
-    pcCompareStoresTitle = "Perbandingan Harga Premis",
-    pcCheapestAtLabel = "Termurah di",
-    pcPinItemBtn = "Pin Barang",
-    pcUnpinItemBtn = "Nyahpin",
-    pcDataSourceNote = "Sumber: KPDN PriceCatcher • Diproses offline oleh Rust JNI",
-    pcStorageUsageLabel = "Storan Data PriceCatcher",
-    pcDashboardCardTitle = "PriceCatcher Barang Runcit",
-    pcDashboardCardHint = "Cari & banding harga termurah di premis sekitar anda",
-    transitTitle = "Pengangkutan Awam GTFS",
-    transitSearchHint = "Cari laluan, no plat atau ID bas/tren...",
-    transitActiveCountFormat = "%d kenderaan aktif dikesan",
-    transitNoVehicles = "Tiada kenderaan aktif dihantar oleh agensi ini buat masa ini.",
-    transitOpenMapBtn = "Buka Peta",
-    transitSpeedFormat = "%.0f km/j",
-    transitRouteLabel = "Laluan",
-    transitRadarTitle = "Taburan GPS Masa Nyata",
-    transitProtobufTag = "Nyahkod Protobuf Rust JNI",
-    econTitle = "Kewangan, Ekonomi & Buruh",
-    econTabFx = "Mata Wang & OPR",
-    econTabInflation = "Inflasi CPI",
-    econTabLabour = "Tenaga Buruh",
-    econOprTitle = "Kadar Dasar Semalaman (OPR)",
-    econConverterTitle = "Penukar Pantas MYR",
-    econAmountMyrHint = "Jumlah RM",
-    econBuySellFormat = "Beli %.4f • Jual %.4f",
-    econCpiLatestLabel = "Indeks CPI Teras",
-    econCpiYoYLabel = "Inflasi Tahunan (YoY)",
-    econCpiChartTitle = "Trend Indeks Harga Pengguna (CPI Teras)",
-    econUnemploymentLabel = "Kadar Pengangguran",
-    econParticipationLabel = "Penyertaan Buruh",
-    econEmployedLabel = "Penduduk Bekerja",
-    econLabourChartTitle = "Trend Kadar Pengangguran (%)",
-    econNoData = "Data ekonomi belum dapat dimuatkan.",
-    vehTitle = "Pengangkutan & Kenderaan",
-    vehTabRidership = "Penumpang Rel/Bas",
-    vehTabJpj = "Pendaftaran JPJ",
-    vehTotalRailLabel = "Penumpang Rel Harian",
-    vehTotalBusLabel = "Penumpang Bas Rapid",
-    vehRidershipChartTitle = "Trend Harian Penumpang Rel (ribu)",
-    vehRidershipBreakdownTitle = "Pecahan Laluan Terkini",
-    vehJpjIntroTitle = "Statistik Pendaftaran Kenderaan JPJ",
-    vehJpjIntroSub = "Fail CSV rasmi JPJ (storage.data.gov.my) dianalisis terus di telefon oleh enjin Rust JNI.",
-    vehJpjDownloadBtn = "Muat Turun & Analisis CSV JPJ",
-    vehJpjScopeMalaysia = "Seluruh Malaysia",
-    vehJpjTotalRegLabel = "Jumlah Pendaftaran",
-    vehJpjEvHybridLabel = "EV & Hibrid",
-    vehJpjTopMakersTitle = "Jenama Paling Popular",
-    vehJpjFuelTitle = "Pecahan Jenis Bahan Api",
-    vehJpjSearchModelHint = "Cari jenama/model (cth: Bezza, Saga, Myvi, BYD)...",
-    vehJpjStorageLabel = "Storan Data JPJ"
-)
+object StringsBM : AppStrings {
+    override val appName: String = "MYDataHub"
+    override val appTagline: String = "Hab Data Terbuka Malaysia"
+    override val navHome: String = "Utama"
+    override val navCategories: String = "Kategori"
+    override val navWatchlist: String = "Pantau"
+    override val navSettings: String = "Tetapan"
+    override val activeLocationLabel: String = "Lokasi Aktif Sejagat"
+    override val changeLocation: String = "Tukar"
+    override val coreStatusTitle: String = "Status Teras Enjin"
+    override val rustEngineActive: String = "Enjin Rust JNI Aktif"
+    override val rustEngineFallback: String = "Mod Sandaran Kotlin"
+    override val quickCategoriesTitle: String = "Laluan Pantas Kategori"
+    override val phase0NoticeTitle: String = "Rangka Teras Sedia (Fasa 0)"
+    override val phase0NoticeBody: String = "Navigasi modular, konteks lokasi sejagat, pemampatan cache Rust, dwibahasa BM/EN, dan sistem kemas kini manual sudah aktif."
+    override val updateBannerTitle: String = "Kemas kini baharu tersedia"
+    override val updateBannerAction: String = "Kemas Kini"
+    override val dashboardRefreshBtn: String = "Segar Semula"
+    override val dashboardWeatherCardTitle: String = "Cuaca Hari Ini (MET)"
+    override val dashboardFuelCardTitle: String = "Harga Minyak Minggu Ini"
+    override val dashboardAlertActive: String = "Amaran Cuaca Aktif"
+    override val dashboardViewAll: String = "Lihat Penuh"
+    override val allCategoriesTitle: String = "10 Kategori Data Malaysia"
+    override val searchCategoryHint: String = "Cari kategori atau set data..."
+    override val statusActive: String = "Aktif"
+    override val statusPhase1Next: String = "Fasa 1 Seterusnya"
+    override val statusComingSoon: String = "Akan Datang"
+    override val templateLabel: String = "Templat Paparan"
+    override val plannedPhaseLabel: String = "Fasa Pelaksanaan"
+    override val plannedEndpointsLabel: String = "Sumber API Dirancang"
+    override val pinCategorySample: String = "Pin ke Pantau"
+    override val unpinCategorySample: String = "Nyahpin"
+    override val templatePreviewTitle: String = "Rangka Templat Sedia Disambung"
+    override val templatePreviewHint: String = "Skrin ini menggunakan templat modular guna semula yang akan menerima data langsung dari api.data.gov.my apabila fasa ini diaktifkan."
+    override val watchlistTitle: String = "Senarai Pantau"
+    override val watchlistEmptyTitle: String = "Tiada item dipantau lagi"
+    override val watchlistEmptyBody: String = "Pin daerah cuaca, harga minyak, barang PriceCatcher, atau kategori kegemaran anda di sini untuk semakan pantas."
+    override val removePin: String = "Buang"
+    override val settingsTitle: String = "Tetapan"
+    override val sectionLocation: String = "Lokasi Sejagat"
+    override val stateLabel: String = "Negeri"
+    override val districtLabel: String = "Daerah / Bandar"
+    override val sectionAppearance: String = "Bahasa & Paparan"
+    override val languageLabel: String = "Bahasa Aplikasi"
+    override val themeLabel: String = "Tema Warna"
+    override val themeSystem: String = "Sistem"
+    override val themeLight: String = "Cerah"
+    override val themeDark: String = "Gelap"
+    override val sectionStorage: String = "Storan & Cache Rust"
+    override val cacheSizeLabel: String = "Saiz Cache Termampat"
+    override val clearCacheBtn: String = "Kosongkan Cache"
+    override val cacheClearedMsg: String = "Cache tempatan telah dikosongkan."
+    override val sectionUpdate: String = "Kemas Kini Aplikasi (Manual)"
+    override val currentVersionLabel: String = "Versi Semasa"
+    override val checkUpdateBtn: String = "Semak Kemas Kini"
+    override val checkingUpdate: String = "Menyemak versi terkini dari GitHub..."
+    override val upToDateMsg: String = "Aplikasi anda sudah menggunakan versi terkini."
+    override val updateAvailableTitle: String = "Versi baharu tersedia"
+    override val downloadAndInstallBtn: String = "Muat Turun & Pasang Automatik"
+    override val downloadingTitle: String = "Memuat turun kemas kini..."
+    override val screenOffSafeHint: String = "Muat turun berjalan di latar belakang walaupun skrin dipadam."
+    override val verifyingApkMsg: String = "Mengesahkan fail APK..."
+    override val readyToInstallMsg: String = "Muat turun selesai. Sedia untuk pemasangan."
+    override val installNowBtn: String = "Pasang Sekarang"
+    override val grantInstallPermissionBtn: String = "Benarkan Pemasangan APK"
+    override val installPermissionHint: String = "Sila benarkan pemasangan daripada sumber ini supaya auto-install berjalan lancar."
+    override val cancelDownloadBtn: String = "Batal"
+    override val updateErrorPrefix: String = "Ralat kemas kini: "
+    override val sectionAbout: String = "Tentang & Lesen Data"
+    override val attributionBody: String = "Sumber data terbuka rasmi kerajaan Malaysia daripada data.gov.my di bawah lesen CC BY 4.0. Aplikasi bebas ini bukan aplikasi rasmi kerajaan."
+    override val dataLoading: String = "Memuatkan data..."
+    override val dataCachedPrefix: String = "Data Cache Tempatan"
+    override val dataRateLimitedCache: String = "Had kadar API aktif — memaparkan data cache tempatan."
+    override val dataErrorRetry: String = "Gagal menyambung. Ketik untuk cuba lagi."
+    override val closeBtn: String = "Tutup"
+    override val selectLocationTitle: String = "Pilih Lokasi Sejagat"
+    override val weatherTabForecast: String = "Ramalan 7 Hari"
+    override val weatherTabAlerts: String = "Amaran"
+    override val weatherTabQuakes: String = "Gempa Bumi"
+    override val weatherSearchHint: String = "Cari daerah/bandar lain (cth: Sandakan)..."
+    override val weatherSearchBtn: String = "Cari"
+    override val weatherResetLocationBtn: String = "Lokasi Saya"
+    override val weatherTodayTitle: String = "Ramalan Hari Ini"
+    override val weatherMorning: String = "Pagi"
+    override val weatherAfternoon: String = "Petang"
+    override val weatherNight: String = "Malam"
+    override val weatherTempRange: String = "Suhu"
+    override val weatherSevenDayTitle: String = "Ramalan 7 Hari Akan Datang"
+    override val weatherNoForecast: String = "Tiada rekod ramalan ditemui untuk kawasan ini."
+    override val weatherNoWarningsTitle: String = "Tiada amaran cuaca aktif"
+    override val weatherNoWarningsBody: String = "MET Malaysia tidak mengeluarkan sebarang amaran cuaca buruk buat masa ini."
+    override val weatherIssuedLabel: String = "Dikeluarkan"
+    override val weatherValidLabel: String = "Sah hingga"
+    override val weatherNoQuakes: String = "Tiada rekod gempa bumi terkini daripada MET Malaysia."
+    override val quakeDepthLabel: String = "Kedalaman"
+    override val quakeDistanceFromYou: String = "Jarak dari lokasi anda"
+    override val quakeRustComputedTag: String = "Kiraan Haversine Rust"
+    override val pinDistrictBtn: String = "Pin Daerah Ini"
+    override val unpinDistrictBtn: String = "Nyahpin Daerah"
+    override val warningAffectsYourState: String = "Melibatkan Negeri Anda"
+    override val warningAffectedAreasLabel: String = "Kawasan Terlibat"
+    override val warningSafetyAdviceLabel: String = "Nasihat Keselamatan"
+    override val warningShowFullBtn: String = "Lihat Butiran Penuh"
+    override val warningHideDetailsBtn: String = "Ringkaskan"
+    override val warningMoreAreasFormat: String = "+%d lagi"
+    override val fuelScreenTitle: String = "Harga & Kos Sara Hidup"
+    override val fuelEffectiveDateLabel: String = "Berkuat kuasa mulai"
+    override val fuelRon95Label: String = "RON95"
+    override val fuelRon97Label: String = "RON97"
+    override val fuelDieselPeninsularLabel: String = "Diesel (Semenanjung)"
+    override val fuelDieselEastMsiaLabel: String = "Diesel (Sabah/Sarawak/Labuan)"
+    override val fuelUnchanged: String = "Kekal"
+    override val fuelPerLitre: String = "/ liter"
+    override val fuelTrendChartTitle: String = "Graf Sejarah Harga Minyak (RM)"
+    override val fuelRange3M: String = "3 Bulan"
+    override val fuelRange6M: String = "6 Bulan"
+    override val fuelRange1Y: String = "1 Tahun"
+    override val fuelHistoryTitle: String = "Rekod Mingguan Terkini"
+    override val fuelNoData: String = "Data harga minyak belum dapat dimuatkan."
+    override val priceCatcherPhase2Title: String = "PriceCatcher Barang Runcit"
+    override val priceCatcherPhase2Body: String = "Banding harga barang runcit mengikut premis & daerah menggunakan enjin indeks pantas Rust."
+    override val sectionAutoSyncNotif: String = "Auto-Segar Data & Notifikasi"
+    override val autoSyncToggleTitle: String = "Auto-segar data di latar belakang"
+    override val autoSyncToggleSub: String = "Kemas kini data berkala mengikut had kadar api.data.gov.my"
+    override val syncIntervalLabel: String = "Selang Semakan"
+    override val notifyWarningsTitle: String = "Notifikasi Amaran Cuaca (MET)"
+    override val notifyWarningsScopeLabel: String = "Skop Amaran"
+    override val notifyScopeMyState: String = "Negeri Saya"
+    override val notifyScopeAllMsia: String = "Semua Negeri"
+    override val notifyQuakesTitle: String = "Notifikasi Gempa Bumi"
+    override val notifyDataUpdatesTitle: String = "Notifikasi Kemas Kini Data"
+    override val notifyAppUpdatesTitle: String = "Notifikasi Versi Baharu App"
+    override val notifPermissionNeeded: String = "Benarkan notifikasi supaya amaran cuaca & kemas kini muncul di notification bar."
+    override val grantNotifPermissionBtn: String = "Benarkan Notifikasi"
+    override val testNotificationBtn: String = "Uji Notifikasi"
+    override val testNotificationSentMsg: String = "Notifikasi ujian telah dihantar ke notification bar."
+    override val floatingUpdateTitle: String = "Kemas Kini Terkini Tersedia"
+    override val floatingDownloadNowBtn: String = "Muat Turun Sekarang"
+    override val floatingLaterBtn: String = "Nanti"
+    override val pricesTabFuel: String = "Harga Minyak"
+    override val pricesTabPriceCatcher: String = "PriceCatcher"
+    override val pcTitle: String = "Banding Harga Barang Runcit"
+    override val pcSubtitle: String = "Data rasmi KPDN (storage.data.gov.my) diproses terus di telefon menggunakan enjin Rust JNI."
+    override val pcDownloadStartBtn: String = "Muat Turun & Indeks Data Negeri"
+    override val pcRedownloadBtn: String = "Kemas Kini Data CSV"
+    override val pcDownloadingLabel: String = "Memuat turun fail KPDN..."
+    override val pcIndexingRustLabel: String = "Enjin Rust sedang mengindeks data negeri"
+    override val pcReadySummaryFormat: String = "%d barang • %d premis • Terkini: %s"
+    override val pcSearchHint: String = "Cari barang (cth: ayam, telur, beras, minyak)..."
+    override val pcAllDistricts: String = "Semua Daerah"
+    override val pcAllCategories: String = "Semua Kategori"
+    override val pcSortName: String = "Nama A-Z"
+    override val pcSortCheapest: String = "Termurah"
+    override val pcSortMostStores: String = "Banyak Kedai"
+    override val pcCheapestBadge: String = "Termurah"
+    override val pcAvgPriceLabel: String = "Purata"
+    override val pcPriceRangeLabel: String = "Julat"
+    override val pcStoresCountFormat: String = "%d premis"
+    override val pcNoResults: String = "Tiada barang sepadan ditemui di kawasan ini."
+    override val pcCompareStoresTitle: String = "Perbandingan Harga Premis"
+    override val pcCheapestAtLabel: String = "Termurah di"
+    override val pcPinItemBtn: String = "Pin Barang"
+    override val pcUnpinItemBtn: String = "Nyahpin"
+    override val pcDataSourceNote: String = "Sumber: KPDN PriceCatcher • Diproses offline oleh Rust JNI"
+    override val pcStorageUsageLabel: String = "Storan Data PriceCatcher"
+    override val pcDashboardCardTitle: String = "PriceCatcher Barang Runcit"
+    override val pcDashboardCardHint: String = "Cari & banding harga termurah di premis sekitar anda"
+    override val transitTitle: String = "Pengangkutan Awam GTFS"
+    override val transitSearchHint: String = "Cari laluan, no plat atau ID bas/tren..."
+    override val transitActiveCountFormat: String = "%d kenderaan aktif dikesan"
+    override val transitNoVehicles: String = "Tiada kenderaan aktif dihantar oleh agensi ini buat masa ini."
+    override val transitOpenMapBtn: String = "Buka Peta"
+    override val transitSpeedFormat: String = "%.0f km/j"
+    override val transitRouteLabel: String = "Laluan"
+    override val transitRadarTitle: String = "Taburan GPS Masa Nyata"
+    override val transitProtobufTag: String = "Nyahkod Protobuf Rust JNI"
+    override val econTitle: String = "Kewangan, Ekonomi & Buruh"
+    override val econTabFx: String = "Mata Wang & OPR"
+    override val econTabInflation: String = "Inflasi CPI"
+    override val econTabLabour: String = "Tenaga Buruh"
+    override val econOprTitle: String = "Kadar Dasar Semalaman (OPR)"
+    override val econConverterTitle: String = "Penukar Pantas MYR"
+    override val econAmountMyrHint: String = "Jumlah RM"
+    override val econBuySellFormat: String = "Beli %.4f • Jual %.4f"
+    override val econCpiLatestLabel: String = "Indeks CPI Teras"
+    override val econCpiYoYLabel: String = "Inflasi Tahunan (YoY)"
+    override val econCpiChartTitle: String = "Trend Indeks Harga Pengguna (CPI Teras)"
+    override val econUnemploymentLabel: String = "Kadar Pengangguran"
+    override val econParticipationLabel: String = "Penyertaan Buruh"
+    override val econEmployedLabel: String = "Penduduk Bekerja"
+    override val econLabourChartTitle: String = "Trend Kadar Pengangguran (%)"
+    override val econNoData: String = "Data ekonomi belum dapat dimuatkan."
+    override val vehTitle: String = "Pengangkutan & Kenderaan"
+    override val vehTabRidership: String = "Penumpang Rel/Bas"
+    override val vehTabJpj: String = "Pendaftaran JPJ"
+    override val vehTotalRailLabel: String = "Penumpang Rel Harian"
+    override val vehTotalBusLabel: String = "Penumpang Bas Rapid"
+    override val vehRidershipChartTitle: String = "Trend Harian Penumpang Rel (ribu)"
+    override val vehRidershipBreakdownTitle: String = "Pecahan Laluan Terkini"
+    override val vehJpjIntroTitle: String = "Statistik Pendaftaran Kenderaan JPJ"
+    override val vehJpjIntroSub: String = "Fail CSV rasmi JPJ (storage.data.gov.my) dianalisis terus di telefon oleh enjin Rust JNI."
+    override val vehJpjDownloadBtn: String = "Muat Turun & Analisis CSV JPJ"
+    override val vehJpjScopeMalaysia: String = "Seluruh Malaysia"
+    override val vehJpjTotalRegLabel: String = "Jumlah Pendaftaran"
+    override val vehJpjEvHybridLabel: String = "EV & Hibrid"
+    override val vehJpjTopMakersTitle: String = "Jenama Paling Popular"
+    override val vehJpjFuelTitle: String = "Pecahan Jenis Bahan Api"
+    override val vehJpjSearchModelHint: String = "Cari jenama/model (cth: Bezza, Saga, Myvi, BYD)..."
+    override val vehJpjStorageLabel: String = "Storan Data JPJ"
+    override val demoTitle: String = "Demografi & Isi Rumah"
+    override val demoTabPop: String = "Populasi"
+    override val demoTabHousehold: String = "Isi Rumah"
+    override val demoTabBirths: String = "Kelahiran"
+    override val demoStatePopLabel: String = "Populasi Negeri"
+    override val demoDistrictPopLabel: String = "Populasi Daerah"
+    override val demoPopTrendTitle: String = "Trend Populasi Daerah (ribu)"
+    override val demoDistrictRankingTitle: String = "Taburan Populasi Mengikut Daerah"
+    override val demoIncomeMedianLabel: String = "Pendapatan Penengah"
+    override val demoIncomeMeanLabel: String = "Pendapatan Purata"
+    override val demoExpenditureLabel: String = "Perbelanjaan Purata"
+    override val demoGiniPovertyLabel: String = "Gini & Kemiskinan"
+    override val demoDailyBirthsTitle: String = "Trend Kelahiran Hidup Harian (Malaysia)"
+    override val demoLatestBirthsLabel: String = "Kelahiran Terkini"
+    override val demoAvgBirthsLabel: String = "Purata 30 Hari"
+    override val demoNoData: String = "Data demografi belum dapat dimuatkan."
+    override val safetyTitle: String = "Keselamatan Awam"
+    override val safetyTabOverview: String = "Ringkasan & Trend"
+    override val safetyTabDistricts: String = "Mengikut Daerah"
+    override val safetyTotalCrimesLabel: String = "Jumlah Jenayah Indeks"
+    override val safetyAssaultLabel: String = "Jenayah Kekerasan"
+    override val safetyPropertyLabel: String = "Jenayah Harta Benda"
+    override val safetyTrendChartTitle: String = "Trend Tahunan Jenayah Indeks"
+    override val safetyTypeBreakdownTitle: String = "Pecahan Jenis Jenayah (PDRM)"
+    override val safetyDistrictRankingTitle: String = "Statistik Mengikut Daerah Polis"
+    override val safetyNoData: String = "Data keselamatan awam belum dapat dimuatkan."
+    override val socialTitle: String = "Kesihatan & Pendidikan"
+    override val socialTabHealth: String = "Kesihatan (KKM)"
+    override val socialTabEducation: String = "Pendidikan (KPM)"
+    override val healthDailyDonationsLabel: String = "Derma Darah Harian"
+    override val healthLast30DaysLabel: String = "Jumlah 30 Hari"
+    override val healthDonationChartTitle: String = "Trend Derma Darah Harian (KKMNOW)"
+    override val healthFacilitiesTitle: String = "Fasiliti Kesihatan Negeri"
+    override val healthNoData: String = "Data kesihatan belum dapat dimuatkan."
+    override val eduTotalSchoolsLabel: String = "Jumlah Sekolah"
+    override val eduTotalStudentsLabel: String = "Jumlah Murid"
+    override val eduPrimarySecondaryFormat: String = "Rendah %s • Menengah %s"
+    override val eduDistrictListTitle: String = "Sekolah & Enrolmen Mengikut Daerah"
+    override val eduNoData: String = "Data pendidikan belum dapat dimuatkan."
+}
 
-val StringsEN = AppStrings(
-    appName = "MYDataHub",
-    appTagline = "Malaysia Open Data Hub",
-    navHome = "Home",
-    navCategories = "Categories",
-    navWatchlist = "Watchlist",
-    navSettings = "Settings",
-    activeLocationLabel = "Global Active Location",
-    changeLocation = "Change",
-    coreStatusTitle = "Core Engine Status",
-    rustEngineActive = "Rust JNI Engine Active",
-    rustEngineFallback = "Kotlin Fallback Mode",
-    quickCategoriesTitle = "Quick Category Shortcuts",
-    phase0NoticeTitle = "Core Architecture Ready (Phase 0)",
-    phase0NoticeBody = "Modular navigation, global location context, Rust compressed cache, BM/EN localization, and manual background updater are live.",
-    updateBannerTitle = "New update available",
-    updateBannerAction = "Update",
-    dashboardRefreshBtn = "Refresh",
-    dashboardWeatherCardTitle = "Today's Weather (MET)",
-    dashboardFuelCardTitle = "Weekly Fuel Prices",
-    dashboardAlertActive = "Active Weather Warning",
-    dashboardViewAll = "View Full",
-    allCategoriesTitle = "10 Malaysia Data Categories",
-    searchCategoryHint = "Search categories or datasets...",
-    statusActive = "Active",
-    statusPhase1Next = "Phase 1 Next",
-    statusComingSoon = "Coming Soon",
-    templateLabel = "UI Template",
-    plannedPhaseLabel = "Target Phase",
-    plannedEndpointsLabel = "Planned API Sources",
-    pinCategorySample = "Pin to Watchlist",
-    unpinCategorySample = "Unpin",
-    templatePreviewTitle = "Plug-and-Play Template Ready",
-    templatePreviewHint = "This screen uses a shared modular template ready to bind live api.data.gov.my streams when this phase is enabled.",
-    watchlistTitle = "Watchlist",
-    watchlistEmptyTitle = "No pinned items yet",
-    watchlistEmptyBody = "Pin weather districts, fuel prices, PriceCatcher groceries, or favorite categories here for instant monitoring.",
-    removePin = "Remove",
-    settingsTitle = "Settings",
-    sectionLocation = "Global Location",
-    stateLabel = "State",
-    districtLabel = "District / City",
-    sectionAppearance = "Language & Appearance",
-    languageLabel = "App Language",
-    themeLabel = "Color Theme",
-    themeSystem = "System",
-    themeLight = "Light",
-    themeDark = "Dark",
-    sectionStorage = "Storage & Rust Cache",
-    cacheSizeLabel = "Compressed Cache Size",
-    clearCacheBtn = "Clear Cache",
-    cacheClearedMsg = "Local cache cleared.",
-    sectionUpdate = "App Update (Manual)",
-    currentVersionLabel = "Current Version",
-    checkUpdateBtn = "Check for Updates",
-    checkingUpdate = "Checking latest version from GitHub...",
-    upToDateMsg = "You are already on the latest version.",
-    updateAvailableTitle = "New version available",
-    downloadAndInstallBtn = "Download & Auto-Install",
-    downloadingTitle = "Downloading update...",
-    screenOffSafeHint = "Download continues smoothly even when screen is off.",
-    verifyingApkMsg = "Verifying APK integrity...",
-    readyToInstallMsg = "Download complete. Ready to install.",
-    installNowBtn = "Install Now",
-    grantInstallPermissionBtn = "Allow APK Installs",
-    installPermissionHint = "Please allow installs from this source for seamless auto-install.",
-    cancelDownloadBtn = "Cancel",
-    updateErrorPrefix = "Update error: ",
-    sectionAbout = "About & Data License",
-    attributionBody = "Powered by official Malaysia open datasets from data.gov.my under CC BY 4.0 license. This independent app is not an official government app.",
-    dataLoading = "Loading data...",
-    dataCachedPrefix = "Local Cached Data",
-    dataRateLimitedCache = "API rate limit active — showing cached local data.",
-    dataErrorRetry = "Connection failed. Tap to retry.",
-    closeBtn = "Close",
-    selectLocationTitle = "Select Global Location",
-    weatherTabForecast = "7-Day Forecast",
-    weatherTabAlerts = "Warnings",
-    weatherTabQuakes = "Earthquakes",
-    weatherSearchHint = "Search another district/town (e.g. Sandakan)...",
-    weatherSearchBtn = "Search",
-    weatherResetLocationBtn = "My Location",
-    weatherTodayTitle = "Today's Forecast",
-    weatherMorning = "Morning",
-    weatherAfternoon = "Afternoon",
-    weatherNight = "Night",
-    weatherTempRange = "Temp",
-    weatherSevenDayTitle = "Upcoming 7-Day Forecast",
-    weatherNoForecast = "No forecast records found for this area.",
-    weatherNoWarningsTitle = "No active weather warnings",
-    weatherNoWarningsBody = "MET Malaysia has not issued any severe weather warnings at the moment.",
-    weatherIssuedLabel = "Issued",
-    weatherValidLabel = "Valid until",
-    weatherNoQuakes = "No recent earthquake records from MET Malaysia.",
-    quakeDepthLabel = "Depth",
-    quakeDistanceFromYou = "Distance from your location",
-    quakeRustComputedTag = "Rust Haversine Calc",
-    pinDistrictBtn = "Pin This District",
-    unpinDistrictBtn = "Unpin District",
-    warningAffectsYourState = "Affects Your State",
-    warningAffectedAreasLabel = "Affected Areas",
-    warningSafetyAdviceLabel = "Safety Advice",
-    warningShowFullBtn = "View Full Details",
-    warningHideDetailsBtn = "Collapse",
-    warningMoreAreasFormat = "+%d more",
-    fuelScreenTitle = "Prices & Cost of Living",
-    fuelEffectiveDateLabel = "Effective from",
-    fuelRon95Label = "RON95",
-    fuelRon97Label = "RON97",
-    fuelDieselPeninsularLabel = "Diesel (Peninsular)",
-    fuelDieselEastMsiaLabel = "Diesel (Sabah/Sarawak/Labuan)",
-    fuelUnchanged = "Unchanged",
-    fuelPerLitre = "/ litre",
-    fuelTrendChartTitle = "Historical Fuel Price Trend (RM)",
-    fuelRange3M = "3 Months",
-    fuelRange6M = "6 Months",
-    fuelRange1Y = "1 Year",
-    fuelHistoryTitle = "Recent Weekly Records",
-    fuelNoData = "Unable to load fuel price data yet.",
-    priceCatcherPhase2Title = "PriceCatcher Groceries",
-    priceCatcherPhase2Body = "Compare grocery prices across premises & districts powered by the Rust fast index engine.",
-    sectionAutoSyncNotif = "Auto-Refresh & Notifications",
-    autoSyncToggleTitle = "Background data auto-refresh",
-    autoSyncToggleSub = "Periodically refreshes data within api.data.gov.my limits",
-    syncIntervalLabel = "Check Interval",
-    notifyWarningsTitle = "Weather Warning Alerts (MET)",
-    notifyWarningsScopeLabel = "Warning Scope",
-    notifyScopeMyState = "My State",
-    notifyScopeAllMsia = "All States",
-    notifyQuakesTitle = "Earthquake Alerts",
-    notifyDataUpdatesTitle = "Data Update Alerts",
-    notifyAppUpdatesTitle = "App Update Alerts",
-    notifPermissionNeeded = "Allow notifications so weather alerts & updates appear in your notification bar.",
-    grantNotifPermissionBtn = "Allow Notifications",
-    testNotificationBtn = "Test Notification",
-    testNotificationSentMsg = "Test notification sent to notification bar.",
-    floatingUpdateTitle = "New Update Available",
-    floatingDownloadNowBtn = "Download Now",
-    floatingLaterBtn = "Later",
-    pricesTabFuel = "Fuel Prices",
-    pricesTabPriceCatcher = "PriceCatcher",
-    pcTitle = "Compare Grocery Prices",
-    pcSubtitle = "Official KPDN data (storage.data.gov.my) indexed locally on-device by Rust JNI.",
-    pcDownloadStartBtn = "Download & Index State Data",
-    pcRedownloadBtn = "Update CSV Data",
-    pcDownloadingLabel = "Downloading KPDN files...",
-    pcIndexingRustLabel = "Rust engine indexing state data",
-    pcReadySummaryFormat = "%d items • %d stores • Latest: %s",
-    pcSearchHint = "Search groceries (e.g. chicken, eggs, rice, oil)...",
-    pcAllDistricts = "All Districts",
-    pcAllCategories = "All Categories",
-    pcSortName = "Name A-Z",
-    pcSortCheapest = "Cheapest",
-    pcSortMostStores = "Most Stores",
-    pcCheapestBadge = "Cheapest",
-    pcAvgPriceLabel = "Average",
-    pcPriceRangeLabel = "Range",
-    pcStoresCountFormat = "%d stores",
-    pcNoResults = "No matching items found in this area.",
-    pcCompareStoresTitle = "Store Price Comparison",
-    pcCheapestAtLabel = "Cheapest at",
-    pcPinItemBtn = "Pin Item",
-    pcUnpinItemBtn = "Unpin",
-    pcDataSourceNote = "Source: KPDN PriceCatcher • Offline Rust JNI Engine",
-    pcStorageUsageLabel = "PriceCatcher Local Data",
-    pcDashboardCardTitle = "PriceCatcher Groceries",
-    pcDashboardCardHint = "Search & compare cheapest grocery prices near you",
-    transitTitle = "Public Transit GTFS",
-    transitSearchHint = "Search route, plate or vehicle ID...",
-    transitActiveCountFormat = "%d active vehicles tracked",
-    transitNoVehicles = "No active vehicles reported by this agency right now.",
-    transitOpenMapBtn = "Open Map",
-    transitSpeedFormat = "%.0f km/h",
-    transitRouteLabel = "Route",
-    transitRadarTitle = "Live GPS Distribution",
-    transitProtobufTag = "Rust JNI Protobuf Decoder",
-    econTitle = "Finance, Economy & Labour",
-    econTabFx = "FX & OPR",
-    econTabInflation = "CPI Inflation",
-    econTabLabour = "Labour Force",
-    econOprTitle = "Overnight Policy Rate (OPR)",
-    econConverterTitle = "Quick MYR Converter",
-    econAmountMyrHint = "Amount RM",
-    econBuySellFormat = "Buy %.4f • Sell %.4f",
-    econCpiLatestLabel = "Core CPI Index",
-    econCpiYoYLabel = "YoY Inflation",
-    econCpiChartTitle = "Consumer Price Index Trend (Core CPI)",
-    econUnemploymentLabel = "Unemployment Rate",
-    econParticipationLabel = "Participation Rate",
-    econEmployedLabel = "Employed Persons",
-    econLabourChartTitle = "Unemployment Rate Trend (%)",
-    econNoData = "Unable to load economic data yet.",
-    vehTitle = "Transport & Vehicles",
-    vehTabRidership = "Rail/Bus Ridership",
-    vehTabJpj = "JPJ Registrations",
-    vehTotalRailLabel = "Daily Rail Ridership",
-    vehTotalBusLabel = "Rapid Bus Ridership",
-    vehRidershipChartTitle = "Daily Rail Ridership Trend (k)",
-    vehRidershipBreakdownTitle = "Latest Line Breakdown",
-    vehJpjIntroTitle = "JPJ Vehicle Registration Stats",
-    vehJpjIntroSub = "Official JPJ CSV datasets (storage.data.gov.my) aggregated locally by Rust JNI.",
-    vehJpjDownloadBtn = "Download & Analyze JPJ CSV",
-    vehJpjScopeMalaysia = "All Malaysia",
-    vehJpjTotalRegLabel = "Total Registrations",
-    vehJpjEvHybridLabel = "EV & Hybrid",
-    vehJpjTopMakersTitle = "Top Vehicle Makers",
-    vehJpjFuelTitle = "Fuel Type Breakdown",
-    vehJpjSearchModelHint = "Search maker/model (e.g. Bezza, Saga, Myvi, BYD)...",
-    vehJpjStorageLabel = "JPJ Local Data"
-)
+object StringsEN : AppStrings {
+    override val appName: String = "MYDataHub"
+    override val appTagline: String = "Malaysia Open Data Hub"
+    override val navHome: String = "Home"
+    override val navCategories: String = "Categories"
+    override val navWatchlist: String = "Watchlist"
+    override val navSettings: String = "Settings"
+    override val activeLocationLabel: String = "Global Active Location"
+    override val changeLocation: String = "Change"
+    override val coreStatusTitle: String = "Core Engine Status"
+    override val rustEngineActive: String = "Rust JNI Engine Active"
+    override val rustEngineFallback: String = "Kotlin Fallback Mode"
+    override val quickCategoriesTitle: String = "Quick Category Shortcuts"
+    override val phase0NoticeTitle: String = "Core Architecture Ready (Phase 0)"
+    override val phase0NoticeBody: String = "Modular navigation, global location context, Rust compressed cache, BM/EN localization, and manual background updater are live."
+    override val updateBannerTitle: String = "New update available"
+    override val updateBannerAction: String = "Update"
+    override val dashboardRefreshBtn: String = "Refresh"
+    override val dashboardWeatherCardTitle: String = "Today's Weather (MET)"
+    override val dashboardFuelCardTitle: String = "Weekly Fuel Prices"
+    override val dashboardAlertActive: String = "Active Weather Warning"
+    override val dashboardViewAll: String = "View Full"
+    override val allCategoriesTitle: String = "10 Malaysia Data Categories"
+    override val searchCategoryHint: String = "Search categories or datasets..."
+    override val statusActive: String = "Active"
+    override val statusPhase1Next: String = "Phase 1 Next"
+    override val statusComingSoon: String = "Coming Soon"
+    override val templateLabel: String = "UI Template"
+    override val plannedPhaseLabel: String = "Target Phase"
+    override val plannedEndpointsLabel: String = "Planned API Sources"
+    override val pinCategorySample: String = "Pin to Watchlist"
+    override val unpinCategorySample: String = "Unpin"
+    override val templatePreviewTitle: String = "Plug-and-Play Template Ready"
+    override val templatePreviewHint: String = "This screen uses a shared modular template ready to bind live api.data.gov.my streams when this phase is enabled."
+    override val watchlistTitle: String = "Watchlist"
+    override val watchlistEmptyTitle: String = "No pinned items yet"
+    override val watchlistEmptyBody: String = "Pin weather districts, fuel prices, PriceCatcher groceries, or favorite categories here for instant monitoring."
+    override val removePin: String = "Remove"
+    override val settingsTitle: String = "Settings"
+    override val sectionLocation: String = "Global Location"
+    override val stateLabel: String = "State"
+    override val districtLabel: String = "District / City"
+    override val sectionAppearance: String = "Language & Appearance"
+    override val languageLabel: String = "App Language"
+    override val themeLabel: String = "Color Theme"
+    override val themeSystem: String = "System"
+    override val themeLight: String = "Light"
+    override val themeDark: String = "Dark"
+    override val sectionStorage: String = "Storage & Rust Cache"
+    override val cacheSizeLabel: String = "Compressed Cache Size"
+    override val clearCacheBtn: String = "Clear Cache"
+    override val cacheClearedMsg: String = "Local cache cleared."
+    override val sectionUpdate: String = "App Update (Manual)"
+    override val currentVersionLabel: String = "Current Version"
+    override val checkUpdateBtn: String = "Check for Updates"
+    override val checkingUpdate: String = "Checking latest version from GitHub..."
+    override val upToDateMsg: String = "You are already on the latest version."
+    override val updateAvailableTitle: String = "New version available"
+    override val downloadAndInstallBtn: String = "Download & Auto-Install"
+    override val downloadingTitle: String = "Downloading update..."
+    override val screenOffSafeHint: String = "Download continues smoothly even when screen is off."
+    override val verifyingApkMsg: String = "Verifying APK integrity..."
+    override val readyToInstallMsg: String = "Download complete. Ready to install."
+    override val installNowBtn: String = "Install Now"
+    override val grantInstallPermissionBtn: String = "Allow APK Installs"
+    override val installPermissionHint: String = "Please allow installs from this source for seamless auto-install."
+    override val cancelDownloadBtn: String = "Cancel"
+    override val updateErrorPrefix: String = "Update error: "
+    override val sectionAbout: String = "About & Data License"
+    override val attributionBody: String = "Powered by official Malaysia open datasets from data.gov.my under CC BY 4.0 license. This independent app is not an official government app."
+    override val dataLoading: String = "Loading data..."
+    override val dataCachedPrefix: String = "Local Cached Data"
+    override val dataRateLimitedCache: String = "API rate limit active — showing cached local data."
+    override val dataErrorRetry: String = "Connection failed. Tap to retry."
+    override val closeBtn: String = "Close"
+    override val selectLocationTitle: String = "Select Global Location"
+    override val weatherTabForecast: String = "7-Day Forecast"
+    override val weatherTabAlerts: String = "Warnings"
+    override val weatherTabQuakes: String = "Earthquakes"
+    override val weatherSearchHint: String = "Search another district/town (e.g. Sandakan)..."
+    override val weatherSearchBtn: String = "Search"
+    override val weatherResetLocationBtn: String = "My Location"
+    override val weatherTodayTitle: String = "Today's Forecast"
+    override val weatherMorning: String = "Morning"
+    override val weatherAfternoon: String = "Afternoon"
+    override val weatherNight: String = "Night"
+    override val weatherTempRange: String = "Temp"
+    override val weatherSevenDayTitle: String = "Upcoming 7-Day Forecast"
+    override val weatherNoForecast: String = "No forecast records found for this area."
+    override val weatherNoWarningsTitle: String = "No active weather warnings"
+    override val weatherNoWarningsBody: String = "MET Malaysia has not issued any severe weather warnings at the moment."
+    override val weatherIssuedLabel: String = "Issued"
+    override val weatherValidLabel: String = "Valid until"
+    override val weatherNoQuakes: String = "No recent earthquake records from MET Malaysia."
+    override val quakeDepthLabel: String = "Depth"
+    override val quakeDistanceFromYou: String = "Distance from your location"
+    override val quakeRustComputedTag: String = "Rust Haversine Calc"
+    override val pinDistrictBtn: String = "Pin This District"
+    override val unpinDistrictBtn: String = "Unpin District"
+    override val warningAffectsYourState: String = "Affects Your State"
+    override val warningAffectedAreasLabel: String = "Affected Areas"
+    override val warningSafetyAdviceLabel: String = "Safety Advice"
+    override val warningShowFullBtn: String = "View Full Details"
+    override val warningHideDetailsBtn: String = "Collapse"
+    override val warningMoreAreasFormat: String = "+%d more"
+    override val fuelScreenTitle: String = "Prices & Cost of Living"
+    override val fuelEffectiveDateLabel: String = "Effective from"
+    override val fuelRon95Label: String = "RON95"
+    override val fuelRon97Label: String = "RON97"
+    override val fuelDieselPeninsularLabel: String = "Diesel (Peninsular)"
+    override val fuelDieselEastMsiaLabel: String = "Diesel (Sabah/Sarawak/Labuan)"
+    override val fuelUnchanged: String = "Unchanged"
+    override val fuelPerLitre: String = "/ litre"
+    override val fuelTrendChartTitle: String = "Historical Fuel Price Trend (RM)"
+    override val fuelRange3M: String = "3 Months"
+    override val fuelRange6M: String = "6 Months"
+    override val fuelRange1Y: String = "1 Year"
+    override val fuelHistoryTitle: String = "Recent Weekly Records"
+    override val fuelNoData: String = "Unable to load fuel price data yet."
+    override val priceCatcherPhase2Title: String = "PriceCatcher Groceries"
+    override val priceCatcherPhase2Body: String = "Compare grocery prices across premises & districts powered by the Rust fast index engine."
+    override val sectionAutoSyncNotif: String = "Auto-Refresh & Notifications"
+    override val autoSyncToggleTitle: String = "Background data auto-refresh"
+    override val autoSyncToggleSub: String = "Periodically refreshes data within api.data.gov.my limits"
+    override val syncIntervalLabel: String = "Check Interval"
+    override val notifyWarningsTitle: String = "Weather Warning Alerts (MET)"
+    override val notifyWarningsScopeLabel: String = "Warning Scope"
+    override val notifyScopeMyState: String = "My State"
+    override val notifyScopeAllMsia: String = "All States"
+    override val notifyQuakesTitle: String = "Earthquake Alerts"
+    override val notifyDataUpdatesTitle: String = "Data Update Alerts"
+    override val notifyAppUpdatesTitle: String = "App Update Alerts"
+    override val notifPermissionNeeded: String = "Allow notifications so weather alerts & updates appear in your notification bar."
+    override val grantNotifPermissionBtn: String = "Allow Notifications"
+    override val testNotificationBtn: String = "Test Notification"
+    override val testNotificationSentMsg: String = "Test notification sent to notification bar."
+    override val floatingUpdateTitle: String = "New Update Available"
+    override val floatingDownloadNowBtn: String = "Download Now"
+    override val floatingLaterBtn: String = "Later"
+    override val pricesTabFuel: String = "Fuel Prices"
+    override val pricesTabPriceCatcher: String = "PriceCatcher"
+    override val pcTitle: String = "Compare Grocery Prices"
+    override val pcSubtitle: String = "Official KPDN data (storage.data.gov.my) indexed locally on-device by Rust JNI."
+    override val pcDownloadStartBtn: String = "Download & Index State Data"
+    override val pcRedownloadBtn: String = "Update CSV Data"
+    override val pcDownloadingLabel: String = "Downloading KPDN files..."
+    override val pcIndexingRustLabel: String = "Rust engine indexing state data"
+    override val pcReadySummaryFormat: String = "%d items • %d stores • Latest: %s"
+    override val pcSearchHint: String = "Search groceries (e.g. chicken, eggs, rice, oil)..."
+    override val pcAllDistricts: String = "All Districts"
+    override val pcAllCategories: String = "All Categories"
+    override val pcSortName: String = "Name A-Z"
+    override val pcSortCheapest: String = "Cheapest"
+    override val pcSortMostStores: String = "Most Stores"
+    override val pcCheapestBadge: String = "Cheapest"
+    override val pcAvgPriceLabel: String = "Average"
+    override val pcPriceRangeLabel: String = "Range"
+    override val pcStoresCountFormat: String = "%d stores"
+    override val pcNoResults: String = "No matching items found in this area."
+    override val pcCompareStoresTitle: String = "Store Price Comparison"
+    override val pcCheapestAtLabel: String = "Cheapest at"
+    override val pcPinItemBtn: String = "Pin Item"
+    override val pcUnpinItemBtn: String = "Unpin"
+    override val pcDataSourceNote: String = "Source: KPDN PriceCatcher • Offline Rust JNI Engine"
+    override val pcStorageUsageLabel: String = "PriceCatcher Local Data"
+    override val pcDashboardCardTitle: String = "PriceCatcher Groceries"
+    override val pcDashboardCardHint: String = "Search & compare cheapest grocery prices near you"
+    override val transitTitle: String = "Public Transit GTFS"
+    override val transitSearchHint: String = "Search route, plate or vehicle ID..."
+    override val transitActiveCountFormat: String = "%d active vehicles tracked"
+    override val transitNoVehicles: String = "No active vehicles reported by this agency right now."
+    override val transitOpenMapBtn: String = "Open Map"
+    override val transitSpeedFormat: String = "%.0f km/h"
+    override val transitRouteLabel: String = "Route"
+    override val transitRadarTitle: String = "Live GPS Distribution"
+    override val transitProtobufTag: String = "Rust JNI Protobuf Decoder"
+    override val econTitle: String = "Finance, Economy & Labour"
+    override val econTabFx: String = "FX & OPR"
+    override val econTabInflation: String = "CPI Inflation"
+    override val econTabLabour: String = "Labour Force"
+    override val econOprTitle: String = "Overnight Policy Rate (OPR)"
+    override val econConverterTitle: String = "Quick MYR Converter"
+    override val econAmountMyrHint: String = "Amount RM"
+    override val econBuySellFormat: String = "Buy %.4f • Sell %.4f"
+    override val econCpiLatestLabel: String = "Core CPI Index"
+    override val econCpiYoYLabel: String = "YoY Inflation"
+    override val econCpiChartTitle: String = "Consumer Price Index Trend (Core CPI)"
+    override val econUnemploymentLabel: String = "Unemployment Rate"
+    override val econParticipationLabel: String = "Participation Rate"
+    override val econEmployedLabel: String = "Employed Persons"
+    override val econLabourChartTitle: String = "Unemployment Rate Trend (%)"
+    override val econNoData: String = "Unable to load economic data yet."
+    override val vehTitle: String = "Transport & Vehicles"
+    override val vehTabRidership: String = "Rail/Bus Ridership"
+    override val vehTabJpj: String = "JPJ Registrations"
+    override val vehTotalRailLabel: String = "Daily Rail Ridership"
+    override val vehTotalBusLabel: String = "Rapid Bus Ridership"
+    override val vehRidershipChartTitle: String = "Daily Rail Ridership Trend (k)"
+    override val vehRidershipBreakdownTitle: String = "Latest Line Breakdown"
+    override val vehJpjIntroTitle: String = "JPJ Vehicle Registration Stats"
+    override val vehJpjIntroSub: String = "Official JPJ CSV datasets (storage.data.gov.my) aggregated locally by Rust JNI."
+    override val vehJpjDownloadBtn: String = "Download & Analyze JPJ CSV"
+    override val vehJpjScopeMalaysia: String = "All Malaysia"
+    override val vehJpjTotalRegLabel: String = "Total Registrations"
+    override val vehJpjEvHybridLabel: String = "EV & Hybrid"
+    override val vehJpjTopMakersTitle: String = "Top Vehicle Makers"
+    override val vehJpjFuelTitle: String = "Fuel Type Breakdown"
+    override val vehJpjSearchModelHint: String = "Search maker/model (e.g. Bezza, Saga, Myvi, BYD)..."
+    override val vehJpjStorageLabel: String = "JPJ Local Data"
+    override val demoTitle: String = "Demography & Households"
+    override val demoTabPop: String = "Population"
+    override val demoTabHousehold: String = "Households"
+    override val demoTabBirths: String = "Births"
+    override val demoStatePopLabel: String = "State Population"
+    override val demoDistrictPopLabel: String = "District Population"
+    override val demoPopTrendTitle: String = "District Population Trend (k)"
+    override val demoDistrictRankingTitle: String = "Population by District"
+    override val demoIncomeMedianLabel: String = "Median Income"
+    override val demoIncomeMeanLabel: String = "Mean Income"
+    override val demoExpenditureLabel: String = "Mean Expenditure"
+    override val demoGiniPovertyLabel: String = "Gini & Poverty"
+    override val demoDailyBirthsTitle: String = "Daily Live Births Trend (Malaysia)"
+    override val demoLatestBirthsLabel: String = "Latest Daily Births"
+    override val demoAvgBirthsLabel: String = "30-Day Average"
+    override val demoNoData: String = "Unable to load demography data yet."
+    override val safetyTitle: String = "Public Safety"
+    override val safetyTabOverview: String = "Overview & Trend"
+    override val safetyTabDistricts: String = "By District"
+    override val safetyTotalCrimesLabel: String = "Total Index Crimes"
+    override val safetyAssaultLabel: String = "Assault Crimes"
+    override val safetyPropertyLabel: String = "Property Crimes"
+    override val safetyTrendChartTitle: String = "Annual Index Crime Trend"
+    override val safetyTypeBreakdownTitle: String = "Crime Type Breakdown (PDRM)"
+    override val safetyDistrictRankingTitle: String = "By Police District"
+    override val safetyNoData: String = "Unable to load public safety data yet."
+    override val socialTitle: String = "Health & Education"
+    override val socialTabHealth: String = "Health (MOH)"
+    override val socialTabEducation: String = "Education (MOE)"
+    override val healthDailyDonationsLabel: String = "Daily Blood Donations"
+    override val healthLast30DaysLabel: String = "30-Day Total"
+    override val healthDonationChartTitle: String = "Daily Blood Donations Trend (KKMNOW)"
+    override val healthFacilitiesTitle: String = "State Healthcare Facilities"
+    override val healthNoData: String = "Unable to load health data yet."
+    override val eduTotalSchoolsLabel: String = "Total Schools"
+    override val eduTotalStudentsLabel: String = "Total Students"
+    override val eduPrimarySecondaryFormat: String = "Primary %s • Secondary %s"
+    override val eduDistrictListTitle: String = "Schools & Enrolment by District"
+    override val eduNoData: String = "Unable to load education data yet."
+}
 
 fun stringsFor(language: AppLanguage): AppStrings =
     if (language == AppLanguage.EN) StringsEN else StringsBM
 
-val LocalAppStrings = compositionLocalOf { StringsBM }
+val LocalAppStrings = compositionLocalOf<AppStrings> { StringsBM }
