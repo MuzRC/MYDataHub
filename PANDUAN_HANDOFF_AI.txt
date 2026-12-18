@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 0 + Hotfix YML 2 (working directory cargo-ndk) SELESAI — Sedia push semula untuk binaan APK pertama
+Status       : Fasa 0 + Hotfix Rust lib.rs SELESAI — Sedia push semula untuk binaan APK pertama
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -130,10 +130,12 @@ BAHAGIAN 3: REKOD STATUS KERJA
 - Hotfix YML 1 (MYDataHub_Hotfix_YML.zip):
   * Menggantikan `taiki-e/install-action@cargo-ndk` kepada `cargo install cargo-ndk --locked` dengan cache `~/.cargo/bin`.
 - Hotfix YML 2 (MYDataHub_Hotfix_YML2.zip):
-  * Membaiki ralat `Failed to load Cargo.toml in current directory` dengan memasuki direktori `rust/mydatahub_core` (`cd rust/mydatahub_core`) sebelum menjalankan `cargo ndk` dan menulis output `.so` terus ke `$GITHUB_WORKSPACE/app/src/main/jniLibs`.
+  * Menjalankan `cargo ndk` dari dalam `rust/mydatahub_core` dan menghantar hasil `.so` ke `$GITHUB_WORKSPACE/app/src/main/jniLibs`.
+- Hotfix Rust `lib.rs` (MYDataHub_Hotfix_RustLib.zip):
+  * Membaiki ralat sintaks tanda petik literal JSON fallback pada `nativeHealthCheck` di baris 42 `rust/mydatahub_core/src/lib.rs` menggunakan Rust raw string literal.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Hotfix_YML2.zip dan push semula ke GitHub untuk ujian binaan APK pertama.
+- Menunggu pengguna ekstrak MYDataHub_Hotfix_RustLib.zip dan push semula ke GitHub untuk ujian binaan APK pertama.
 
 [DALAM PERANCANGAN]
 - Fasa 1 (Data Masa Nyata & Harian Pertama):

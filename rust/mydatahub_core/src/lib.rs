@@ -39,7 +39,8 @@ pub extern "system" fn Java_com_muzrc_mydatahub_core_nativebridge_RustCore_nativ
         features: ["rate_limiter", "zlib_cache", "haversine_geo", "json_search"],
         status: "ok",
     };
-    let json = serde_json::to_string(&payload).unwrap_or_else(|_| "{"status":"ok"}".to_string());
+    let json = serde_json::to_string(&payload)
+        .unwrap_or_else(|_| r#"{"status":"ok"}"#.to_string());
     rust_to_jstring(&mut env, &json)
 }
 
