@@ -1,11 +1,19 @@
 package com.muzrc.mydatahub.core.location
 
+import com.muzrc.mydatahub.core.nativebridge.RustCore
+
 data class DistrictLocation(
     val state: String,
     val district: String,
     val lat: Double,
     val lon: Double,
     val isEastMalaysia: Boolean = false
+)
+
+data class NearestLocationMatch(
+    val location: DistrictLocation,
+    val distanceKm: Double,
+    val isWithinMalaysiaBounds: Boolean
 )
 
 object MalaysiaLocations {
@@ -72,4 +80,32 @@ object MalaysiaLocations {
             it.state.equals(state, ignoreCase = true) &&
                 it.district.equals(district, ignoreCase = true)
         } ?: all.first()
+
+    /**
+     * Matches raw device coordinates to the closest Malaysian district offline
+     * using the native Rust Haversine engine (with Kotlin fallback).
+     */
+    fun findNearest(
+        lat: Double,
+        lon: Double,
+        maxDistanceKm: Double = 250.0
+    ): NearestLocationMatch {
+        var bestLoc = all.first()
+        var bestDist = Double.MAX_VALUE
+
+        for (loc in all) {
+            val dist = RustCore.haversineKm(lat, lon, loc.lat, loc.lon)
+            if (dist < bestDist) {
+                bestDist = dist
+                bestLoc = loc
+            }
+        }
+
+        val inGeoBox = lat in 0.8..7.6 && lon in 99.4..119.5
+        return NearestLocationMatch(
+            location = bestLoc,
+            distanceKm = bestDist,
+            isWithinMalaysiaBounds = inGeoBox && bestDist <= maxDistanceKm
+        )
+    }
 }

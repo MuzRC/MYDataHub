@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -64,8 +65,10 @@ fun DashboardScreen(
     weatherBundle: WeatherBundle?,
     fuelBundle: FuelPriceBundle?,
     isRefreshing: Boolean,
+    isDetectingLocation: Boolean = false,
     onRefresh: () -> Unit,
     onOpenLocationPicker: () -> Unit,
+    onDetectCurrentLocation: () -> Unit = {},
     onOpenCategory: (String) -> Unit,
     onOpenWeatherWarnings: () -> Unit,
     onOpenPriceCatcher: () -> Unit,
@@ -98,7 +101,7 @@ fun DashboardScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header + Compact Active Location Pill
+        // Header + Compact Hybrid Active Location Pill
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -137,12 +140,12 @@ fun DashboardScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            Icons.Rounded.LocationOn,
+                            if (prefs.autoDetectLocation) Icons.Rounded.MyLocation else Icons.Rounded.LocationOn,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -155,11 +158,55 @@ fun DashboardScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (prefs.autoDetectLocation) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            }
+                        ) {
+                            Text(
+                                text = if (prefs.autoDetectLocation) {
+                                    strings.locationModeAutoBadge
+                                } else {
+                                    strings.locationModeManualBadge
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (prefs.autoDetectLocation) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = onDetectCurrentLocation,
+                            enabled = !isDetectingLocation,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            if (isDetectingLocation) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Rounded.MyLocation,
+                                    contentDescription = strings.locationDetectNowBtn,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                         Text(
                             text = strings.changeLocation,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(end = 6.dp)
                         )
                     }
                 }

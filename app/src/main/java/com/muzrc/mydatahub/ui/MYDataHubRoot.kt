@@ -21,19 +21,25 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -41,6 +47,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.muzrc.mydatahub.core.cache.LocalCacheManager
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.location.DeviceLocationHelper
+import com.muzrc.mydatahub.core.location.LocationDetectResult
 import com.muzrc.mydatahub.core.notifications.AppNotificationHelper
 import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.preferences.UserPreferencesRepository
@@ -106,6 +114,8 @@ private data class BottomTab(
     val showBadge: Boolean = false
 )
 
+private const val RESUME_AUTO_LOCATE_COOLDOWN_MS = 5L * 60L * 1000L
+
 @Composable
 fun MYDataHubRoot(
     prefs: UserPreferences,
@@ -129,11 +139,112 @@ fun MYDataHubRoot(
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val currentPrefs by rememberUpdatedState(prefs)
+    val currentStrings by rememberUpdatedState(strings)
 
     val updateState by UpdateStateHolder.state.collectAsState()
     var showLocationDialog by remember { mutableStateOf(false) }
     var floatingDismissed by remember { mutableStateOf(false) }
     var pendingFloatingDownload by remember { mutableStateOf<RemoteVersionInfo?>(null) }
+
+    // Hybrid Location state
+    var isDetectingLocation by remember { mutableStateOf(false) }
+    var locationStatusMessage by remember { mutableStateOf<String?>(null) }
+    var lastAutoDetectEpochMs by remember { mutableLongStateOf(0L) }
+    var pendingManualDetectAfterPerm by remember { mutableStateOf(false) }
+
+    fun runLocationDetection(silent: Boolean, enableAutoMode: Boolean) {
+        if (isDetectingLocation) return
+        scope.launch {
+            isDetectingLocation = true
+            if (!silent) {
+                locationStatusMessage = currentStrings.locationDetectingMsg
+            }
+            val result = DeviceLocationHelper.detectCurrentDistrict(
+                context = context,
+                preferFastCache = silent
+            )
+            lastAutoDetectEpochMs = System.currentTimeMillis()
+            when (result) {
+                is LocationDetectResult.Success -> {
+                    if (enableAutoMode) {
+                        preferencesRepository.setAutoDetectedLocation(
+                            result.location.state,
+                            result.location.district
+                        )
+                    } else {
+                        preferencesRepository.setLocation(
+                            result.location.state,
+                            result.location.district
+                        )
+                    }
+                    locationStatusMessage = if (silent) {
+                        null
+                    } else {
+                        currentStrings.locationDetectedFormat.format(
+                            result.location.district,
+                            result.location.state,
+                            result.distanceKm
+                        )
+                    }
+                }
+                LocationDetectResult.PermissionDenied -> {
+                    if (!silent) {
+                        locationStatusMessage = currentStrings.locationPermissionDeniedMsg
+                    }
+                }
+                LocationDetectResult.LocationDisabled -> {
+                    if (!silent) {
+                        locationStatusMessage = currentStrings.locationDisabledMsg
+                    }
+                }
+                is LocationDetectResult.OutsideMalaysia -> {
+                    if (!silent) {
+                        locationStatusMessage = currentStrings.locationOutsideMsiaMsg
+                    }
+                }
+                LocationDetectResult.Unavailable -> {
+                    if (!silent) {
+                        locationStatusMessage = currentStrings.locationUnavailableMsg
+                    }
+                }
+            }
+            isDetectingLocation = false
+        }
+    }
+
+    val locationPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { resultMap ->
+        val granted = resultMap[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            resultMap[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+            DeviceLocationHelper.hasLocationPermission(context)
+        val wasManual = pendingManualDetectAfterPerm
+        pendingManualDetectAfterPerm = false
+
+        if (granted) {
+            runLocationDetection(silent = !wasManual, enableAutoMode = true)
+        } else if (wasManual) {
+            locationStatusMessage = currentStrings.locationPermissionDeniedMsg
+        }
+    }
+
+    fun requestManualLocationDetection() {
+        if (DeviceLocationHelper.hasLocationPermission(context)) {
+            runLocationDetection(silent = false, enableAutoMode = true)
+        } else {
+            pendingManualDetectAfterPerm = true
+            scope.launch { preferencesRepository.markLocationPermissionPrompted() }
+            locationPermLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            )
+        }
+    }
 
     val notifPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -206,6 +317,45 @@ fun MYDataHubRoot(
             return
         }
         UpdateDownloadService.startDownload(context, info.downloadUrl, info.latestVersion)
+    }
+
+    // Hybrid Auto-Location on App Launch (reads persisted DataStore values first)
+    LaunchedEffect(Unit) {
+        val persisted = preferencesRepository.readPreferencesOnce()
+        if (persisted.autoDetectLocation) {
+            if (DeviceLocationHelper.hasLocationPermission(context)) {
+                runLocationDetection(silent = true, enableAutoMode = true)
+            } else if (!persisted.locationPermissionPrompted) {
+                preferencesRepository.markLocationPermissionPrompted()
+                pendingManualDetectAfterPerm = false
+                locationPermLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                    )
+                )
+            }
+        }
+    }
+
+    // Re-detect on foreground resume when auto mode is active & cooldown elapsed
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val now = System.currentTimeMillis()
+                val elapsed = now - lastAutoDetectEpochMs
+                if (currentPrefs.autoDetectLocation &&
+                    DeviceLocationHelper.hasLocationPermission(context) &&
+                    !isDetectingLocation &&
+                    lastAutoDetectEpochMs > 0L &&
+                    elapsed >= RESUME_AUTO_LOCATE_COOLDOWN_MS
+                ) {
+                    runLocationDetection(silent = true, enableAutoMode = true)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(prefs.autoSyncEnabled, prefs.syncIntervalMinutes) {
@@ -360,8 +510,10 @@ fun MYDataHubRoot(
                         weatherBundle = weatherBundle,
                         fuelBundle = fuelBundle,
                         isRefreshing = isWeatherLoading || isFuelLoading,
+                        isDetectingLocation = isDetectingLocation,
                         onRefresh = { loadDashboardAll(forceRefresh = true) },
                         onOpenLocationPicker = { showLocationDialog = true },
+                        onDetectCurrentLocation = { requestManualLocationDetection() },
                         onOpenCategory = { id ->
                             weatherInitialTab = 0
                             pricesInitialTab = 0
@@ -415,6 +567,8 @@ fun MYDataHubRoot(
                         cacheManager = cacheManager,
                         priceCatcherRepository = priceCatcherRepository,
                         vehiclesRepository = vehiclesRepository,
+                        isDetectingLocation = isDetectingLocation,
+                        locationStatusMessage = locationStatusMessage,
                         onLanguageChange = { lang ->
                             scope.launch { preferencesRepository.setLanguage(lang) }
                         },
@@ -442,6 +596,15 @@ fun MYDataHubRoot(
                         onNotifyAppUpdatesChange = { enabled ->
                             scope.launch { preferencesRepository.setNotifyAppUpdates(enabled) }
                         },
+                        onAutoDetectLocationChange = { enabled ->
+                            scope.launch { preferencesRepository.setAutoDetectLocation(enabled) }
+                            if (enabled) {
+                                requestManualLocationDetection()
+                            } else {
+                                locationStatusMessage = null
+                            }
+                        },
+                        onDetectCurrentLocation = { requestManualLocationDetection() },
                         onOpenLocationPicker = { showLocationDialog = true }
                     )
                 }
@@ -619,9 +782,14 @@ fun MYDataHubRoot(
         LocationPickerDialog(
             currentState = prefs.selectedState,
             currentDistrict = prefs.selectedDistrict,
+            autoDetectEnabled = prefs.autoDetectLocation,
+            isDetectingLocation = isDetectingLocation,
+            locationStatusMessage = locationStatusMessage,
+            onDetectCurrentLocation = { requestManualLocationDetection() },
             onDismiss = { showLocationDialog = false },
             onSelect = { state, district ->
-                scope.launch { preferencesRepository.setLocation(state, district) }
+                locationStatusMessage = null
+                scope.launch { preferencesRepository.setManualLocation(state, district) }
             }
         )
     }

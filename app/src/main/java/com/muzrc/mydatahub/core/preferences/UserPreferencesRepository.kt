@@ -54,6 +54,8 @@ data class UserPreferences(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val selectedState: String = "Sabah",
     val selectedDistrict: String = "Kota Kinabalu",
+    val autoDetectLocation: Boolean = true,
+    val locationPermissionPrompted: Boolean = false,
     val pinnedItems: List<PinnedItem> = emptyList(),
     val readWarningIds: Set<String> = emptySet(),
     // Auto-sync & Notifications
@@ -85,6 +87,8 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("app_theme_mode")
         val SELECTED_STATE = stringPreferencesKey("selected_state")
         val SELECTED_DISTRICT = stringPreferencesKey("selected_district")
+        val AUTO_DETECT_LOCATION = booleanPreferencesKey("auto_detect_location")
+        val LOCATION_PERMISSION_PROMPTED = booleanPreferencesKey("location_permission_prompted")
         val PINNED_ITEMS_JSON = stringPreferencesKey("pinned_items_json")
         val READ_WARNING_IDS = stringSetPreferencesKey("read_warning_ids")
 
@@ -118,6 +122,8 @@ class UserPreferencesRepository(private val context: Context) {
             themeMode = AppThemeMode.fromCode(prefs[Keys.THEME_MODE]),
             selectedState = prefs[Keys.SELECTED_STATE] ?: "Sabah",
             selectedDistrict = prefs[Keys.SELECTED_DISTRICT] ?: "Kota Kinabalu",
+            autoDetectLocation = prefs[Keys.AUTO_DETECT_LOCATION] ?: true,
+            locationPermissionPrompted = prefs[Keys.LOCATION_PERMISSION_PROMPTED] ?: false,
             pinnedItems = pins,
             readWarningIds = prefs[Keys.READ_WARNING_IDS] ?: emptySet(),
             autoSyncEnabled = prefs[Keys.AUTO_SYNC_ENABLED] ?: true,
@@ -129,6 +135,8 @@ class UserPreferencesRepository(private val context: Context) {
             notifyAppUpdates = prefs[Keys.NOTIFY_APP_UPDATES] ?: true
         )
     }
+
+    suspend fun readPreferencesOnce(): UserPreferences = preferencesFlow.first()
 
     suspend fun readTrackingState(): NotificationTrackingState {
         val prefs = context.dataStore.data.first()
@@ -156,6 +164,30 @@ class UserPreferencesRepository(private val context: Context) {
             it[Keys.SELECTED_STATE] = state
             it[Keys.SELECTED_DISTRICT] = district
         }
+    }
+
+    suspend fun setManualLocation(state: String, district: String) {
+        context.dataStore.edit {
+            it[Keys.SELECTED_STATE] = state
+            it[Keys.SELECTED_DISTRICT] = district
+            it[Keys.AUTO_DETECT_LOCATION] = false
+        }
+    }
+
+    suspend fun setAutoDetectedLocation(state: String, district: String) {
+        context.dataStore.edit {
+            it[Keys.SELECTED_STATE] = state
+            it[Keys.SELECTED_DISTRICT] = district
+            it[Keys.AUTO_DETECT_LOCATION] = true
+        }
+    }
+
+    suspend fun setAutoDetectLocation(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_DETECT_LOCATION] = enabled }
+    }
+
+    suspend fun markLocationPermissionPrompted() {
+        context.dataStore.edit { it[Keys.LOCATION_PERMISSION_PROMPTED] = true }
     }
 
     suspend fun setAutoSyncEnabled(enabled: Boolean) {

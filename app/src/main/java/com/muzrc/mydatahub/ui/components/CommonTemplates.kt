@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TrendingDown
@@ -36,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -271,23 +273,61 @@ fun MapCanvasPlaceholderTemplate(
 fun LocationPickerDialog(
     currentState: String,
     currentDistrict: String,
+    autoDetectEnabled: Boolean = false,
+    isDetectingLocation: Boolean = false,
+    locationStatusMessage: String? = null,
+    onDetectCurrentLocation: () -> Unit = {},
     onDismiss: () -> Unit,
     onSelect: (state: String, district: String) -> Unit
 ) {
     val strings = LocalAppStrings.current
-    var pickedState by remember { mutableStateOf(currentState) }
+    var pickedState by remember(currentState) { mutableStateOf(currentState) }
     val districts = remember(pickedState) { MalaysiaLocations.districtsFor(pickedState) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(
+                    if (autoDetectEnabled) Icons.Rounded.MyLocation else Icons.Rounded.LocationOn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
                 Text(strings.selectLocationTitle)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = onDetectCurrentLocation,
+                    enabled = !isDetectingLocation,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isDetectingLocation) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (isDetectingLocation) strings.locationDetectingMsg else strings.locationDetectNowBtn)
+                }
+
+                if (!locationStatusMessage.isNullOrBlank()) {
+                    Text(
+                        text = locationStatusMessage,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                HorizontalDivider()
+
+                Text(
+                    text = strings.locationManualHint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 Text(strings.stateLabel, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(MalaysiaLocations.states) { state ->
@@ -303,7 +343,7 @@ fun LocationPickerDialog(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 220.dp),
+                        .heightIn(max = 200.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(districts) { loc ->

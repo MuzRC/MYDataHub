@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 + Tab Info Bersih (tiada JNI) + Amaran Mark as Read + Kekerapan Fetch MET 3 Minit SELESAI!
+Status       : Fasa 5 + Tab Info Bersih + Amaran Mark as Read + Kekerapan MET 3 Minit + Mod Lokasi Hibrid (Auto & Manual) SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -62,6 +62,7 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               │   ├── i18n
 │           │               │   │   └── AppStrings.kt
 │           │               │   ├── location
+│           │               │   │   ├── DeviceLocationHelper.kt
 │           │               │   │   └── MalaysiaLocations.kt
 │           │               │   ├── nativebridge
 │           │               │   │   └── RustCore.kt
@@ -185,16 +186,23 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * `FuelModels.kt`, `FuelRepository.kt` & `FuelPriceScreen.kt`: sokongan penuh kolum subsidi baharu `ron95_budi95`, `ron95_skps`, `diesel_budi`, `diesel_skds` bersama harga pasaran tanpa subsidi (`cacheEmptyPayload = false`), serasi ke belakang dengan `DashboardScreen.kt`.
   * `TransitRepository.kt`: menggantikan `mybas-seremban` (HTTP 404) kepada `mybas-kangar` (BAS.MY Kangar, Perlis — HTTP 200 aktif) supaya kesemua 12 agensi GTFS aktif.
   * `WeatherRepository.kt`: menambah sokongan kolum `n_distancemas` bagi data gempa bumi MET dan menetapkan `cacheEmptyPayload = false` untuk ramalan cuaca serta gempa (mengekalkan `true` bagi amaran cuaca).
-  * `AppStrings.kt`: dikemas kini kepada 307 kunci dwibahasa BM/EN (mengekalkan penuh 303 kunci Tab Info & Pematuhan + 4 kunci subsidi minyak).
-
+  * `AppStrings.kt`: dikemas kini kepada 307 kunci dwibahasa BM/EN.
 - Kemaskini Tab Info, Amaran Mark as Read & Kekerapan MET (MYDataHub_UI_AlertRead_Update.zip):
   * `InfoScreen.kt`: membuang label status `Enjin Rust JNI Aktif` & ikon meter kelajuan daripada kad identiti app (enjin Rust kekal berjalan di belakang tabir).
   * `UserPreferencesRepository.kt`, `WeatherQuakeScreen.kt`, `DashboardScreen.kt` & `MYDataHubRoot.kt`: menambah fungsi **Tanda Dibaca** & **Tanda Semua Dibaca** pada Amaran Cuaca MET (disimpan kekal dalam DataStore), memalapkan kad yang sudah dibaca berserta lencana `Sudah Dibaca`, dan mengemas kini kiraan serta kad amaran di skrin Utama supaya hanya memaparkan amaran belum dibaca.
   * `WeatherRepository.kt`: meningkatkan kekerapan fetch MET dengan selamat dalam had kadar — Amaran & Gempa setiap **3 minit** (daripada 15 minit) dan Ramalan setiap **30 minit** (daripada 60 minit).
   * `AppStrings.kt`: dikemas kini kepada 310 kunci dwibahasa BM/EN.
+- Kemaskini Mod Lokasi Hibrid — Auto Lokasi Semasa + Sandaran Manual (MYDataHub_HybridLocation_Update.zip):
+  * `AndroidManifest.xml`: menambah izin `ACCESS_COARSE_LOCATION` & `ACCESS_FINE_LOCATION` (tanpa izin lokasi latar belakang demi privasi & jimat bateri).
+  * `DeviceLocationHelper.kt` (fail baharu): pengesan lokasi peranti menggunakan `LocationManagerCompat` asli AndroidX (tiada tambah Google Play Services), sokongan `FUSED` / `NETWORK` / `GPS` dengan had masa selamat serta sandaran `lastKnownLocation`.
+  * `MalaysiaLocations.kt`: menambah `findNearest()` & `NearestLocationMatch` menggunakan `RustCore.haversineKm()` secara offline bersama semakan sempadan geografi Malaysia.
+  * `UserPreferencesRepository.kt`: menambah `autoDetectLocation`, `locationPermissionPrompted`, `readPreferencesOnce()`, `setManualLocation()` & `setAutoDetectedLocation()` dalam DataStore.
+  * `MYDataHubRoot.kt`: auto-kesan lokasi setiap kali app dibuka (dan semasa `ON_RESUME` selepas selang 5 minit jika mod Auto aktif), permintaan izin automatik sekali sahaja, serta kawalan penuh mod Auto vs Manual.
+  * `DashboardScreen.kt`, `SettingsScreen.kt` & `CommonTemplates.kt`: lencana `Auto` / `Manual`, butang pantas **Kesan Lokasi Semasa**, suis **Auto kesan lokasi semasa** di Tetapan, dan pilihan manual kekal sebagai sandaran.
+  * `AppStrings.kt`: dikemas kini kepada 322 kunci dwibahasa BM/EN termasuk kemas kini pernyataan Privasi PDPA 2010 bagi pemprosesan koordinat offline.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_UI_AlertRead_Update.zip, push ke GitHub (branch main), dan uji Tab Info baharu, fungsi Mark as Read pada Amaran Cuaca, serta kekerapan fetch MET.
+- Menunggu pengguna ekstrak `MYDataHub_HybridLocation_Update.zip`, push ke GitHub (branch main), dan uji Mod Lokasi Hibrid (auto-kesan semasa buka app, suis Auto/Manual di Tetapan, butang Kesan Lokasi Semasa di Utama & dialog lokasi, serta sandaran manual).
 
 [DALAM PERANCANGAN]
 - Penambahbaikan UI/UX, prestasi, atau tambahan set data baharu (seperti cpi_state_inflation, epf_dividend, registrations_type_fuel) mengikut maklum balas pengguna.

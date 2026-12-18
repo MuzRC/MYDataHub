@@ -91,6 +91,19 @@ interface AppStrings {
     val dataErrorRetry: String
     val closeBtn: String
     val selectLocationTitle: String
+    // Hybrid Current Location (Auto + Manual Fallback)
+    val locationModeAutoBadge: String
+    val locationModeManualBadge: String
+    val locationAutoToggleTitle: String
+    val locationAutoToggleSub: String
+    val locationDetectNowBtn: String
+    val locationDetectingMsg: String
+    val locationDetectedFormat: String
+    val locationPermissionDeniedMsg: String
+    val locationDisabledMsg: String
+    val locationOutsideMsiaMsg: String
+    val locationUnavailableMsg: String
+    val locationManualHint: String
     // Phase 1: Weather & Earthquakes
     val weatherTabForecast: String
     val weatherTabAlerts: String
@@ -413,6 +426,18 @@ object StringsBM : AppStrings {
     override val dataErrorRetry: String = "Gagal menyambung. Ketik untuk cuba lagi."
     override val closeBtn: String = "Tutup"
     override val selectLocationTitle: String = "Pilih Lokasi Sejagat"
+    override val locationModeAutoBadge: String = "Auto"
+    override val locationModeManualBadge: String = "Manual"
+    override val locationAutoToggleTitle: String = "Auto kesan lokasi semasa"
+    override val locationAutoToggleSub: String = "Kemas kini daerah terdekat secara automatik setiap kali app dibuka (diproses offline)"
+    override val locationDetectNowBtn: String = "Kesan Lokasi Semasa"
+    override val locationDetectingMsg: String = "Mengesan lokasi semasa..."
+    override val locationDetectedFormat: String = "Lokasi dikesan: %s, %s (~%.0f km)"
+    override val locationPermissionDeniedMsg: String = "Izin lokasi ditolak. Menggunakan lokasi pilihan manual."
+    override val locationDisabledMsg: String = "Lokasi/GPS telefon dimatikan. Hidupkan lokasi atau pilih secara manual."
+    override val locationOutsideMsiaMsg: String = "Koordinat di luar Malaysia. Mengekalkan lokasi manual semasa."
+    override val locationUnavailableMsg: String = "Isyarat lokasi tidak ditemui buat masa ini. Cuba lagi atau pilih manual."
+    override val locationManualHint: String = "Atau pilih negeri & daerah secara manual:"
     override val weatherTabForecast: String = "Ramalan 7 Hari"
     override val weatherTabAlerts: String = "Amaran"
     override val weatherTabQuakes: String = "Gempa Bumi"
@@ -628,12 +653,12 @@ object StringsBM : AppStrings {
     override val aboutLicenseTitle: String = "Lesen & Sumber Data Terbuka (CC BY 4.0)"
     override val aboutSourcesBody: String = "Data diperoleh terus daripada API terbuka awam: data.gov.my, OpenDOSM (DOSM), MET Malaysia, Bank Negara Malaysia (BNM Open API), KPDN (PriceCatcher), JPJ, PDRM, KKM (KKMNOW), KPM dan suapan GTFS terbuka."
     override val aboutPrivacyTitle: String = "Privasi (PDPA 2010)"
-    override val aboutPrivacyBody: String = "Aplikasi ini tidak mengumpul, menjejak atau menjual data peribadi pengguna. Pilihan lokasi negeri/daerah dan senarai pantau hanya disimpan secara tempatan di dalam peranti anda."
+    override val aboutPrivacyBody: String = "Aplikasi ini tidak mengumpul, menjejak atau menjual data peribadi pengguna. Jika izin lokasi dibenarkan, koordinat peranti hanya diproses secara offline di dalam telefon bagi memadankan daerah terdekat dan tidak pernah dihantar ke pelayan luar."
     override val aboutOfficialPortalsTitle: String = "Portal Rasmi Sumber Data"
     override val infoScreenTitle: String = "Info, Lesen & Bantuan"
     override val infoDeveloperCredit: String = "Pembangun: Musa Bin Sarudin (MuzRC)"
     override val infoMitLicenseTitle: String = "Lesen Kod Sumber (MIT License)"
-    override val infoMitLicenseBody: String = "Kod sumber MYDataHub dilesenkan di bawah MIT License dan disediakan seadanya (\"AS IS\") tanpa sebarang jaminan. Lesen ini hanya terpakai kepada kod aplikasi; data awam kekal di bawah lesen CC BY 4.0 agensi sumber."
+    override val infoMitLicenseBody: String = "Kod sumber MYDataHub dilesenkan di bawah MIT License dan disediakan seadanya ("AS IS") tanpa sebarang jaminan. Lesen ini hanya terpakai kepada kod aplikasi; data awam kekal di bawah lesen CC BY 4.0 agensi sumber."
     override val infoMitLicenseLinkLabel: String = "Baca Fail LICENSE (MIT) di GitHub"
     override val infoContactDevTitle: String = "Ada Masalah atau Cadangan?"
     override val infoContactDevBody: String = "Jika terdapat ralat data, bug, atau cadangan penambahbaikan, sila hubungi pembangun terus di ruang komen GitHub rasmi aplikasi ini."
@@ -726,6 +751,18 @@ object StringsEN : AppStrings {
     override val dataErrorRetry: String = "Connection failed. Tap to retry."
     override val closeBtn: String = "Close"
     override val selectLocationTitle: String = "Select Global Location"
+    override val locationModeAutoBadge: String = "Auto"
+    override val locationModeManualBadge: String = "Manual"
+    override val locationAutoToggleTitle: String = "Auto-detect current location"
+    override val locationAutoToggleSub: String = "Automatically match nearest district whenever app opens (processed offline)"
+    override val locationDetectNowBtn: String = "Detect Current Location"
+    override val locationDetectingMsg: String = "Detecting current location..."
+    override val locationDetectedFormat: String = "Location detected: %s, %s (~%.0f km)"
+    override val locationPermissionDeniedMsg: String = "Location permission denied. Using manual location."
+    override val locationDisabledMsg: String = "Device location/GPS is off. Enable location or select manually."
+    override val locationOutsideMsiaMsg: String = "Coordinates outside Malaysia. Keeping current manual location."
+    override val locationUnavailableMsg: String = "Location signal unavailable right now. Retry or select manually."
+    override val locationManualHint: String = "Or select state & district manually:"
     override val weatherTabForecast: String = "7-Day Forecast"
     override val weatherTabAlerts: String = "Warnings"
     override val weatherTabQuakes: String = "Earthquakes"
@@ -941,12 +978,12 @@ object StringsEN : AppStrings {
     override val aboutLicenseTitle: String = "Open Data License & Sources (CC BY 4.0)"
     override val aboutSourcesBody: String = "Data is fetched directly from official public APIs: data.gov.my, OpenDOSM (DOSM), MET Malaysia, Bank Negara Malaysia (BNM Open API), KPDN (PriceCatcher), JPJ, PDRM, MOH (KKMNOW), MOE and public GTFS feeds."
     override val aboutPrivacyTitle: String = "Privacy (PDPA 2010)"
-    override val aboutPrivacyBody: String = "This app does not collect, track or sell personal user data. Your selected state/district and watchlist preferences are stored strictly locally on your device."
+    override val aboutPrivacyBody: String = "This app does not collect, track or sell personal user data. If location permission is granted, device coordinates are processed strictly offline on-device to match the nearest district and are never transmitted to external servers."
     override val aboutOfficialPortalsTitle: String = "Official Data Source Portals"
     override val infoScreenTitle: String = "Info, Licenses & Support"
     override val infoDeveloperCredit: String = "Developer: Musa Bin Sarudin (MuzRC)"
     override val infoMitLicenseTitle: String = "Source Code License (MIT License)"
-    override val infoMitLicenseBody: String = "MYDataHub source code is licensed under the MIT License and provided \"AS IS\" without warranty of any kind. This license covers app code only; public datasets remain under CC BY 4.0 and source agency terms."
+    override val infoMitLicenseBody: String = "MYDataHub source code is licensed under the MIT License and provided "AS IS" without warranty of any kind. This license covers app code only; public datasets remain under CC BY 4.0 and source agency terms."
     override val infoMitLicenseLinkLabel: String = "Read LICENSE (MIT) on GitHub"
     override val infoContactDevTitle: String = "Issues or Suggestions?"
     override val infoContactDevBody: String = "Found a data bug, display issue, or feature idea? Contact the developer directly in the official GitHub comment & issues section."

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Storage
@@ -41,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,6 +85,8 @@ fun SettingsScreen(
     cacheManager: LocalCacheManager,
     priceCatcherRepository: PriceCatcherRepository,
     vehiclesRepository: VehiclesRepository,
+    isDetectingLocation: Boolean = false,
+    locationStatusMessage: String? = null,
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (AppThemeMode) -> Unit,
     onAutoSyncChange: (Boolean) -> Unit,
@@ -92,6 +96,8 @@ fun SettingsScreen(
     onNotifyQuakesChange: (Boolean) -> Unit,
     onNotifyDataUpdatesChange: (Boolean) -> Unit,
     onNotifyAppUpdatesChange: (Boolean) -> Unit,
+    onAutoDetectLocationChange: (Boolean) -> Unit = {},
+    onDetectCurrentLocation: () -> Unit = {},
     onOpenLocationPicker: () -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -498,31 +504,103 @@ fun SettingsScreen(
             }
         }
 
-        // Section 3: Global Location
+        // Section 3: Hybrid Global Location (Auto + Manual Fallback)
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenLocationPicker() }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(strings.sectionLocation, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenLocationPicker() },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            if (prefs.autoDetectLocation) Icons.Rounded.MyLocation else Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = strings.sectionLocation,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (prefs.autoDetectLocation) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    }
+                                ) {
+                                    Text(
+                                        text = if (prefs.autoDetectLocation) {
+                                            strings.locationModeAutoBadge
+                                        } else {
+                                            strings.locationModeManualBadge
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (prefs.autoDetectLocation) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "${prefs.selectedDistrict}, ${prefs.selectedState}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(onClick = onOpenLocationPicker) {
+                            Text(strings.changeLocation)
+                        }
+                    }
+
+                    HorizontalDivider()
+
+                    SettingSwitchRow(
+                        title = strings.locationAutoToggleTitle,
+                        subtitle = strings.locationAutoToggleSub,
+                        checked = prefs.autoDetectLocation,
+                        onCheckedChange = onAutoDetectLocationChange
+                    )
+
+                    if (!locationStatusMessage.isNullOrBlank()) {
                         Text(
-                            text = "${prefs.selectedDistrict}, ${prefs.selectedState}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = locationStatusMessage,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
-                    TextButton(onClick = onOpenLocationPicker) {
-                        Text(strings.changeLocation)
+
+                    OutlinedButton(
+                        onClick = onDetectCurrentLocation,
+                        enabled = !isDetectingLocation,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isDetectingLocation) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(if (isDetectingLocation) strings.locationDetectingMsg else strings.locationDetectNowBtn)
                     }
                 }
             }
