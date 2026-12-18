@@ -1,0 +1,306 @@
+package com.muzrc.mydatahub.data.pricecatcher
+
+import android.content.Context
+import com.muzrc.mydatahub.BuildConfig
+import com.muzrc.mydatahub.core.nativebridge.RustCore
+import com.muzrc.mydatahub.core.network.HttpClientProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.Request
+import java.io.File
+import java.io.FileOutputStream
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+
+/**
+ * Manages bulk KPDN PriceCatcher CSV datasets from storage.data.gov.my (unlimited CDN, no 4 req/min cap)
+ * and delegates streaming CSV indexing + millisecond offline search to Rust JNI (`mydatahub_core`).
+ */
+class PriceCatcherRepository(context: Context) {
+
+    private val baseDir = File(context.filesDir, "pricecatcher").apply { mkdirs() }
+    private val json = Json { ignoreUnknownKeys = true }
+
+    companion object {
+        private const val STORAGE_BASE = "https://storage.data.gov.my/pricecatcher"
+        private const val URL_LOOKUP_ITEM = "$STORAGE_BASE/lookup_item.csv"
+        private const val URL_LOOKUP_PREMISE = "$STORAGE_BASE/lookup_premise.csv"
+
+        private const val LOOKUP_TTL_MS = 7L * 24L * 60L * 60L * 1000L // 7 days
+        private const val PRICES_TTL_MS = 24L * 60L * 60L * 1000L      // 24 hours
+    }
+
+    private val itemsCsvFile get() = File(baseDir, "lookup_item.csv")
+    private val premisesCsvFile get() = File(baseDir, "lookup_premise.csv")
+    private val pricesCsvFile get() = File(baseDir, "pricecatcher_latest.csv")
+    private val monthTagFile get() = File(baseDir, "month_tag.txt")
+
+    fun indexFileForState(stateName: String): File {
+        val slug = stateName.lowercase().replace(Regex("""[^a-z0-9]+"""), "_").trim('_')
+        return File(baseDir, "index_${slug.ifBlank { "default" }}.json")
+    }
+
+    /**
+     * Quickly reads an already-built local Rust index if present and fresh (no network call).
+     */
+    suspend fun loadCachedReadyState(stateName: String): PriceCatcherSyncState.Ready? =
+        withContext(Dispatchers.IO) {
+            val idxFile = indexFileForState(stateName)
+            if (!idxFile.exists() || idxFile.length() < 64L) return@withContext null
+            val metaRaw = RustCore.getPriceCatcherMeta(idxFile.absolutePath)
+            val meta = runCatching { json.decodeFromString<PriceCatcherIndexMeta>(metaRaw) }.getOrNull()
+                ?: return@withContext null
+            if (!meta.ok || meta.totalItems == 0) return@withContext null
+            val tag = if (monthTagFile.exists()) monthTagFile.readText().trim() else meta.latestDate.take(7)
+            PriceCatcherSyncState.Ready(
+                meta = meta,
+                indexFilePath = idxFile.absolutePath,
+                sourceMonthTag = tag
+            )
+        }
+
+    /**
+     * Downloads KPDN PriceCatcher bulk CSVs if missing/stale (or forced),
+     * then builds a compact state-level index in Rust JNI.
+     */
+    suspend fun syncAndIndexForState(
+        stateName: String,
+        forceRefresh: Boolean = false,
+        onProgress: (PriceCatcherSyncState) -> Unit
+    ): PriceCatcherSyncState = withContext(Dispatchers.IO) {
+        val idxFile = indexFileForState(stateName)
+
+        // 1. If index already exists and CSVs are still fresh and not forcing refresh, return immediately
+        if (!forceRefresh && isFresh(pricesCsvFile, PRICES_TTL_MS) && idxFile.exists()) {
+            val ready = loadCachedReadyState(stateName)
+            if (ready != null) {
+                onProgress(ready)
+                return@withContext ready
+            }
+        }
+
+        // 2. Download lookup_item.csv (small ~60 KB)
+        if (forceRefresh || !isFresh(itemsCsvFile, LOOKUP_TTL_MS)) {
+            val ok = downloadFileToDisk(
+                url = URL_LOOKUP_ITEM,
+                target = itemsCsvFile,
+                stepLabel = "lookup_item.csv",
+                onProgress = onProgress
+            )
+            if (!ok && !itemsCsvFile.exists()) {
+                val err = PriceCatcherSyncState.Error("Gagal muat turun senarai barang PriceCatcher.")
+                onProgress(err)
+                return@withContext err
+            }
+        }
+
+        // 3. Download lookup_premise.csv (~2 MB)
+        if (forceRefresh || !isFresh(premisesCsvFile, LOOKUP_TTL_MS)) {
+            val ok = downloadFileToDisk(
+                url = URL_LOOKUP_PREMISE,
+                target = premisesCsvFile,
+                stepLabel = "lookup_premise.csv",
+                onProgress = onProgress
+            )
+            if (!ok && !premisesCsvFile.exists()) {
+                val err = PriceCatcherSyncState.Error("Gagal muat turun direktori premis PriceCatcher.")
+                onProgress(err)
+                return@withContext err
+            }
+        }
+
+        // 4. Download latest monthly pricecatcher_YYYY-MM.csv (auto-fallback current -> prev -> -2 months)
+        var resolvedMonthTag = if (monthTagFile.exists()) monthTagFile.readText().trim() else ""
+        if (forceRefresh || !isFresh(pricesCsvFile, PRICES_TTL_MS)) {
+            val downloadedTag = downloadLatestMonthlyPrices(onProgress)
+            if (downloadedTag != null) {
+                resolvedMonthTag = downloadedTag
+                runCatching { monthTagFile.writeText(downloadedTag) }
+                // Invalidate old state indexes so they rebuild cleanly with newest month data
+                baseDir.listFiles()?.forEach { f ->
+                    if (f.name.startsWith("index_") && f.name.endsWith(".json")) {
+                        f.delete()
+                    }
+                }
+            } else if (!pricesCsvFile.exists()) {
+                // Offline and no cached CSV -> try existing index if any
+                val cached = loadCachedReadyState(stateName)
+                if (cached != null) {
+                    onProgress(cached)
+                    return@withContext cached
+                }
+                val err = PriceCatcherSyncState.Error("Gagal muat turun fail harga bulanan PriceCatcher.")
+                onProgress(err)
+                return@withContext err
+            }
+        }
+
+        // 5. Build state index via Rust JNI streaming CSV engine
+        onProgress(PriceCatcherSyncState.IndexingRust(stateName))
+        val metaJson = RustCore.buildPriceCatcherIndex(
+            itemsCsvPath = itemsCsvFile.absolutePath,
+            premisesCsvPath = premisesCsvFile.absolutePath,
+            pricesCsvPath = pricesCsvFile.absolutePath,
+            stateFilter = stateName,
+            outputIndexPath = idxFile.absolutePath
+        )
+
+        val meta = runCatching { json.decodeFromString<PriceCatcherIndexMeta>(metaJson) }.getOrNull()
+        if (meta == null || !meta.ok) {
+            val msg = meta?.error?.ifBlank { null } ?: "Gagal membina indeks PriceCatcher dalam Rust."
+            val err = PriceCatcherSyncState.Error(msg)
+            onProgress(err)
+            return@withContext err
+        }
+
+        val ready = PriceCatcherSyncState.Ready(
+            meta = meta,
+            indexFilePath = idxFile.absolutePath,
+            sourceMonthTag = resolvedMonthTag.ifBlank { meta.latestDate.take(7) }
+        )
+        onProgress(ready)
+        ready
+    }
+
+    suspend fun searchItems(
+        indexFilePath: String,
+        query: String,
+        categoryFilter: String = "",
+        districtFilter: String = "",
+        sortMode: PriceCatcherSortMode = PriceCatcherSortMode.NAME,
+        limit: Int = 150
+    ): List<PriceCatcherItemSummary> = withContext(Dispatchers.IO) {
+        val raw = RustCore.searchPriceCatcherItems(
+            indexPath = indexFilePath,
+            query = query,
+            categoryFilter = categoryFilter,
+            districtFilter = districtFilter,
+            sortMode = sortMode.rustKey,
+            limit = limit
+        )
+        runCatching { json.decodeFromString<List<PriceCatcherItemSummary>>(raw) }
+            .getOrDefault(emptyList())
+    }
+
+    suspend fun getItemStores(
+        indexFilePath: String,
+        itemCode: String,
+        districtFilter: String = ""
+    ): List<PriceCatcherStoreQuote> = withContext(Dispatchers.IO) {
+        val raw = RustCore.getPriceCatcherItemStores(
+            indexPath = indexFilePath,
+            itemCode = itemCode,
+            districtFilter = districtFilter
+        )
+        runCatching { json.decodeFromString<List<PriceCatcherStoreQuote>>(raw) }
+            .getOrDefault(emptyList())
+    }
+
+    suspend fun getStorageUsageBytes(): Long = withContext(Dispatchers.IO) {
+        baseDir.listFiles()?.sumOf { it.length() } ?: 0L
+    }
+
+    suspend fun clearAllData() = withContext(Dispatchers.IO) {
+        baseDir.listFiles()?.forEach { it.delete() }
+    }
+
+    private fun isFresh(file: File, ttlMs: Long): Boolean {
+        if (!file.exists() || file.length() < 64L) return false
+        return (System.currentTimeMillis() - file.lastModified()) < ttlMs
+    }
+
+    private fun downloadLatestMonthlyPrices(
+        onProgress: (PriceCatcherSyncState) -> Unit
+    ): String? {
+        val fmt = DateTimeFormatter.ofPattern("yyyy-MM")
+        val nowYm = YearMonth.now()
+        // Try current month, previous month, and 2 months prior (handles early-month KPDN publishing lag)
+        for (offset in 0L..2L) {
+            val tag = nowYm.minusMonths(offset).format(fmt)
+            val url = "$STORAGE_BASE/pricecatcher_$tag.csv"
+            val ok = downloadFileToDisk(
+                url = url,
+                target = pricesCsvFile,
+                stepLabel = "pricecatcher_$tag.csv",
+                onProgress = onProgress
+            )
+            if (ok) return tag
+        }
+        return null
+    }
+
+    private fun downloadFileToDisk(
+        url: String,
+        target: File,
+        stepLabel: String,
+        onProgress: (PriceCatcherSyncState) -> Unit
+    ): Boolean {
+        val tmp = File(baseDir, "${target.name}.tmp")
+        return runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "MYDataHub-Android/${BuildConfig.VERSION_NAME}")
+                .build()
+
+            HttpClientProvider.downloadClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return false
+                val body = resp.body ?: return false
+                val total = body.contentLength()
+                var downloaded = 0L
+                var lastEmit = 0L
+
+                onProgress(
+                    PriceCatcherSyncState.Downloading(
+                        stepLabel = stepLabel,
+                        downloadedBytes = 0L,
+                        totalBytes = total,
+                        progressPercent = 0
+                    )
+                )
+
+                body.byteStream().use { input ->
+                    FileOutputStream(tmp, false).use { out ->
+                        val buf = ByteArray(32 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n == -1) break
+                            out.write(buf, 0, n)
+                            downloaded += n
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmit >= 200L) {
+                                lastEmit = now
+                                val pct = if (total > 0L) {
+                                    ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                                } else 0
+                                onProgress(
+                                    PriceCatcherSyncState.Downloading(
+                                        stepLabel = stepLabel,
+                                        downloadedBytes = downloaded,
+                                        totalBytes = total,
+                                        progressPercent = pct
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (downloaded < 64L) {
+                    tmp.delete()
+                    return false
+                }
+
+                if (target.exists()) target.delete()
+                if (!tmp.renameTo(target)) {
+                    tmp.copyTo(target, overwrite = true)
+                    tmp.delete()
+                }
+                true
+            }
+        }.getOrElse {
+            tmp.delete()
+            false
+        }
+    }
+}

@@ -1,5 +1,6 @@
 mod cache;
 mod geo;
+mod pricecatcher;
 mod rate_limiter;
 mod search;
 
@@ -12,7 +13,7 @@ use serde::Serialize;
 struct HealthStatus<'a> {
     engine: &'a str,
     version: &'a str,
-    features: [&'a str; 4],
+    features: [&'a str; 5],
     status: &'a str,
 }
 
@@ -36,7 +37,13 @@ pub extern "system" fn Java_com_muzrc_mydatahub_core_nativebridge_RustCore_nativ
     let payload = HealthStatus {
         engine: "mydatahub_core",
         version: env!("CARGO_PKG_VERSION"),
-        features: ["rate_limiter", "zlib_cache", "haversine_geo", "json_search"],
+        features: [
+            "rate_limiter",
+            "zlib_cache",
+            "haversine_geo",
+            "json_search",
+            "pricecatcher_csv",
+        ],
         status: "ok",
     };
     let json = serde_json::to_string(&payload)
@@ -123,4 +130,73 @@ pub extern "system" fn Java_com_muzrc_mydatahub_core_nativebridge_RustCore_nativ
 
     let filtered = search::filter_json_array(&json_str, &query_str, &fields_str, max_limit);
     rust_to_jstring(&mut env, &filtered)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_muzrc_mydatahub_core_nativebridge_RustCore_nativeBuildPriceCatcherIndex(
+    mut env: JNIEnv,
+    _class: JClass,
+    items_csv_path: JString,
+    premises_csv_path: JString,
+    prices_csv_path: JString,
+    state_filter: JString,
+    output_index_path: JString,
+) -> jstring {
+    let items = jstring_to_rust(&mut env, &items_csv_path);
+    let premises = jstring_to_rust(&mut env, &premises_csv_path);
+    let prices = jstring_to_rust(&mut env, &prices_csv_path);
+    let state = jstring_to_rust(&mut env, &state_filter);
+    let out = jstring_to_rust(&mut env, &output_index_path);
+
+    let meta_json = pricecatcher::build_index(&items, &premises, &prices, &state, &out);
+    rust_to_jstring(&mut env, &meta_json)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_muzrc_mydatahub_core_nativebridge_RustCore_nativeGetPriceCatcherMeta(
+    mut env: JNIEnv,
+    _class: JClass,
+    index_path: JString,
+) -> jstring {
+    let path = jstring_to_rust(&mut env, &index_path);
+    let meta_json = pricecatcher::get_index_meta(&path);
+    rust_to_jstring(&mut env, &meta_json)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_muzrc_mydatahub_core_nativebridge_RustCore_nativeSearchPriceCatcherItems(
+    mut env: JNIEnv,
+    _class: JClass,
+    index_path: JString,
+    query: JString,
+    category_filter: JString,
+    district_filter: JString,
+    sort_mode: JString,
+    limit: jint,
+) -> jstring {
+    let path = jstring_to_rust(&mut env, &index_path);
+    let q = jstring_to_rust(&mut env, &query);
+    let cat = jstring_to_rust(&mut env, &category_filter);
+    let dist = jstring_to_rust(&mut env, &district_filter);
+    let sort = jstring_to_rust(&mut env, &sort_mode);
+    let max_limit = if limit < 0 { 0 } else { limit as usize };
+
+    let json = pricecatcher::search_items(&path, &q, &cat, &dist, &sort, max_limit);
+    rust_to_jstring(&mut env, &json)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_muzrc_mydatahub_core_nativebridge_RustCore_nativeGetPriceCatcherItemStores(
+    mut env: JNIEnv,
+    _class: JClass,
+    index_path: JString,
+    item_code: JString,
+    district_filter: JString,
+) -> jstring {
+    let path = jstring_to_rust(&mut env, &index_path);
+    let code = jstring_to_rust(&mut env, &item_code);
+    let dist = jstring_to_rust(&mut env, &district_filter);
+
+    let json = pricecatcher::get_item_stores(&path, &code, &dist);
+    rust_to_jstring(&mut env, &json)
 }

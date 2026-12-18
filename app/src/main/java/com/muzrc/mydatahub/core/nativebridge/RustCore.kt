@@ -61,6 +61,37 @@ object RustCore {
         limit: Int
     ): String
 
+    @JvmStatic
+    private external fun nativeBuildPriceCatcherIndex(
+        itemsCsvPath: String,
+        premisesCsvPath: String,
+        pricesCsvPath: String,
+        stateFilter: String,
+        outputIndexPath: String
+    ): String
+
+    @JvmStatic
+    private external fun nativeGetPriceCatcherMeta(
+        indexPath: String
+    ): String
+
+    @JvmStatic
+    private external fun nativeSearchPriceCatcherItems(
+        indexPath: String,
+        query: String,
+        categoryFilter: String,
+        districtFilter: String,
+        sortMode: String,
+        limit: Int
+    ): String
+
+    @JvmStatic
+    private external fun nativeGetPriceCatcherItemStores(
+        indexPath: String,
+        itemCode: String,
+        districtFilter: String
+    ): String
+
     fun healthCheck(): String {
         return if (isNativeLoaded) {
             runCatching { nativeHealthCheck() }.getOrElse {
@@ -71,10 +102,6 @@ object RustCore {
         }
     }
 
-    /**
-     * Returns 0 if request is allowed, or positive wait time in ms if bucket rate limit reached.
-     * For api.data.gov.my, use maxPerMinute = 4 per category bucket.
-     */
     fun checkRateLimit(bucket: String, maxPerMinute: Int = 4): Long {
         val now = System.currentTimeMillis()
         if (isNativeLoaded) {
@@ -120,6 +147,67 @@ object RustCore {
                 .getOrDefault("[]")
         }
         return jsonArray
+    }
+
+    fun buildPriceCatcherIndex(
+        itemsCsvPath: String,
+        premisesCsvPath: String,
+        pricesCsvPath: String,
+        stateFilter: String,
+        outputIndexPath: String
+    ): String {
+        if (!isNativeLoaded) {
+            return """{"ok":false,"error":"Enjin Rust JNI tidak tersedia"}"""
+        }
+        return runCatching {
+            nativeBuildPriceCatcherIndex(
+                itemsCsvPath,
+                premisesCsvPath,
+                pricesCsvPath,
+                stateFilter,
+                outputIndexPath
+            )
+        }.getOrElse { err ->
+            """{"ok":false,"error":"${err.message.orEmpty().replace("\"", "'")}"}"""
+        }
+    }
+
+    fun getPriceCatcherMeta(indexPath: String): String {
+        if (!isNativeLoaded) return """{"ok":false,"error":"native_unavailable"}"""
+        return runCatching { nativeGetPriceCatcherMeta(indexPath) }
+            .getOrDefault("""{"ok":false,"error":"jni_error"}""")
+    }
+
+    fun searchPriceCatcherItems(
+        indexPath: String,
+        query: String,
+        categoryFilter: String = "",
+        districtFilter: String = "",
+        sortMode: String = "name",
+        limit: Int = 120
+    ): String {
+        if (!isNativeLoaded) return "[]"
+        return runCatching {
+            nativeSearchPriceCatcherItems(
+                indexPath,
+                query,
+                categoryFilter,
+                districtFilter,
+                sortMode,
+                limit
+            )
+        }.getOrDefault("[]")
+    }
+
+    fun getPriceCatcherItemStores(
+        indexPath: String,
+        itemCode: String,
+        districtFilter: String = ""
+    ): String {
+        if (!isNativeLoaded) return "[]"
+        return runCatching {
+            nativeGetPriceCatcherItemStores(indexPath, itemCode, districtFilter)
+        }.getOrDefault("[]")
     }
 
     private fun fallbackHaversineKm(
