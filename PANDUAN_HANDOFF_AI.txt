@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 0 (0A + 0B) SELESAI — Sedia push & uji binaan APK pertama di GitHub Actions
+Status       : Fasa 0 + Hotfix YML (cargo-ndk) SELESAI — Sedia push semula untuk binaan APK pertama
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -123,14 +123,15 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Konfigurasi Gradle projek, ProGuard/R8 (JNI + Serialization), AndroidManifest, ikon adaptif & tema.
   * Teras natif Rust JNI (rust/mydatahub_core): rate_limiter, zlib cache, haversine_geo, json_search.
 - Fasa 0B (MYDataHub_Fasa0B.zip):
-  * Kemas kini .github/workflows/android-release.yml mengikut templat pengguna (auto-run pada push ke main, JDK 21 Zulu, Node24, kiraan versi automatik, Gemini 3.5 Flash Lite release notes BM, cargo-ndk, zipalign + apksigner verify, GitHub Release, dan auto-kemaskini version.json tanpa medan PCK).
-  * Jambatan JNI Kotlin (RustCore.kt), pengurus cache termampat zlib (LocalCacheManager.kt), dan HttpClientProvider.kt.
+  * Jambatan JNI Kotlin (RustCore.kt), pengurus cache termampat zlib (LocalCacheManager.kt), HttpClientProvider.kt.
   * Sistem dwibahasa BM/EN reaktif (AppStrings.kt), konteks lokasi sejagat Malaysia (MalaysiaLocations.kt), simpanan DataStore + Pin generik (UserPreferencesRepository.kt).
   * Registri 10 kategori plug-and-play (CategoryRegistry.kt), 4 templat UI guna semula + DataStatusBanner (CommonTemplates.kt), tema Material 3 Gelap/Cerah/Sistem (Theme.kt), navigasi 4 tab (Utama, Kategori, Pantau, Tetapan).
-  * Sistem Butang Update Manual dalam app (Peraturan 8): semakan version.json + sandaran GitHub Releases API (UpdateChecker.kt), Foreground Service dataSync + Partial WakeLock + WifiLock + HTTP Range resume untuk muat turun berterusan walau skrin off (UpdateDownloadService.kt), pengesahan APK di background thread & auto-install tanpa freeze (ApkInstallerHelper.kt).
+  * Sistem Butang Update Manual dalam app (Peraturan 8): semakan version.json + sandaran GitHub Releases API, Foreground Service dataSync + Partial WakeLock + WifiLock + HTTP Range resume (skrin off selamat), pengesahan APK di background thread & auto-install tanpa freeze.
+- Hotfix YML (MYDataHub_Hotfix_YML.zip):
+  * Membaiki ralat GitHub Actions `Unable to resolve action taiki-e/install-action@cargo-ndk` dalam `.github/workflows/android-release.yml` dengan menggantikannya kepada pemasangan terus `cargo install cargo-ndk --locked` (disimpan automatik dalam cache `~/.cargo/bin`) selaras dengan templat pengguna.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Fasa0B.zip, push ke GitHub untuk ujian binaan APK pertama (auto-run GitHub Actions), dan memberi arahan untuk memulakan Fasa 1.
+- Menunggu pengguna ekstrak MYDataHub_Hotfix_YML.zip dan push semula ke GitHub untuk ujian binaan APK pertama.
 
 [DALAM PERANCANGAN]
 - Fasa 1 (Data Masa Nyata & Harian Pertama):
