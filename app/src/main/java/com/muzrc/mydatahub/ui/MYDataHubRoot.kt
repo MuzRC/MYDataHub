@@ -53,7 +53,9 @@ import com.muzrc.mydatahub.core.updater.UpdateUiState
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
 import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.demography.DemographyRepository
+import com.muzrc.mydatahub.data.digital.ScienceDigitalRepository
 import com.muzrc.mydatahub.data.economy.EconomyRepository
+import com.muzrc.mydatahub.data.environment.EnvironmentRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
 import com.muzrc.mydatahub.data.transit.TransitRepository
 import com.muzrc.mydatahub.data.safety.PublicSafetyRepository
@@ -71,8 +73,10 @@ import com.muzrc.mydatahub.ui.screens.SettingsScreen
 import com.muzrc.mydatahub.ui.screens.WatchlistScreen
 import com.muzrc.mydatahub.ui.screens.DemographyScreen
 import com.muzrc.mydatahub.ui.screens.EconomyFinanceScreen
+import com.muzrc.mydatahub.ui.screens.EnvironmentUtilitiesScreen
 import com.muzrc.mydatahub.ui.screens.HealthEducationScreen
 import com.muzrc.mydatahub.ui.screens.PublicSafetyScreen
+import com.muzrc.mydatahub.ui.screens.ScienceDigitalScreen
 import com.muzrc.mydatahub.ui.screens.TransitGtfsScreen
 import com.muzrc.mydatahub.ui.screens.VehiclesTransportScreen
 import com.muzrc.mydatahub.ui.screens.WeatherQuakeScreen
@@ -112,6 +116,8 @@ fun MYDataHubRoot(
     demographyRepository: DemographyRepository,
     publicSafetyRepository: PublicSafetyRepository,
     healthEducationRepository: HealthEducationRepository,
+    environmentRepository: EnvironmentRepository,
+    scienceDigitalRepository: ScienceDigitalRepository,
     pendingNavTarget: String?,
     onNavTargetConsumed: () -> Unit
 ) {
@@ -519,6 +525,28 @@ fun MYDataHubRoot(
                             HealthEducationScreen(
                                 prefs = prefs,
                                 healthEducationRepository = healthEducationRepository,
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
+                        CategoryRegistry.ID_ENVIRONMENT_UTILITIES -> {
+                            EnvironmentUtilitiesScreen(
+                                prefs = prefs,
+                                environmentRepository = environmentRepository,
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
+                        CategoryRegistry.ID_SCIENCE_DIGITAL -> {
+                            ScienceDigitalScreen(
+                                prefs = prefs,
+                                scienceDigitalRepository = scienceDigitalRepository,
                                 onBack = { navController.popBackStack() },
                                 onTogglePin = { item ->
                                     scope.launch { preferencesRepository.togglePin(item) }

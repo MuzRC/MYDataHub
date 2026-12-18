@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5A (Lapisan Data & Repositori Alam Sekitar/Utiliti & Sains/Digital/Kamus Kod) SELESAI — Sedia sambung Fasa 5B (10/10 kategori!)
+Status       : Fasa 5 (5A + 5B) SELESAI — KESEMUA 10/10 KATEGORI DATA MALAYSIA AKTIF SEPENUHNYA!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -128,10 +128,12 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │                   │   ├── DashboardScreen.kt
 │           │                   │   ├── DemographyScreen.kt
 │           │                   │   ├── EconomyFinanceScreen.kt
+│           │                   │   ├── EnvironmentUtilitiesScreen.kt
 │           │                   │   ├── FuelPriceScreen.kt
 │           │                   │   ├── HealthEducationScreen.kt
 │           │                   │   ├── PriceCatcherTabContent.kt
 │           │                   │   ├── PublicSafetyScreen.kt
+│           │                   │   ├── ScienceDigitalScreen.kt
 │           │                   │   ├── SettingsScreen.kt
 │           │                   │   ├── TransitGtfsScreen.kt
 │           │                   │   ├── VehiclesTransportScreen.kt
@@ -173,21 +175,21 @@ BAHAGIAN 3: REKOD STATUS KERJA
 
 [SUDAH DILAKSANAKAN]
 - Fasa 0, 1, 1.5, 2, 3 & 4 (beserta semua Hotfix) — SELESAI:
-  * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core, 14 jambatan JNI), dwibahasa BM/EN (`@Immutable interface AppStrings` bebas had 255 parameter JVM), tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, registri 10 kategori, 4 templat UI guna semula.
+  * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core, 14 jambatan JNI), dwibahasa BM/EN (`@Immutable interface AppStrings`, 275 kunci bebas had 255 parameter JVM), tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, registri 10 kategori, 4 templat UI guna semula.
   * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
   * Sistem Butang Update Manual (Peraturan 8: muat turun skrin-off + auto-install tanpa freeze) + Floating Update Banner ("Muat Turun Sekarang" / "Nanti").
   * Auto-Refresh WorkManager patuh had kadar + 4 saluran Notification Bar Android dengan anti-spam & deep-link.
-  * Kategori 1 hingga 8 aktif sepenuhnya: Cuaca & Gempa MET, GTFS Realtime Protobuf Rust, Harga Minyak + PriceCatcher Rust, Ekonomi/BNM/OpenDOSM, Penumpang Rel/Bas + JPJ Rust, Demografi & Isi Rumah, Keselamatan Awam PDRM, serta Kesihatan KKM & Pendidikan KPM.
+  * Kategori 1 (Cuaca & Gempa MET), Kategori 2 (GTFS Realtime Protobuf Rust), Kategori 3 (Harga Minyak + PriceCatcher Rust), Kategori 4 (Ekonomi/BNM/OpenDOSM), Kategori 5 (Penumpang Rel/Bas + Pendaftaran JPJ Rust), Kategori 6 (Demografi & Isi Rumah), Kategori 7 (Keselamatan Awam PDRM), dan Kategori 8 (Kesihatan KKM & Pendidikan KPM).
 - Fasa 5A (MYDataHub_Fasa5A.zip):
-  * Lapisan model & repositori Kategori 9 (EnvironmentModels/Repository): penggunaan & pengeluaran air mengikut negeri (`water_consumption`, `water_production`), penggunaan elektrik mengikut sektor (`electricity_consumption`), serta purata bahan pencemar udara (`air_pollution`) — dimuat secara berasingan per tab supaya patuh had 4 req/minit.
-  * Lapisan model & repositori Kategori 10 (ScienceDigitalModels/Repository): akses ICT isi rumah (`hh_access_ict` dengan sandaran `opendosm`), serta Kamus Kod rasmi MSIC (Industri Malaysia) & MCOICOP (Perbelanjaan Isi Rumah) beserta pangkalan rujukan pantas terbina DOSM sebagai sandaran offline.
-  * Kemas kini CategoryRegistry.kt (mengaktifkan Kategori 9 & 10 — kesemua 10/10 kategori aktif!), AppStrings.kt (`@Immutable interface`, 275 kunci BM/EN), dan MYDataHubApp.kt.
-
-[SEDANG DILAKSANAKAN]
-- Fasa 5B (Seterusnya — menunggu arahan pengguna untuk jana zip Fasa 5B):
-  * Skrin penuh Kategori 9: EnvironmentUtilitiesScreen.kt (2 sub-tab: Bekalan Air negeri/domestik vs bukan domestik + graf trend + bar negeri, dan Tenaga & Udara + graf elektrik + pecahan sektor + pencemar udara).
-  * Skrin penuh Kategori 10: ScienceDigitalScreen.kt (2 sub-tab: Digital & ICT isi rumah + KPI & bar indikator, dan Kamus Kod MSIC / MCOICOP dengan carian segera & salin kod).
+  * Model & repositori Kategori 9 (Alam Sekitar & Utiliti: water_consumption, water_production, electricity_consumption, air_pollution) dan Kategori 10 (Sains, Digital & Kamus Kod: hh_access_ict, MSIC & MCOICOP beserta sandaran rujukan pantas DOSM).
+  * Kemas kini CategoryRegistry.kt (10/10 AKTIF), AppStrings.kt (275 kunci BM/EN) & MYDataHubApp.kt.
+- Fasa 5B (MYDataHub_Fasa5B.zip):
+  * Skrin penuh Kategori 9 (EnvironmentUtilitiesScreen.kt): 2 sub-tab dimuat secara berasingan — Bekalan Air (penggunaan domestik/bukan domestik & pengeluaran MLD negeri aktif, graf trend & bar perbandingan negeri) dan Tenaga & Udara (penggunaan elektrik GWh, graf trend, pecahan sektor & purata bahan pencemar udara).
+  * Skrin penuh Kategori 10 (ScienceDigitalScreen.kt): 2 sub-tab dimuat secara berasingan — Digital & ICT (KPI akses internet, telefon bimbit, komputer, jalur lebar & bar indikator isi rumah) dan Kamus Kod MSIC / MCOICOP (carian segera berbilang kata kunci + butang salin kod ke papan klip).
   * Penyambungan akhir navigasi dalam MYDataHubRoot.kt & MainActivity.kt (melengkapkan 10/10 kategori sambil mengekalkan penuh auto-install Peraturan 8 & Floating Update Banner).
 
+[SEDANG DILAKSANAKAN]
+- Menunggu pengguna ekstrak MYDataHub_Fasa5B.zip (selepas MYDataHub_Fasa5A.zip), push ke GitHub untuk binaan APK penuh MYDataHub (10/10 kategori aktif), dan menjalankan ujian menyeluruh pada telefon.
+
 [DALAM PERANCANGAN]
-- Ujian menyeluruh kesemua 10 kategori MYDataHub (v1.0.x penuh) serta penambahbaikan mengikut maklum balas pengguna selepas pemasangan APK Fasa 5.
+- Penambahbaikan UI/UX, prestasi, atau tambahan set data baharu mengikut maklum balas pengguna selepas menguji versi lengkap 10/10 kategori ini.

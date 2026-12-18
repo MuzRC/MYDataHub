@@ -56,6 +56,8 @@ class MainActivity : ComponentActivity() {
                         demographyRepository = app.demographyRepository,
                         publicSafetyRepository = app.publicSafetyRepository,
                         healthEducationRepository = app.healthEducationRepository,
+                        environmentRepository = app.environmentRepository,
+                        scienceDigitalRepository = app.scienceDigitalRepository,
                         pendingNavTarget = pendingTarget,
                         onNavTargetConsumed = { pendingNavTargetFlow.value = null }
                     )
