@@ -39,7 +39,9 @@ class MainActivity : ComponentActivity() {
                     MYDataHubRoot(
                         prefs = prefs,
                         preferencesRepository = app.preferencesRepository,
-                        cacheManager = app.cacheManager
+                        cacheManager = app.cacheManager,
+                        weatherRepository = app.weatherRepository,
+                        fuelRepository = app.fuelRepository
                     )
                 }
             }

@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 1A (Lapisan API, Cache Rate-Limit & Repositori Cuaca/Gempa/Harga Minyak) SELESAI — Sedia sambung ke Fasa 1B
+Status       : Fasa 1 (1A + 1B) SELESAI — Sedia push untuk binaan & ujian APK Fasa 1
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -92,8 +92,10 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │                   │   ├── CategoriesScreen.kt
 │           │                   │   ├── CategoryPlaceholderScreen.kt
 │           │                   │   ├── DashboardScreen.kt
+│           │                   │   ├── FuelPriceScreen.kt
 │           │                   │   ├── SettingsScreen.kt
-│           │                   │   └── WatchlistScreen.kt
+│           │                   │   ├── WatchlistScreen.kt
+│           │                   │   └── WeatherQuakeScreen.kt
 │           │                   └── theme
 │           │                       └── Theme.kt
 │           └── res
@@ -131,16 +133,17 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
   * Sistem Butang Update Manual dalam app (Peraturan 8): Foreground Service dataSync + WakeLock + WifiLock + HTTP Range resume (skrin off selamat) & auto-install tanpa freeze.
 - Fasa 1A (MYDataHub_Fasa1A.zip):
-  * Membina klien HTTP berpusat DataGovApiClient.kt dengan pengawal had kadar Rust JNI (4 req/minit per bucket) dan sandaran cache zlib automatik apabila offline atau HTTP 429.
-  * Membina model & repositori Cuaca/Amaran/Gempa Bumi MET Malaysia (WeatherModels.kt, WeatherRepository.kt) termasuk kiraan jarak titik gempa dari lokasi pilihan pengguna menggunakan RustCore.haversineKm.
-  * Membina model & repositori Harga Minyak Mingguan (FuelModels.kt, FuelRepository.kt) untuk RON95, RON97, Diesel Semenanjung & Diesel Sabah/Sarawak/Labuan beserta perubahan mingguan dan data sejarah graf.
-  * Mengemas kini kamus dwibahasa BM/EN (AppStrings.kt), status aktif kategori Fasa 1 dalam CategoryRegistry.kt, dan pendaftaran repositori dalam MYDataHubApp.kt.
+  * Klien API berpusat DataGovApiClient.kt (Rust sliding-window rate limiter 4 req/minit + cache zlib).
+  * Model & repositori Cuaca/Amaran/Gempa MET Malaysia (WeatherModels.kt, WeatherRepository.kt + RustCore.haversineKm).
+  * Model & repositori Harga Minyak Mingguan (FuelModels.kt, FuelRepository.kt).
+  * Kemas kini AppStrings.kt (BM/EN), CategoryRegistry.kt & MYDataHubApp.kt.
+- Fasa 1B (MYDataHub_Fasa1B.zip):
+  * Skrin penuh Cuaca & Gempa Bumi (WeatherQuakeScreen.kt): 3 sub-tab (Ramalan 7 Hari + carian daerah lain, Amaran Cuaca berkod warna dwibahasa, Gempa Bumi dengan jarak Haversine Rust dari lokasi pengguna) + Pin ke Pantau.
+  * Skrin penuh Harga Minyak (FuelPriceScreen.kt): kad 4 jenis bahan api (RON95, RON97, Diesel Semenanjung, Diesel Sabah/Sarawak/Labuan) dengan petunjuk perubahan mingguan, graf garisan sejarah interaktif (Canvas natif: 3B/6B/1T & penapis siri), jadual 10 minggu terkini, dan pratonton PriceCatcher Fasa 2.
+  * Kemas kini DashboardScreen.kt (sepanduk amaran cuaca automatik, kad ringkasan Cuaca & Harga Minyak langsung, butang segar semula), MYDataHubRoot.kt (navigasi aktif Fasa 1 sambil kekalkan auto-install Peraturan 8), dan MainActivity.kt.
 
 [SEDANG DILAKSANAKAN]
-- Fasa 1B (Seterusnya — menunggu arahan pengguna untuk jana zip Fasa 1B):
-  * Skrin penuh Cuaca & Gempa Bumi (WeatherQuakeScreen.kt): kad hari ini Pagi/Petang/Malam, ramalan 7 hari, carian daerah lain, sub-tab Amaran berkod warna & Gempa Bumi (jarak Haversine Rust), serta butang Pin ke Pantau.
-  * Skrin penuh Harga Minyak (FuelPriceScreen.kt): kad RON95/RON97/Diesel Semenanjung/Diesel Sabah-Sarawak-Labuan dengan petunjuk naik/turun, graf garisan sejarah interaktif (3B / 6B / 1T), senarai sejarah mingguan, dan pratonton PriceCatcher Fasa 2.
-  * Mengemas kini DashboardScreen.kt (sepanduk amaran aktif, kad ringkasan Cuaca & Harga Minyak langsung), MYDataHubRoot.kt (laluan skrin aktif Fasa 1 sambil kekalkan auto-install Peraturan 8), dan MainActivity.kt.
+- Menunggu pengguna ekstrak MYDataHub_Fasa1B.zip, push ke GitHub untuk binaan APK Fasa 1 (boleh diuji terus menggunakan butang Update Manual dalam app sedia ada!), dan memberi arahan untuk Fasa 2.
 
 [DALAM PERANCANGAN]
 - Fasa 2 (Harga & Kos Sara Hidup Penuh):

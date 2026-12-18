@@ -1,0 +1,811 @@
+package com.muzrc.mydatahub.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Thunderstorm
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.preferences.AppLanguage
+import com.muzrc.mydatahub.core.preferences.PinnedItem
+import com.muzrc.mydatahub.core.preferences.UserPreferences
+import com.muzrc.mydatahub.core.registry.CategoryRegistry
+import com.muzrc.mydatahub.data.weather.EarthquakeItem
+import com.muzrc.mydatahub.data.weather.WarningSeverity
+import com.muzrc.mydatahub.data.weather.WeatherBundle
+import com.muzrc.mydatahub.data.weather.WeatherForecastDay
+import com.muzrc.mydatahub.data.weather.WeatherRepository
+import com.muzrc.mydatahub.data.weather.WeatherWarningItem
+import com.muzrc.mydatahub.ui.components.DataFeedStatus
+import com.muzrc.mydatahub.ui.components.DataStatusBanner
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WeatherQuakeScreen(
+    prefs: UserPreferences,
+    weatherBundle: WeatherBundle?,
+    isLoading: Boolean,
+    initialTab: Int = 0,
+    weatherRepository: WeatherRepository,
+    onRefresh: () -> Unit,
+    onBack: () -> Unit,
+    onTogglePin: (PinnedItem) -> Unit
+) {
+    val strings = LocalAppStrings.current
+    val scope = rememberCoroutineScope()
+
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
+    var searchInput by remember { mutableStateOf("") }
+    var customForecasts by remember { mutableStateOf<List<WeatherForecastDay>?>(null) }
+    var customStatus by remember { mutableStateOf<DataFeedStatus?>(null) }
+    var customQueryActive by remember { mutableStateOf<String?>(null) }
+    var isSearching by remember { mutableStateOf(false) }
+
+    val activeForecasts = customForecasts ?: weatherBundle?.forecasts.orEmpty()
+    val activeLocationName = customQueryActive
+        ?: weatherBundle?.districtMatchedName
+        ?: prefs.selectedDistrict
+    val activeStatus = when {
+        isSearching || isLoading -> DataFeedStatus.Loading
+        customStatus != null -> customStatus!!
+        weatherBundle != null -> weatherBundle.status
+        else -> DataFeedStatus.Loading
+    }
+
+    val warnings = weatherBundle?.warnings.orEmpty()
+    val earthquakes = weatherBundle?.earthquakes.orEmpty()
+
+    val pinId = "weather_${activeLocationName.lowercase().replace(" ", "_")}"
+    val isPinned = prefs.pinnedItems.any {
+        it.categoryId == CategoryRegistry.ID_WEATHER_QUAKE && it.id == pinId
+    }
+
+    val titleText = CategoryRegistry.findById(CategoryRegistry.ID_WEATHER_QUAKE)
+        ?.title(prefs.language) ?: "Cuaca & Gempa Bumi"
+
+    val alertTabLabel = if (warnings.isNotEmpty()) {
+        "${strings.weatherTabAlerts} (${warnings.size})"
+    } else {
+        strings.weatherTabAlerts
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(titleText, fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            val todaySummary = activeForecasts.firstOrNull()?.summaryForecast ?: "-"
+                            onTogglePin(
+                                PinnedItem(
+                                    id = pinId,
+                                    categoryId = CategoryRegistry.ID_WEATHER_QUAKE,
+                                    title = "$activeLocationName (${strings.weatherTodayTitle})",
+                                    subtitle = todaySummary
+                                )
+                            )
+                        }
+                    ) {
+                        Icon(
+                            Icons.Rounded.PushPin,
+                            contentDescription = if (isPinned) strings.unpinDistrictBtn else strings.pinDistrictBtn,
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            val activeCustom = customQueryActive
+                            if (activeCustom != null) {
+                                scope.launch {
+                                    isSearching = true
+                                    val (items, st) = weatherRepository.searchForecastByLocationName(
+                                        activeCustom,
+                                        forceRefresh = true
+                                    )
+                                    customForecasts = items
+                                    customStatus = st
+                                    isSearching = false
+                                }
+                            } else {
+                                onRefresh()
+                            }
+                        }
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = strings.dashboardRefreshBtn)
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text(strings.weatherTabForecast, maxLines = 1) }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text(alertTabLabel, maxLines = 1) }
+                )
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    text = { Text(strings.weatherTabQuakes, maxLines = 1) }
+                )
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    DataStatusBanner(
+                        status = activeStatus,
+                        onRetry = onRefresh
+                    )
+                }
+
+                when (selectedTab) {
+                    0 -> {
+                        // Search another Malaysian district/town
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = searchInput,
+                                    onValueChange = { searchInput = it },
+                                    singleLine = true,
+                                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                    placeholder = { Text(strings.weatherSearchHint) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            val q = searchInput.trim()
+                                            if (q.isNotEmpty()) {
+                                                scope.launch {
+                                                    isSearching = true
+                                                    val (items, st) = weatherRepository.searchForecastByLocationName(q)
+                                                    customQueryActive = items.firstOrNull()?.locationName ?: q
+                                                    customForecasts = items
+                                                    customStatus = st
+                                                    isSearching = false
+                                                }
+                                            }
+                                        },
+                                        enabled = searchInput.isNotBlank() && !isSearching,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(strings.weatherSearchBtn)
+                                    }
+                                    if (customQueryActive != null) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                searchInput = ""
+                                                customQueryActive = null
+                                                customForecasts = null
+                                                customStatus = null
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(strings.weatherResetLocationBtn)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (activeForecasts.isEmpty() && !isLoading && !isSearching) {
+                            item {
+                                Card(
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Text(
+                                        text = strings.weatherNoForecast,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+                            }
+                        } else if (activeForecasts.isNotEmpty()) {
+                            val today = activeForecasts.first()
+                            item {
+                                TodayWeatherHeroCard(
+                                    day = today,
+                                    locationLabel = activeLocationName
+                                )
+                            }
+
+                            item {
+                                Text(
+                                    text = strings.weatherSevenDayTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+
+                            items(activeForecasts, key = { "${it.locationId}_${it.date}" }) { day ->
+                                ForecastDayCard(day = day)
+                            }
+                        }
+                    }
+
+                    1 -> {
+                        if (warnings.isEmpty() && !isLoading) {
+                            item {
+                                Card(
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(18.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.CheckCircle,
+                                            contentDescription = null,
+                                            tint = Color(0xFF16A34A),
+                                            modifier = Modifier.size(28.dp)
+                                        )
+                                        Column {
+                                            Text(
+                                                text = strings.weatherNoWarningsTitle,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = strings.weatherNoWarningsBody,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            items(warnings, key = { it.id }) { warning ->
+                                WeatherWarningCard(warning = warning, language = prefs.language)
+                            }
+                        }
+                    }
+
+                    2 -> {
+                        if (earthquakes.isEmpty() && !isLoading) {
+                            item {
+                                Card(
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Text(
+                                        text = strings.weatherNoQuakes,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            items(earthquakes, key = { it.id }) { quake ->
+                                EarthquakeCard(
+                                    quake = quake,
+                                    userDistrictLabel = "${prefs.selectedDistrict}, ${prefs.selectedState}"
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (isLoading && activeForecasts.isEmpty() && selectedTab == 0) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(12.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayWeatherHeroCard(
+    day: WeatherForecastDay,
+    locationLabel: String
+) {
+    val strings = LocalAppStrings.current
+    val tempLabel = if (day.minTemp != null && day.maxTemp != null) {
+        "${day.minTemp}°C – ${day.maxTemp}°C"
+    } else {
+        "--"
+    }
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = locationLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Text(
+                        text = "${strings.weatherTodayTitle} • ${day.date}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = tempLabel,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = day.summaryForecast,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = weatherIconFor(day.summaryForecast),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PeriodSlot(
+                    label = strings.weatherMorning,
+                    forecast = day.morningForecast,
+                    icon = Icons.Rounded.WbTwilight,
+                    modifier = Modifier.weight(1f)
+                )
+                PeriodSlot(
+                    label = strings.weatherAfternoon,
+                    forecast = day.afternoonForecast,
+                    icon = Icons.Rounded.WbSunny,
+                    modifier = Modifier.weight(1f)
+                )
+                PeriodSlot(
+                    label = strings.weatherNight,
+                    forecast = day.nightForecast,
+                    icon = Icons.Rounded.NightsStay,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PeriodSlot(
+    label: String,
+    forecast: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = forecast,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun ForecastDayCard(day: WeatherForecastDay) {
+    val strings = LocalAppStrings.current
+    val tempLabel = if (day.minTemp != null && day.maxTemp != null) {
+        "${day.minTemp}° / ${day.maxTemp}°C"
+    } else {
+        "--"
+    }
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = weatherIconFor(day.summaryForecast),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column {
+                        Text(
+                            text = day.date,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = day.summaryForecast,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(
+                        text = tempLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            Text(
+                text = "${strings.weatherMorning}: ${day.morningForecast}  •  ${strings.weatherAfternoon}: ${day.afternoonForecast}  •  ${strings.weatherNight}: ${day.nightForecast}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeatherWarningCard(
+    warning: WeatherWarningItem,
+    language: AppLanguage
+) {
+    val strings = LocalAppStrings.current
+    val accent = when (warning.severityLevel) {
+        WarningSeverity.SEVERE -> Color(0xFFDC2626)
+        WarningSeverity.MODERATE -> Color(0xFFD97706)
+        WarningSeverity.ADVISORY -> Color(0xFF0284C7)
+    }
+
+    val title = if (language == AppLanguage.EN) warning.titleEn else warning.titleBm
+    val heading = if (language == AppLanguage.EN) warning.headingEn else warning.headingBm
+    val body = if (language == AppLanguage.EN) warning.textEn else warning.textBm
+    val instruction = if (language == AppLanguage.EN) warning.instructionEn else warning.instructionBm
+
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                color = accent.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Rounded.Bolt, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+                    Text(
+                        text = title,
+                        color = accent,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            if (heading.isNotBlank() && heading != title) {
+                Text(
+                    text = heading,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            if (body.isNotBlank()) {
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            if (instruction.isNotBlank()) {
+                Text(
+                    text = instruction,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (warning.issuedAt.isNotBlank() || warning.validTo.isNotBlank()) {
+                HorizontalDivider()
+                val timeText = buildString {
+                    if (warning.issuedAt.isNotBlank()) {
+                        append("${strings.weatherIssuedLabel}: ${warning.issuedAt}")
+                    }
+                    if (warning.validTo.isNotBlank()) {
+                        if (isNotEmpty()) append("  •  ")
+                        append("${strings.weatherValidLabel}: ${warning.validTo}")
+                    }
+                }
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EarthquakeCard(
+    quake: EarthquakeItem,
+    userDistrictLabel: String
+) {
+    val strings = LocalAppStrings.current
+    val magColor = when {
+        quake.magnitude >= 6.0 -> Color(0xFFDC2626)
+        quake.magnitude >= 5.0 -> Color(0xFFEA580C)
+        quake.magnitude >= 4.0 -> Color(0xFFD97706)
+        else -> Color(0xFF0284C7)
+    }
+
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(magColor.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "%.1f".format(quake.magnitude),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = magColor
+                    )
+                    Text(
+                        text = quake.magType,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = magColor
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = quake.location,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = quake.localDateTime,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (quake.depthKm != null) {
+                    Text(
+                        text = "${strings.quakeDepthLabel}: %.0f km".format(quake.depthKm),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (quake.distanceMyDesc.isNotBlank()) {
+                    Text(
+                        text = quake.distanceMyDesc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (quake.distanceFromUserKm != null) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${strings.quakeDistanceFromYou} ($userDistrictLabel): %.0f km".format(quake.distanceFromUserKm),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    Text(
+                        text = strings.quakeRustComputedTag,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun weatherIconFor(summary: String): ImageVector {
+    val s = summary.lowercase()
+    return when {
+        s.contains("ribut") || s.contains("thunder") || s.contains("petir") -> Icons.Rounded.Thunderstorm
+        s.contains("hujan") || s.contains("rain") || s.contains("shower") -> Icons.Rounded.WaterDrop
+        s.contains("tiada hujan") || s.contains("cerah") || s.contains("fair") || s.contains("sunny") -> Icons.Rounded.WbSunny
+        else -> Icons.Rounded.Cloud
+    }
+}

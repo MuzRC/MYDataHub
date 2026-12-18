@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,12 +38,19 @@ import com.muzrc.mydatahub.core.registry.CategoryRegistry
 import com.muzrc.mydatahub.core.updater.ApkInstallerHelper
 import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
+import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
+import com.muzrc.mydatahub.data.fuel.FuelRepository
+import com.muzrc.mydatahub.data.weather.WeatherBundle
+import com.muzrc.mydatahub.data.weather.WeatherRepository
 import com.muzrc.mydatahub.ui.components.LocationPickerDialog
 import com.muzrc.mydatahub.ui.screens.CategoriesScreen
 import com.muzrc.mydatahub.ui.screens.CategoryPlaceholderScreen
 import com.muzrc.mydatahub.ui.screens.DashboardScreen
+import com.muzrc.mydatahub.ui.screens.FuelPriceScreen
 import com.muzrc.mydatahub.ui.screens.SettingsScreen
 import com.muzrc.mydatahub.ui.screens.WatchlistScreen
+import com.muzrc.mydatahub.ui.screens.WeatherQuakeScreen
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -68,7 +76,9 @@ private data class BottomTab(
 fun MYDataHubRoot(
     prefs: UserPreferences,
     preferencesRepository: UserPreferencesRepository,
-    cacheManager: LocalCacheManager
+    cacheManager: LocalCacheManager,
+    weatherRepository: WeatherRepository,
+    fuelRepository: FuelRepository
 ) {
     val strings = LocalAppStrings.current
     val navController = rememberNavController()
@@ -78,6 +88,73 @@ fun MYDataHubRoot(
     val updateState by UpdateStateHolder.state.collectAsState()
     var showLocationDialog by remember { mutableStateOf(false) }
 
+    // Shared Phase 1 live state (auto-refreshed when location changes, backed by Rust zlib cache)
+    var weatherBundle by remember { mutableStateOf<WeatherBundle?>(null) }
+    var fuelBundle by remember { mutableStateOf<FuelPriceBundle?>(null) }
+    var isWeatherLoading by remember { mutableStateOf(false) }
+    var isFuelLoading by remember { mutableStateOf(false) }
+    var weatherInitialTab by remember { mutableIntStateOf(0) }
+
+    fun loadWeather(forceRefresh: Boolean) {
+        scope.launch {
+            isWeatherLoading = true
+            weatherBundle = weatherRepository.loadWeatherBundle(
+                state = prefs.selectedState,
+                district = prefs.selectedDistrict,
+                forceRefresh = forceRefresh
+            )
+            isWeatherLoading = false
+        }
+    }
+
+    fun loadFuel(forceRefresh: Boolean) {
+        scope.launch {
+            isFuelLoading = true
+            fuelBundle = fuelRepository.loadFuelPrices(forceRefresh = forceRefresh)
+            isFuelLoading = false
+        }
+    }
+
+    fun loadDashboardAll(forceRefresh: Boolean) {
+        scope.launch {
+            isWeatherLoading = true
+            isFuelLoading = true
+            val wJob = async {
+                weatherRepository.loadWeatherBundle(
+                    state = prefs.selectedState,
+                    district = prefs.selectedDistrict,
+                    forceRefresh = forceRefresh
+                )
+            }
+            val fJob = async {
+                fuelRepository.loadFuelPrices(forceRefresh = forceRefresh)
+            }
+            weatherBundle = wJob.await()
+            fuelBundle = fJob.await()
+            isWeatherLoading = false
+            isFuelLoading = false
+        }
+    }
+
+    // Automatically reload weather when user switches global state/district
+    LaunchedEffect(prefs.selectedState, prefs.selectedDistrict) {
+        isWeatherLoading = true
+        weatherBundle = weatherRepository.loadWeatherBundle(
+            state = prefs.selectedState,
+            district = prefs.selectedDistrict,
+            forceRefresh = false
+        )
+        isWeatherLoading = false
+    }
+
+    // Load weekly fuel prices once on app start (served from cache if still fresh)
+    LaunchedEffect(Unit) {
+        isFuelLoading = true
+        fuelBundle = fuelRepository.loadFuelPrices(forceRefresh = false)
+        isFuelLoading = false
+    }
+
+    // Rule 8: If APK download finished while screen was off, auto-launch system installer cleanly on resume
     LaunchedEffect(updateState) {
         val state = updateState
         if (state is UpdateUiState.ReadyToInstall && !state.autoInstallLaunched) {
@@ -149,8 +226,19 @@ fun MYDataHubRoot(
                 DashboardScreen(
                     prefs = prefs,
                     updateState = updateState,
+                    weatherBundle = weatherBundle,
+                    fuelBundle = fuelBundle,
+                    isRefreshing = isWeatherLoading || isFuelLoading,
+                    onRefresh = { loadDashboardAll(forceRefresh = true) },
                     onOpenLocationPicker = { showLocationDialog = true },
-                    onOpenCategory = { id -> navController.navigate(Routes.categoryDetail(id)) },
+                    onOpenCategory = { id ->
+                        weatherInitialTab = 0
+                        navController.navigate(Routes.categoryDetail(id))
+                    },
+                    onOpenWeatherWarnings = {
+                        weatherInitialTab = 1
+                        navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
+                    },
                     onOpenSettingsUpdate = { navigateTopLevel(Routes.SETTINGS) }
                 )
             }
@@ -158,14 +246,20 @@ fun MYDataHubRoot(
             composable(Routes.CATEGORIES) {
                 CategoriesScreen(
                     prefs = prefs,
-                    onOpenCategory = { id -> navController.navigate(Routes.categoryDetail(id)) }
+                    onOpenCategory = { id ->
+                        weatherInitialTab = 0
+                        navController.navigate(Routes.categoryDetail(id))
+                    }
                 )
             }
 
             composable(Routes.WATCHLIST) {
                 WatchlistScreen(
                     prefs = prefs,
-                    onOpenCategory = { id -> navController.navigate(Routes.categoryDetail(id)) },
+                    onOpenCategory = { id ->
+                        weatherInitialTab = 0
+                        navController.navigate(Routes.categoryDetail(id))
+                    },
                     onRemovePin = { pin ->
                         scope.launch { preferencesRepository.removePin(pin.categoryId, pin.id) }
                     }
@@ -189,15 +283,47 @@ fun MYDataHubRoot(
 
             composable(Routes.CATEGORY_DETAIL) { entry ->
                 val catId = entry.arguments?.getString("categoryId").orEmpty()
-                val mod = CategoryRegistry.findById(catId) ?: CategoryRegistry.allModules.first()
-                CategoryPlaceholderScreen(
-                    module = mod,
-                    prefs = prefs,
-                    onBack = { navController.popBackStack() },
-                    onTogglePin = { item ->
-                        scope.launch { preferencesRepository.togglePin(item) }
+                when (catId) {
+                    CategoryRegistry.ID_WEATHER_QUAKE -> {
+                        WeatherQuakeScreen(
+                            prefs = prefs,
+                            weatherBundle = weatherBundle,
+                            isLoading = isWeatherLoading,
+                            initialTab = weatherInitialTab,
+                            weatherRepository = weatherRepository,
+                            onRefresh = { loadWeather(forceRefresh = true) },
+                            onBack = { navController.popBackStack() },
+                            onTogglePin = { item ->
+                                scope.launch { preferencesRepository.togglePin(item) }
+                            }
+                        )
                     }
-                )
+
+                    CategoryRegistry.ID_PRICES_COST -> {
+                        FuelPriceScreen(
+                            prefs = prefs,
+                            fuelBundle = fuelBundle,
+                            isLoading = isFuelLoading,
+                            onRefresh = { loadFuel(forceRefresh = true) },
+                            onBack = { navController.popBackStack() },
+                            onTogglePin = { item ->
+                                scope.launch { preferencesRepository.togglePin(item) }
+                            }
+                        )
+                    }
+
+                    else -> {
+                        val mod = CategoryRegistry.findById(catId) ?: CategoryRegistry.allModules.first()
+                        CategoryPlaceholderScreen(
+                            module = mod,
+                            prefs = prefs,
+                            onBack = { navController.popBackStack() },
+                            onTogglePin = { item ->
+                                scope.launch { preferencesRepository.togglePin(item) }
+                            }
+                        )
+                    }
+                }
             }
         }
     }
