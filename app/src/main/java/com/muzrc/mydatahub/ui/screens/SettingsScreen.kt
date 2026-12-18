@@ -69,6 +69,7 @@ import com.muzrc.mydatahub.core.updater.UpdateDownloadService
 import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
+import com.muzrc.mydatahub.data.vehicles.VehiclesRepository
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -78,6 +79,7 @@ fun SettingsScreen(
     updateState: UpdateUiState,
     cacheManager: LocalCacheManager,
     priceCatcherRepository: PriceCatcherRepository,
+    vehiclesRepository: VehiclesRepository,
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeChange: (AppThemeMode) -> Unit,
     onAutoSyncChange: (Boolean) -> Unit,
@@ -95,6 +97,7 @@ fun SettingsScreen(
 
     var cacheSizeBytes by remember { mutableLongStateOf(0L) }
     var pcStorageBytes by remember { mutableLongStateOf(0L) }
+    var jpjStorageBytes by remember { mutableLongStateOf(0L) }
     var cacheStatusMsg by remember { mutableStateOf<String?>(null) }
     var testNotifMsg by remember { mutableStateOf<String?>(null) }
     var pendingDownloadInfo by remember { mutableStateOf<RemoteVersionInfo?>(null) }
@@ -116,6 +119,7 @@ fun SettingsScreen(
     LaunchedEffect(Unit) {
         cacheSizeBytes = cacheManager.getCacheSizeBytes()
         pcStorageBytes = priceCatcherRepository.getStorageUsageBytes()
+        jpjStorageBytes = vehiclesRepository.getStorageUsageBytes()
         hasNotifPermission = AppNotificationHelper.hasNotificationPermission(context)
     }
 
@@ -597,6 +601,11 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Text(
+                        text = "${strings.vehJpjStorageLabel}: ${formatBytes(jpjStorageBytes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     if (cacheStatusMsg != null) {
                         Text(
                             text = cacheStatusMsg.orEmpty(),
@@ -609,8 +618,11 @@ fun SettingsScreen(
                             scope.launch {
                                 cacheManager.clearAll()
                                 priceCatcherRepository.clearAllData()
+                                vehiclesRepository.clearAllData()
                                 cacheSizeBytes = cacheManager.getCacheSizeBytes()
                                 pcStorageBytes = priceCatcherRepository.getStorageUsageBytes()
+                                jpjStorageBytes = vehiclesRepository.getStorageUsageBytes()
+        jpjStorageBytes = vehiclesRepository.getStorageUsageBytes()
                                 cacheStatusMsg = strings.cacheClearedMsg
                             }
                         },

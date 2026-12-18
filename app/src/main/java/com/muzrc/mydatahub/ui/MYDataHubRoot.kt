@@ -52,7 +52,10 @@ import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
 import com.muzrc.mydatahub.data.fuel.FuelRepository
+import com.muzrc.mydatahub.data.economy.EconomyRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
+import com.muzrc.mydatahub.data.transit.TransitRepository
+import com.muzrc.mydatahub.data.vehicles.VehiclesRepository
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 import com.muzrc.mydatahub.data.weather.WeatherRepository
 import com.muzrc.mydatahub.ui.components.FloatingUpdateBanner
@@ -63,6 +66,9 @@ import com.muzrc.mydatahub.ui.screens.DashboardScreen
 import com.muzrc.mydatahub.ui.screens.FuelPriceScreen
 import com.muzrc.mydatahub.ui.screens.SettingsScreen
 import com.muzrc.mydatahub.ui.screens.WatchlistScreen
+import com.muzrc.mydatahub.ui.screens.EconomyFinanceScreen
+import com.muzrc.mydatahub.ui.screens.TransitGtfsScreen
+import com.muzrc.mydatahub.ui.screens.VehiclesTransportScreen
 import com.muzrc.mydatahub.ui.screens.WeatherQuakeScreen
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -94,6 +100,9 @@ fun MYDataHubRoot(
     weatherRepository: WeatherRepository,
     fuelRepository: FuelRepository,
     priceCatcherRepository: PriceCatcherRepository,
+    transitRepository: TransitRepository,
+    economyRepository: EconomyRepository,
+    vehiclesRepository: VehiclesRepository,
     pendingNavTarget: String?,
     onNavTargetConsumed: () -> Unit
 ) {
@@ -377,6 +386,7 @@ fun MYDataHubRoot(
                         updateState = updateState,
                         cacheManager = cacheManager,
                         priceCatcherRepository = priceCatcherRepository,
+                        vehiclesRepository = vehiclesRepository,
                         onLanguageChange = { lang ->
                             scope.launch { preferencesRepository.setLanguage(lang) }
                         },
@@ -433,7 +443,41 @@ fun MYDataHubRoot(
                                 isLoading = isFuelLoading,
                                 initialTab = pricesInitialTab,
                                 priceCatcherRepository = priceCatcherRepository,
+                        vehiclesRepository = vehiclesRepository,
                                 onRefresh = { loadFuel(forceRefresh = true) },
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
+                        CategoryRegistry.ID_TRANSIT_GTFS -> {
+                            TransitGtfsScreen(
+                                prefs = prefs,
+                                transitRepository = transitRepository,
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
+                        CategoryRegistry.ID_ECONOMY_FINANCE -> {
+                            EconomyFinanceScreen(
+                                prefs = prefs,
+                                economyRepository = economyRepository,
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
+                        CategoryRegistry.ID_VEHICLES_JPJ -> {
+                            VehiclesTransportScreen(
+                                prefs = prefs,
+                                vehiclesRepository = vehiclesRepository,
                                 onBack = { navController.popBackStack() },
                                 onTogglePin = { item ->
                                     scope.launch { preferencesRepository.togglePin(item) }

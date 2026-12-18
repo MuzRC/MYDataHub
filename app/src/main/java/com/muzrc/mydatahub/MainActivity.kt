@@ -50,6 +50,9 @@ class MainActivity : ComponentActivity() {
                         weatherRepository = app.weatherRepository,
                         fuelRepository = app.fuelRepository,
                         priceCatcherRepository = app.priceCatcherRepository,
+                        transitRepository = app.transitRepository,
+                        economyRepository = app.economyRepository,
+                        vehiclesRepository = app.vehiclesRepository,
                         pendingNavTarget = pendingTarget,
                         onNavTargetConsumed = { pendingNavTargetFlow.value = null }
                     )
