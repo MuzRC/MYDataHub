@@ -1,0 +1,661 @@
+package com.muzrc.mydatahub.ui.screens
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.ChildFriendly
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.preferences.PinnedItem
+import com.muzrc.mydatahub.core.preferences.UserPreferences
+import com.muzrc.mydatahub.core.registry.CategoryRegistry
+import com.muzrc.mydatahub.data.demography.DemographyBundle
+import com.muzrc.mydatahub.data.demography.DemographyRepository
+import com.muzrc.mydatahub.data.demography.DistrictHouseholdItem
+import com.muzrc.mydatahub.data.demography.DistrictPopulationItem
+import com.muzrc.mydatahub.ui.components.DataFeedStatus
+import com.muzrc.mydatahub.ui.components.DataStatusBanner
+import com.muzrc.mydatahub.ui.components.StatKpiCardTemplate
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DemographyScreen(
+    prefs: UserPreferences,
+    demographyRepository: DemographyRepository,
+    onBack: () -> Unit,
+    onTogglePin: (PinnedItem) -> Unit
+) {
+    val strings = LocalAppStrings.current
+    val scope = rememberCoroutineScope()
+
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var bundle by remember { mutableStateOf<DemographyBundle?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    fun loadDemography(forceRefresh: Boolean) {
+        scope.launch {
+            isLoading = true
+            bundle = demographyRepository.loadDemographyBundle(
+                state = prefs.selectedState,
+                district = prefs.selectedDistrict,
+                forceRefresh = forceRefresh
+            )
+            isLoading = false
+        }
+    }
+
+    LaunchedEffect(prefs.selectedState, prefs.selectedDistrict) {
+        loadDemography(forceRefresh = false)
+    }
+
+    val pinId = "demo_${prefs.selectedState.lowercase().replace(" ", "_")}"
+    val isPinned = prefs.pinnedItems.any {
+        it.categoryId == CategoryRegistry.ID_DEMOGRAPHY && it.id == pinId
+    }
+
+    val status = when {
+        isLoading -> DataFeedStatus.Loading
+        bundle != null -> bundle!!.status
+        else -> DataFeedStatus.Loading
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(strings.demoTitle, fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            val popVal = bundle?.totalStatePopThousands ?: 0.0
+                            val sub = if (popVal > 0.0) {
+                                "${prefs.selectedState}: ${formatThousands(popVal)} (${bundle?.latestPopYear.orEmpty()})"
+                            } else {
+                                "${prefs.selectedDistrict}, ${prefs.selectedState}"
+                            }
+                            onTogglePin(
+                                PinnedItem(
+                                    id = pinId,
+                                    categoryId = CategoryRegistry.ID_DEMOGRAPHY,
+                                    title = "${strings.demoTitle} (${prefs.selectedState})",
+                                    subtitle = sub
+                                )
+                            )
+                        }
+                    ) {
+                        Icon(
+                            Icons.Rounded.PushPin,
+                            contentDescription = null,
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = { loadDemography(forceRefresh = true) }) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = strings.dashboardRefreshBtn)
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            TabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text(strings.demoTabPop, maxLines = 1) }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text(strings.demoTabHousehold, maxLines = 1) }
+                )
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    text = { Text(strings.demoTabBirths, maxLines = 1) }
+                )
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    DataStatusBanner(
+                        status = status,
+                        onRetry = { loadDemography(forceRefresh = true) }
+                    )
+                }
+
+                if (isLoading && bundle == null) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                } else {
+                    val data = bundle
+                    when (selectedTab) {
+                        0 -> {
+                            val ranking = data?.districtPopRanking.orEmpty()
+                            if (ranking.isEmpty()) {
+                                item { EmptyDemoCard(strings.demoNoData) }
+                            } else {
+                                item {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        StatKpiCardTemplate(
+                                            label = "${strings.demoStatePopLabel} (${prefs.selectedState})",
+                                            value = formatThousands(data?.totalStatePopThousands ?: 0.0),
+                                            deltaText = data?.latestPopYear?.ifBlank { null } ?: "OpenDOSM",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        val act = data?.activeDistrictPop
+                                        StatKpiCardTemplate(
+                                            label = "${strings.demoDistrictPopLabel} (${act?.district ?: prefs.selectedDistrict})",
+                                            value = if (act != null) formatThousands(act.populationThousands) else "--",
+                                            deltaText = act?.date?.take(4) ?: "",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+
+                                val trend = data?.activeDistrictPopTrend.orEmpty()
+                                if (trend.size >= 2) {
+                                    item {
+                                        DemoLineChartCard(
+                                            title = "${strings.demoPopTrendTitle} — ${data?.activeDistrictPop?.district ?: prefs.selectedDistrict}",
+                                            points = trend.map { it.date.take(4) to it.populationThousands },
+                                            lineColor = Color(0xFF8B5CF6),
+                                            valueFormat = "%.1fk"
+                                        )
+                                    }
+                                }
+
+                                item {
+                                    DistrictPopulationBarCard(
+                                        title = "${strings.demoDistrictRankingTitle} (${data?.latestPopYear.orEmpty()})",
+                                        items = ranking,
+                                        highlightDistrict = data?.activeDistrictPop?.district ?: prefs.selectedDistrict
+                                    )
+                                }
+                            }
+                        }
+
+                        1 -> {
+                            val households = data?.districtHouseholds.orEmpty()
+                            val activeH = data?.activeDistrictHousehold
+                            if (households.isEmpty()) {
+                                item { EmptyDemoCard(strings.demoNoData) }
+                            } else {
+                                if (activeH != null) {
+                                    item {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.LocationOn,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Text(
+                                                    text = "${activeH.district}, ${prefs.selectedState} • HIES ${activeH.date.take(4)}",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    item {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            StatKpiCardTemplate(
+                                                label = strings.demoIncomeMedianLabel,
+                                                value = formatRmInt(activeH.incomeMedianRm),
+                                                deltaText = "OpenDOSM HIES",
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            StatKpiCardTemplate(
+                                                label = strings.demoIncomeMeanLabel,
+                                                value = formatRmInt(activeH.incomeMeanRm),
+                                                deltaText = activeH.date.take(4),
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+
+                                    item {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            StatKpiCardTemplate(
+                                                label = strings.demoExpenditureLabel,
+                                                value = formatRmInt(activeH.expenditureMeanRm),
+                                                deltaText = "/ bulan",
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            val giniStr = activeH.gini?.let { "%.3f".format(it) } ?: "--"
+                                            val povStr = activeH.povertyRate?.let { "%.1f%%".format(it) } ?: "--"
+                                            StatKpiCardTemplate(
+                                                label = strings.demoGiniPovertyLabel,
+                                                value = giniStr,
+                                                deltaText = "Kemiskinan: $povStr",
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                items(households, key = { it.district }) { h ->
+                                    HouseholdDistrictCard(
+                                        item = h,
+                                        isActive = activeH != null && h.district.equals(activeH.district, true)
+                                    )
+                                }
+                            }
+                        }
+
+                        2 -> {
+                            val births = data?.recentBirthsAscending.orEmpty()
+                            if (births.isEmpty()) {
+                                item { EmptyDemoCard(strings.demoNoData) }
+                            } else {
+                                val latest = births.last()
+                                val last30 = births.takeLast(30)
+                                val avg30 = if (last30.isNotEmpty()) last30.map { it.births }.average() else 0.0
+
+                                item {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        StatKpiCardTemplate(
+                                            label = strings.demoLatestBirthsLabel,
+                                            value = formatIntCount(latest.births),
+                                            deltaText = latest.date,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        StatKpiCardTemplate(
+                                            label = strings.demoAvgBirthsLabel,
+                                            value = formatIntCount(avg30.toLong()),
+                                            deltaText = "JPN / data.gov.my",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+
+                                if (last30.size >= 2) {
+                                    item {
+                                        DemoLineChartCard(
+                                            title = strings.demoDailyBirthsTitle,
+                                            points = last30.map { it.date to it.births.toDouble() },
+                                            lineColor = Color(0xFF14B8A6),
+                                            valueFormat = "%.0f"
+                                        )
+                                    }
+                                }
+
+                                item {
+                                    Card(
+                                        shape = RoundedCornerShape(18.dp),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(Icons.Rounded.ChildFriendly, contentDescription = null, tint = Color(0xFF14B8A6), modifier = Modifier.size(18.dp))
+                                                Text(strings.demoTabBirths, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                            }
+                                            HorizontalDivider()
+                                            births.takeLast(14).reversed().forEach { pt ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Text(pt.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(formatIntCount(pt.births), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(10.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DistrictPopulationBarCard(
+    title: String,
+    items: List<DistrictPopulationItem>,
+    highlightDistrict: String
+) {
+    val maxVal = items.maxOfOrNull { it.populationThousands }?.coerceAtLeast(0.1) ?: 1.0
+    val accent = Color(0xFF8B5CF6)
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.Groups, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            }
+            items.forEach { item ->
+                val isUser = item.district.equals(highlightDistrict, ignoreCase = true)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = item.district,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = if (isUser) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = formatThousands(item.populationThousands),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { (item.populationThousands / maxVal).toFloat().coerceIn(0f, 1f) },
+                        color = if (isUser) MaterialTheme.colorScheme.primary else accent,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HouseholdDistrictCard(
+    item: DistrictHouseholdItem,
+    isActive: Boolean
+) {
+    val strings = LocalAppStrings.current
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isActive) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF8B5CF6).copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.AccountBalanceWallet,
+                    contentDescription = null,
+                    tint = Color(0xFF8B5CF6),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = item.district,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "${strings.demoIncomeMeanLabel}: ${formatRmInt(item.incomeMeanRm)} • ${strings.demoExpenditureLabel}: ${formatRmInt(item.expenditureMeanRm)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = formatRmInt(item.incomeMedianRm),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = strings.demoIncomeMedianLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DemoLineChartCard(
+    title: String,
+    points: List<Pair<String, Double>>,
+    lineColor: Color,
+    valueFormat: String
+) {
+    val rawMin = points.minOf { it.second }
+    val rawMax = points.maxOf { it.second }
+    val pad = ((rawMax - rawMin) * 0.15).coerceAtLeast(1.0)
+    val yMin = (rawMin - pad).coerceAtLeast(0.0)
+    val yMax = rawMax + pad
+    val ySpan = (yMax - yMin).coerceAtLeast(1.0)
+    val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier
+                        .height(160.dp)
+                        .padding(end = 6.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(valueFormat.format(yMax), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(valueFormat.format((yMin + yMax) / 2.0), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(valueFormat.format(yMin), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Canvas(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(160.dp)
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    for (i in 0..2) {
+                        val y = h * (i / 2f)
+                        drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1.5f)
+                    }
+                    val stepX = if (points.size > 1) w / (points.size - 1).toFloat() else w
+                    val path = Path()
+                    var lastPt: Offset? = null
+                    points.forEachIndexed { idx, (_, v) ->
+                        val x = idx * stepX
+                        val norm = ((v - yMin) / ySpan).toFloat().coerceIn(0f, 1f)
+                        val y = h - (norm * h)
+                        val pt = Offset(x, y)
+                        if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        lastPt = pt
+                    }
+                    drawPath(
+                        path = path,
+                        color = lineColor,
+                        style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                    lastPt?.let { drawCircle(color = lineColor, radius = 8f, center = it) }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 38.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(points.first().first, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(points.last().first, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyDemoCard(message: String) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+private fun formatThousands(thousands: Double): String {
+    return if (thousands >= 1000.0) {
+        "%.2f Juta".format(thousands / 1000.0)
+    } else {
+        "%.1fk".format(thousands)
+    }
+}
+
+private fun formatRmInt(value: Double?): String {
+    if (value == null) return "--"
+    return "RM ${NumberFormat.getIntegerInstance(Locale.US).format(value.toLong())}"
+}
+
+private fun formatIntCount(value: Long): String =
+    NumberFormat.getIntegerInstance(Locale.US).format(value)

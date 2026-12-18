@@ -52,9 +52,12 @@ import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
 import com.muzrc.mydatahub.data.fuel.FuelRepository
+import com.muzrc.mydatahub.data.demography.DemographyRepository
 import com.muzrc.mydatahub.data.economy.EconomyRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
 import com.muzrc.mydatahub.data.transit.TransitRepository
+import com.muzrc.mydatahub.data.safety.PublicSafetyRepository
+import com.muzrc.mydatahub.data.social.HealthEducationRepository
 import com.muzrc.mydatahub.data.vehicles.VehiclesRepository
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 import com.muzrc.mydatahub.data.weather.WeatherRepository
@@ -66,7 +69,10 @@ import com.muzrc.mydatahub.ui.screens.DashboardScreen
 import com.muzrc.mydatahub.ui.screens.FuelPriceScreen
 import com.muzrc.mydatahub.ui.screens.SettingsScreen
 import com.muzrc.mydatahub.ui.screens.WatchlistScreen
+import com.muzrc.mydatahub.ui.screens.DemographyScreen
 import com.muzrc.mydatahub.ui.screens.EconomyFinanceScreen
+import com.muzrc.mydatahub.ui.screens.HealthEducationScreen
+import com.muzrc.mydatahub.ui.screens.PublicSafetyScreen
 import com.muzrc.mydatahub.ui.screens.TransitGtfsScreen
 import com.muzrc.mydatahub.ui.screens.VehiclesTransportScreen
 import com.muzrc.mydatahub.ui.screens.WeatherQuakeScreen
@@ -103,6 +109,9 @@ fun MYDataHubRoot(
     transitRepository: TransitRepository,
     economyRepository: EconomyRepository,
     vehiclesRepository: VehiclesRepository,
+    demographyRepository: DemographyRepository,
+    publicSafetyRepository: PublicSafetyRepository,
+    healthEducationRepository: HealthEducationRepository,
     pendingNavTarget: String?,
     onNavTargetConsumed: () -> Unit
 ) {
@@ -477,6 +486,39 @@ fun MYDataHubRoot(
                             VehiclesTransportScreen(
                                 prefs = prefs,
                                 vehiclesRepository = vehiclesRepository,
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
+                        CategoryRegistry.ID_DEMOGRAPHY -> {
+                            DemographyScreen(
+                                prefs = prefs,
+                                demographyRepository = demographyRepository,
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
+                        CategoryRegistry.ID_PUBLIC_SAFETY -> {
+                            PublicSafetyScreen(
+                                prefs = prefs,
+                                publicSafetyRepository = publicSafetyRepository,
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
+                        CategoryRegistry.ID_HEALTH_EDUCATION -> {
+                            HealthEducationScreen(
+                                prefs = prefs,
+                                healthEducationRepository = healthEducationRepository,
                                 onBack = { navController.popBackStack() },
                                 onTogglePin = { item ->
                                     scope.launch { preferencesRepository.togglePin(item) }
