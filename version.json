@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.28",
-  "versionCode": 28,
-  "releaseNotes": "- Paparan aplikasi kini lebih luas tanpa gangguan pada skrin Demografi, Keselamatan Awam, dan Kesihatan & Pendidikan.\n- Masalah paparan maklumat Keselamatan Awam dan Kesihatan & Pendidikan telah berjaya diselesaikan.\n- Prestasi aplikasi dipertingkatkan untuk berjalan dengan lebih lancar dan stabil.",
-  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.28/MYDataHub-v1.0.28-signed.apk",
-  "updatedAt": "2026-12-18T04:30:50.452937+00:00"
+  "latestVersion": "1.0.30",
+  "versionCode": 30,
+  "releaseNotes": "- Menambah kategori Alam Sekitar & Utiliti, serta Sains, Digital & Kamus, menjadikan jumlah keseluruhan 10 kategori kini lengkap digunakan.\n- Kemas kini aplikasi ke versi terkini untuk pengalaman yang lebih lancar dan stabil.",
+  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.30/MYDataHub-v1.0.30-signed.apk",
+  "updatedAt": "2026-12-18T04:56:47.915636+00:00"
 }
