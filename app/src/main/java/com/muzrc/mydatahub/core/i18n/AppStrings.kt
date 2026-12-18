@@ -266,6 +266,35 @@ interface AppStrings {
     val eduPrimarySecondaryFormat: String
     val eduDistrictListTitle: String
     val eduNoData: String
+    // Phase 5: Environment & Utilities + Science, Digital & Lookup Codes
+    val envTitle: String
+    val envTabWater: String
+    val envTabEnergyAir: String
+    val envWaterConsLabel: String
+    val envWaterProdLabel: String
+    val envDomesticNonDomFormat: String
+    val envWaterTrendTitle: String
+    val envWaterRankingTitle: String
+    val envWaterNoData: String
+    val envElecTotalLabel: String
+    val envElecTrendTitle: String
+    val envElecSectorTitle: String
+    val envAirPollutantsTitle: String
+    val envEnergyNoData: String
+    val digTitle: String
+    val digTabIct: String
+    val digTabCodes: String
+    val digInternetLabel: String
+    val digMobileLabel: String
+    val digComputerLabel: String
+    val digBroadbandLabel: String
+    val digIndicatorsTitle: String
+    val digNoData: String
+    val digCodeSearchHint: String
+    val digMsicLabel: String
+    val digMcoicopLabel: String
+    val digBuiltInRefBadge: String
+    val digNoCodesFound: String
 }
 
 object StringsBM : AppStrings {
@@ -516,6 +545,34 @@ object StringsBM : AppStrings {
     override val eduPrimarySecondaryFormat: String = "Rendah %s • Menengah %s"
     override val eduDistrictListTitle: String = "Sekolah & Enrolmen Mengikut Daerah"
     override val eduNoData: String = "Data pendidikan belum dapat dimuatkan."
+    override val envTitle: String = "Alam Sekitar & Utiliti"
+    override val envTabWater: String = "Bekalan Air"
+    override val envTabEnergyAir: String = "Tenaga & Udara"
+    override val envWaterConsLabel: String = "Penggunaan Air"
+    override val envWaterProdLabel: String = "Pengeluaran Air"
+    override val envDomesticNonDomFormat: String = "Domestik %s • Bukan Domestik %s"
+    override val envWaterTrendTitle: String = "Trend Penggunaan Air Negeri (MLD)"
+    override val envWaterRankingTitle: String = "Penggunaan Air Mengikut Negeri (MLD)"
+    override val envWaterNoData: String = "Data bekalan air belum dapat dimuatkan."
+    override val envElecTotalLabel: String = "Penggunaan Elektrik"
+    override val envElecTrendTitle: String = "Trend Penggunaan Elektrik (GWh)"
+    override val envElecSectorTitle: String = "Pecahan Mengikut Sektor"
+    override val envAirPollutantsTitle: String = "Purata Bahan Pencemar Udara"
+    override val envEnergyNoData: String = "Data tenaga & alam sekitar belum dapat dimuatkan."
+    override val digTitle: String = "Sains, Digital & Kamus"
+    override val digTabIct: String = "Digital & ICT"
+    override val digTabCodes: String = "Kamus Kod"
+    override val digInternetLabel: String = "Akses Internet"
+    override val digMobileLabel: String = "Telefon Bimbit"
+    override val digComputerLabel: String = "Akses Komputer"
+    override val digBroadbandLabel: String = "Jalur Lebar"
+    override val digIndicatorsTitle: String = "Indikator Akses ICT Isi Rumah (%)"
+    override val digNoData: String = "Data akses ICT belum dapat dimuatkan."
+    override val digCodeSearchHint: String = "Cari kod atau keterangan (cth: sawit, 62010, makanan)..."
+    override val digMsicLabel: String = "MSIC (Industri)"
+    override val digMcoicopLabel: String = "MCOICOP (Perbelanjaan)"
+    override val digBuiltInRefBadge: String = "Mod Rujukan Pantas DOSM"
+    override val digNoCodesFound: String = "Tiada kod sepadan ditemui."
 }
 
 object StringsEN : AppStrings {
@@ -766,6 +823,34 @@ object StringsEN : AppStrings {
     override val eduPrimarySecondaryFormat: String = "Primary %s • Secondary %s"
     override val eduDistrictListTitle: String = "Schools & Enrolment by District"
     override val eduNoData: String = "Unable to load education data yet."
+    override val envTitle: String = "Environment & Utilities"
+    override val envTabWater: String = "Water Supply"
+    override val envTabEnergyAir: String = "Energy & Air"
+    override val envWaterConsLabel: String = "Water Usage"
+    override val envWaterProdLabel: String = "Water Output"
+    override val envDomesticNonDomFormat: String = "Domestic %s • Non-Domestic %s"
+    override val envWaterTrendTitle: String = "State Water Usage Trend (MLD)"
+    override val envWaterRankingTitle: String = "Water Usage by State (MLD)"
+    override val envWaterNoData: String = "Unable to load water utility data yet."
+    override val envElecTotalLabel: String = "Electricity Usage"
+    override val envElecTrendTitle: String = "Electricity Consumption Trend (GWh)"
+    override val envElecSectorTitle: String = "Breakdown by Sector"
+    override val envAirPollutantsTitle: String = "Average Air Pollutant Levels"
+    override val envEnergyNoData: String = "Unable to load energy & air quality data yet."
+    override val digTitle: String = "Science, Digital & Codes"
+    override val digTabIct: String = "Digital & ICT"
+    override val digTabCodes: String = "Code Lookup"
+    override val digInternetLabel: String = "Internet Access"
+    override val digMobileLabel: String = "Mobile Phone"
+    override val digComputerLabel: String = "Computer Access"
+    override val digBroadbandLabel: String = "Broadband"
+    override val digIndicatorsTitle: String = "Household ICT Access Indicators (%)"
+    override val digNoData: String = "Unable to load ICT access data yet."
+    override val digCodeSearchHint: String = "Search code or description (e.g. palm, 62010, food)..."
+    override val digMsicLabel: String = "MSIC (Industry)"
+    override val digMcoicopLabel: String = "MCOICOP (Spending)"
+    override val digBuiltInRefBadge: String = "DOSM Quick Reference Mode"
+    override val digNoCodesFound: String = "No matching codes found."
 }
 
 fun stringsFor(language: AppLanguage): AppStrings =

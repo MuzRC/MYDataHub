@@ -8,7 +8,9 @@ import com.muzrc.mydatahub.core.notifications.AppNotificationHelper
 import com.muzrc.mydatahub.core.preferences.UserPreferencesRepository
 import com.muzrc.mydatahub.core.sync.DataSyncScheduler
 import com.muzrc.mydatahub.data.demography.DemographyRepository
+import com.muzrc.mydatahub.data.digital.ScienceDigitalRepository
 import com.muzrc.mydatahub.data.economy.EconomyRepository
+import com.muzrc.mydatahub.data.environment.EnvironmentRepository
 import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
 import com.muzrc.mydatahub.data.safety.PublicSafetyRepository
@@ -62,6 +64,12 @@ class MYDataHubApp : Application() {
     lateinit var healthEducationRepository: HealthEducationRepository
         private set
 
+    lateinit var environmentRepository: EnvironmentRepository
+        private set
+
+    lateinit var scienceDigitalRepository: ScienceDigitalRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         preferencesRepository = UserPreferencesRepository(applicationContext)
@@ -76,6 +84,8 @@ class MYDataHubApp : Application() {
         demographyRepository = DemographyRepository(dataGovApiClient)
         publicSafetyRepository = PublicSafetyRepository(dataGovApiClient)
         healthEducationRepository = HealthEducationRepository(dataGovApiClient)
+        environmentRepository = EnvironmentRepository(dataGovApiClient)
+        scienceDigitalRepository = ScienceDigitalRepository(dataGovApiClient)
 
         RustCore.healthCheck()
         AppNotificationHelper.ensureChannels(applicationContext)

@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 4 + Hotfix Repositori (PublicSafety & HealthEducation) SELESAI — Sedia push & uji binaan APK
+Status       : Fasa 5A (Lapisan Data & Repositori Alam Sekitar/Utiliti & Sains/Digital/Kamus Kod) SELESAI — Sedia sambung Fasa 5B (10/10 kategori!)
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -86,9 +86,15 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               │   ├── demography
 │           │               │   │   ├── DemographyModels.kt
 │           │               │   │   └── DemographyRepository.kt
+│           │               │   ├── digital
+│           │               │   │   ├── ScienceDigitalModels.kt
+│           │               │   │   └── ScienceDigitalRepository.kt
 │           │               │   ├── economy
 │           │               │   │   ├── EconomyModels.kt
 │           │               │   │   └── EconomyRepository.kt
+│           │               │   ├── environment
+│           │               │   │   ├── EnvironmentModels.kt
+│           │               │   │   └── EnvironmentRepository.kt
 │           │               │   ├── fuel
 │           │               │   │   ├── FuelModels.kt
 │           │               │   │   └── FuelRepository.kt
@@ -166,32 +172,22 @@ BAHAGIAN 3: REKOD STATUS KERJA
 ====================================================================
 
 [SUDAH DILAKSANAKAN]
-- Fasa 0, Fasa 1, Fasa 1.5, Fasa 2 & Fasa 3 (beserta Hotfix Fasa 3B) — SELESAI:
-  * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core, 14 jambatan JNI), dwibahasa BM/EN, tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, registri 10 kategori, 4 templat UI guna semula.
+- Fasa 0, 1, 1.5, 2, 3 & 4 (beserta semua Hotfix) — SELESAI:
+  * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core, 14 jambatan JNI), dwibahasa BM/EN (`@Immutable interface AppStrings` bebas had 255 parameter JVM), tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, registri 10 kategori, 4 templat UI guna semula.
   * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
   * Sistem Butang Update Manual (Peraturan 8: muat turun skrin-off + auto-install tanpa freeze) + Floating Update Banner ("Muat Turun Sekarang" / "Nanti").
   * Auto-Refresh WorkManager patuh had kadar + 4 saluran Notification Bar Android dengan anti-spam & deep-link.
-  * Kategori 1 (Cuaca & Gempa MET), Kategori 2 (GTFS Realtime Protobuf Rust), Kategori 3 (Harga Minyak + PriceCatcher Rust), Kategori 4 (Ekonomi/BNM/OpenDOSM), dan Kategori 5 (Penumpang Rel/Bas + Pendaftaran JPJ Rust).
-- Fasa 4A (MYDataHub_Fasa4A.zip):
-  * Model & repositori Kategori 6 (Demografi & Isi Rumah), Kategori 7 (Keselamatan Awam PDRM), dan Kategori 8 (Kesihatan KKM & Pendidikan KPM).
-  * Kemas kini CategoryRegistry.kt, AppStrings.kt (247 kunci BM/EN) & MYDataHubApp.kt.
-- Fasa 4B (MYDataHub_Fasa4B.zip):
-  * Skrin penuh Kategori 6 (DemographyScreen.kt): 3 sub-tab — Populasi negeri/daerah + graf trend + bar daerah, Isi Rumah (median/purata/perbelanjaan/Gini/kemiskinan) + senarai daerah, dan Kelahiran Hidup Harian + graf 30 hari.
-  * Skrin penuh Kategori 7 (PublicSafetyScreen.kt): 2 sub-tab — Ringkasan & Trend tahunan jenayah indeks PDRM (kekerasan vs harta benda) + pecahan jenis jenayah dwibahasa, dan Taburan Mengikut Daerah Polis dengan sorotan daerah aktif pengguna.
-  * Skrin penuh Kategori 8 (HealthEducationScreen.kt): 2 sub-tab dimuat secara berasingan — Kesihatan KKM (derma darah harian/30 hari + graf + fasiliti negeri) dan Pendidikan KPM (jumlah sekolah rendah/menengah & enrolmen murid + carian daerah).
-  * Penyambungan penuh navigasi dalam MYDataHubRoot.kt & MainActivity.kt (mengekalkan penuh auto-install Peraturan 8 & Floating Update Banner).
-
-- Hotfix Fasa 4 AppStrings (MYDataHub_Hotfix_Fasa4_AppStrings.zip):
-  * Menukar `data class AppStrings` (247 medan, melebihi had 255 slot parameter `copy$default` JVM) kepada `@Immutable interface AppStrings` yang dilaksanakan oleh `object StringsBM : AppStrings` dan `object StringsEN : AppStrings` (0 parameter pembina, sedia menampung Fasa 5 dan seterusnya tanpa melanggar had JVM).
-
-- Hotfix Fasa 4 Repositori (MYDataHub_Hotfix_Fasa4_Repos.zip):
-  * Membaiki sintaks nested destructuring `((t, cat), rows)` dalam `PublicSafetyRepository.kt` kepada pemisahan `(key, rows)` + `val (t, cat) = key`.
-  * Membuang `continue` di dalam inline lambda `ifBlank { ... }` pada `HealthEducationRepository.kt` kepada semakan `if (type.isBlank()) continue`.
+  * Kategori 1 hingga 8 aktif sepenuhnya: Cuaca & Gempa MET, GTFS Realtime Protobuf Rust, Harga Minyak + PriceCatcher Rust, Ekonomi/BNM/OpenDOSM, Penumpang Rel/Bas + JPJ Rust, Demografi & Isi Rumah, Keselamatan Awam PDRM, serta Kesihatan KKM & Pendidikan KPM.
+- Fasa 5A (MYDataHub_Fasa5A.zip):
+  * Lapisan model & repositori Kategori 9 (EnvironmentModels/Repository): penggunaan & pengeluaran air mengikut negeri (`water_consumption`, `water_production`), penggunaan elektrik mengikut sektor (`electricity_consumption`), serta purata bahan pencemar udara (`air_pollution`) — dimuat secara berasingan per tab supaya patuh had 4 req/minit.
+  * Lapisan model & repositori Kategori 10 (ScienceDigitalModels/Repository): akses ICT isi rumah (`hh_access_ict` dengan sandaran `opendosm`), serta Kamus Kod rasmi MSIC (Industri Malaysia) & MCOICOP (Perbelanjaan Isi Rumah) beserta pangkalan rujukan pantas terbina DOSM sebagai sandaran offline.
+  * Kemas kini CategoryRegistry.kt (mengaktifkan Kategori 9 & 10 — kesemua 10/10 kategori aktif!), AppStrings.kt (`@Immutable interface`, 275 kunci BM/EN), dan MYDataHubApp.kt.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Hotfix_Fasa4_Repos.zip, push semula ke GitHub untuk binaan APK Fasa 4 (8/10 kategori aktif), dan memberi arahan untuk Fasa 5 (2 kategori terakhir).
+- Fasa 5B (Seterusnya — menunggu arahan pengguna untuk jana zip Fasa 5B):
+  * Skrin penuh Kategori 9: EnvironmentUtilitiesScreen.kt (2 sub-tab: Bekalan Air negeri/domestik vs bukan domestik + graf trend + bar negeri, dan Tenaga & Udara + graf elektrik + pecahan sektor + pencemar udara).
+  * Skrin penuh Kategori 10: ScienceDigitalScreen.kt (2 sub-tab: Digital & ICT isi rumah + KPI & bar indikator, dan Kamus Kod MSIC / MCOICOP dengan carian segera & salin kod).
+  * Penyambungan akhir navigasi dalam MYDataHubRoot.kt & MainActivity.kt (melengkapkan 10/10 kategori sambil mengekalkan penuh auto-install Peraturan 8 & Floating Update Banner).
 
 [DALAM PERANCANGAN]
-- Fasa 5 (Alam Sekitar, Utiliti & Digital — 2 Kategori Terakhir):
-  * Kategori 9: Alam Sekitar & Utiliti (water_consumption, tenaga, pencemaran).
-  * Kategori 10: Sains, Digital & Kamus Data (msic, mcoicop, SDG, telekomunikasi).
+- Ujian menyeluruh kesemua 10 kategori MYDataHub (v1.0.x penuh) serta penambahbaikan mengikut maklum balas pengguna selepas pemasangan APK Fasa 5.

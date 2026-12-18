@@ -55,6 +55,8 @@ object CategoryRegistry {
     const val ID_DEMOGRAPHY = "demography"
     const val ID_PUBLIC_SAFETY = "public_safety"
     const val ID_HEALTH_EDUCATION = "health_education"
+    const val ID_ENVIRONMENT_UTILITIES = "environment_utilities"
+    const val ID_SCIENCE_DIGITAL = "science_digital"
 
     val allModules: List<CategoryModule> = listOf(
         CategoryModule(
@@ -189,13 +191,13 @@ object CategoryRegistry {
             )
         ),
         CategoryModule(
-            id = "environment_utilities",
+            id = ID_ENVIRONMENT_UTILITIES,
             titleBm = "Alam Sekitar & Utiliti",
             titleEn = "Environment & Utilities",
-            shortDescBm = "Penggunaan air mengikut negeri, tenaga & pencemaran",
-            shortDescEn = "State water consumption, energy & environmental data",
+            shortDescBm = "Penggunaan & pengeluaran air negeri, elektrik & kualiti udara",
+            shortDescEn = "State water usage & production, electricity & air quality",
             phaseTag = "Fasa 5",
-            status = CategoryStatus.COMING_SOON,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.Eco,
             accentColor = Color(0xFF22C55E),
@@ -204,13 +206,13 @@ object CategoryRegistry {
             )
         ),
         CategoryModule(
-            id = "science_digital",
+            id = ID_SCIENCE_DIGITAL,
             titleBm = "Sains, Digital & Kamus",
             titleEn = "Science, Digital & Codes",
-            shortDescBm = "Indikator SDG, telekomunikasi, kod MSIC & MCOICOP",
-            shortDescEn = "SDG indicators, telecom & MSIC/MCOICOP lookup codes",
+            shortDescBm = "Akses ICT isi rumah serta kamus kod MSIC & MCOICOP",
+            shortDescEn = "Household ICT access & MSIC/MCOICOP lookup codes",
             phaseTag = "Fasa 5",
-            status = CategoryStatus.COMING_SOON,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.SEARCH_DIRECTORY,
             icon = Icons.Rounded.Memory,
             accentColor = Color(0xFF3B82F6),
