@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 0 + Hotfix Rust lib.rs SELESAI — Sedia push semula untuk binaan APK pertama
+Status       : Fasa 1A (Lapisan API, Cache Rate-Limit & Repositori Cuaca/Gempa/Harga Minyak) SELESAI — Sedia sambung ke Fasa 1B
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -65,6 +65,7 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               │   ├── nativebridge
 │           │               │   │   └── RustCore.kt
 │           │               │   ├── network
+│           │               │   │   ├── DataGovApiClient.kt
 │           │               │   │   └── HttpClientProvider.kt
 │           │               │   ├── preferences
 │           │               │   │   └── UserPreferencesRepository.kt
@@ -76,6 +77,13 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               │       ├── UpdateDownloadService.kt
 │           │               │       ├── UpdateModels.kt
 │           │               │       └── UpdateStateHolder.kt
+│           │               ├── data
+│           │               │   ├── fuel
+│           │               │   │   ├── FuelModels.kt
+│           │               │   │   └── FuelRepository.kt
+│           │               │   └── weather
+│           │               │       ├── WeatherModels.kt
+│           │               │       └── WeatherRepository.kt
 │           │               └── ui
 │           │                   ├── MYDataHubRoot.kt
 │           │                   ├── components
@@ -118,29 +126,23 @@ BAHAGIAN 3: REKOD STATUS KERJA
 ====================================================================
 
 [SUDAH DILAKSANAKAN]
-- Mendaftar projek MYDataHub (MuzRC/MYDataHub) bersama pakej com.muzrc.mydatahub.
-- Fasa 0A (MYDataHub_Fasa0A.zip):
-  * Konfigurasi Gradle projek, ProGuard/R8 (JNI + Serialization), AndroidManifest, ikon adaptif & tema.
-  * Teras natif Rust JNI (rust/mydatahub_core): rate_limiter, zlib cache, haversine_geo, json_search.
-- Fasa 0B (MYDataHub_Fasa0B.zip):
-  * Jambatan JNI Kotlin (RustCore.kt), pengurus cache termampat zlib (LocalCacheManager.kt), HttpClientProvider.kt.
-  * Sistem dwibahasa BM/EN reaktif (AppStrings.kt), konteks lokasi sejagat Malaysia (MalaysiaLocations.kt), simpanan DataStore + Pin generik (UserPreferencesRepository.kt).
-  * Registri 10 kategori plug-and-play (CategoryRegistry.kt), 4 templat UI guna semula + DataStatusBanner (CommonTemplates.kt), tema Material 3 Gelap/Cerah/Sistem (Theme.kt), navigasi 4 tab (Utama, Kategori, Pantau, Tetapan).
-  * Sistem Butang Update Manual dalam app (Peraturan 8): semakan version.json + sandaran GitHub Releases API, Foreground Service dataSync + Partial WakeLock + WifiLock + HTTP Range resume (skrin off selamat), pengesahan APK di background thread & auto-install tanpa freeze.
-- Hotfix YML 1 (MYDataHub_Hotfix_YML.zip):
-  * Menggantikan `taiki-e/install-action@cargo-ndk` kepada `cargo install cargo-ndk --locked` dengan cache `~/.cargo/bin`.
-- Hotfix YML 2 (MYDataHub_Hotfix_YML2.zip):
-  * Menjalankan `cargo ndk` dari dalam `rust/mydatahub_core` dan menghantar hasil `.so` ke `$GITHUB_WORKSPACE/app/src/main/jniLibs`.
-- Hotfix Rust `lib.rs` (MYDataHub_Hotfix_RustLib.zip):
-  * Membaiki ralat sintaks tanda petik literal JSON fallback pada `nativeHealthCheck` di baris 42 `rust/mydatahub_core/src/lib.rs` menggunakan Rust raw string literal.
+- Fasa 0 (0A, 0B & Hotfix CI/Rust) — LULUS BINAAN APK PERTAMA:
+  * Teras Kotlin Jetpack Compose + Rust JNI (mydatahub_core), dwibahasa BM/EN, tema Material 3, lokasi sejagat, pemampatan cache zlib Rust, registri 10 kategori, 4 templat UI guna semula.
+  * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
+  * Sistem Butang Update Manual dalam app (Peraturan 8): Foreground Service dataSync + WakeLock + WifiLock + HTTP Range resume (skrin off selamat) & auto-install tanpa freeze.
+- Fasa 1A (MYDataHub_Fasa1A.zip):
+  * Membina klien HTTP berpusat DataGovApiClient.kt dengan pengawal had kadar Rust JNI (4 req/minit per bucket) dan sandaran cache zlib automatik apabila offline atau HTTP 429.
+  * Membina model & repositori Cuaca/Amaran/Gempa Bumi MET Malaysia (WeatherModels.kt, WeatherRepository.kt) termasuk kiraan jarak titik gempa dari lokasi pilihan pengguna menggunakan RustCore.haversineKm.
+  * Membina model & repositori Harga Minyak Mingguan (FuelModels.kt, FuelRepository.kt) untuk RON95, RON97, Diesel Semenanjung & Diesel Sabah/Sarawak/Labuan beserta perubahan mingguan dan data sejarah graf.
+  * Mengemas kini kamus dwibahasa BM/EN (AppStrings.kt), status aktif kategori Fasa 1 dalam CategoryRegistry.kt, dan pendaftaran repositori dalam MYDataHubApp.kt.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Hotfix_RustLib.zip dan push semula ke GitHub untuk ujian binaan APK pertama.
+- Fasa 1B (Seterusnya — menunggu arahan pengguna untuk jana zip Fasa 1B):
+  * Skrin penuh Cuaca & Gempa Bumi (WeatherQuakeScreen.kt): kad hari ini Pagi/Petang/Malam, ramalan 7 hari, carian daerah lain, sub-tab Amaran berkod warna & Gempa Bumi (jarak Haversine Rust), serta butang Pin ke Pantau.
+  * Skrin penuh Harga Minyak (FuelPriceScreen.kt): kad RON95/RON97/Diesel Semenanjung/Diesel Sabah-Sarawak-Labuan dengan petunjuk naik/turun, graf garisan sejarah interaktif (3B / 6B / 1T), senarai sejarah mingguan, dan pratonton PriceCatcher Fasa 2.
+  * Mengemas kini DashboardScreen.kt (sepanduk amaran aktif, kad ringkasan Cuaca & Harga Minyak langsung), MYDataHubRoot.kt (laluan skrin aktif Fasa 1 sambil kekalkan auto-install Peraturan 8), dan MainActivity.kt.
 
 [DALAM PERANCANGAN]
-- Fasa 1 (Data Masa Nyata & Harian Pertama):
-  * Kategori 1: Cuaca & Gempa Bumi (MET Malaysia - /weather/forecast, /weather/warning, /weather/warning/earthquake) + kiraan jarak gempa Rust.
-  * Sebahagian Kategori 3: Harga petrol & diesel mingguan (fuelprice) beserta graf sejarah & kad ringkasan di tab Utama.
 - Fasa 2 (Harga & Kos Sara Hidup Penuh):
   * Kategori 3 (Penuh): PriceCatcher (pricecatcher, lookup_item, lookup_premise) menggunakan enjin carian/penapisan pantas Rust.
 - Fasa 3 (Pengangkutan, Ekonomi & Kenderaan):

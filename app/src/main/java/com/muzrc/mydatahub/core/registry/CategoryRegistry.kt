@@ -47,15 +47,18 @@ data class CategoryModule(
 
 object CategoryRegistry {
 
+    const val ID_WEATHER_QUAKE = "weather_quake"
+    const val ID_PRICES_COST = "prices_cost"
+
     val allModules: List<CategoryModule> = listOf(
         CategoryModule(
-            id = "weather_quake",
+            id = ID_WEATHER_QUAKE,
             titleBm = "Cuaca & Gempa Bumi",
             titleEn = "Weather & Earthquakes",
             shortDescBm = "Ramalan 7 hari, amaran cuaca & gempa MET Malaysia",
             shortDescEn = "7-day forecast, weather & earthquake alerts (MET)",
             phaseTag = "Fasa 1",
-            status = CategoryStatus.PHASE_1_NEXT,
+            status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATUS_ALERT,
             icon = Icons.Rounded.Cloud,
             accentColor = Color(0xFF0EA5E9),
@@ -66,14 +69,14 @@ object CategoryRegistry {
             )
         ),
         CategoryModule(
-            id = "prices_cost",
+            id = ID_PRICES_COST,
             titleBm = "Harga & Kos Sara Hidup",
             titleEn = "Prices & Cost of Living",
             shortDescBm = "Harga minyak mingguan & barang runcit PriceCatcher",
             shortDescEn = "Weekly fuel prices & PriceCatcher grocery tracker",
             phaseTag = "Fasa 1 & 2",
-            status = CategoryStatus.PHASE_1_NEXT,
-            templateType = UiTemplateType.SEARCH_DIRECTORY,
+            status = CategoryStatus.ACTIVE,
+            templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.ShoppingCart,
             accentColor = Color(0xFFF59E0B),
             plannedEndpoints = listOf(
