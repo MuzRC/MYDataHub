@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.8",
-  "versionCode": 8,
-  "releaseNotes": "- Kini anda boleh menyemak maklumat cuaca dan amaran gempa bumi daripada MET Malaysia terus melalui aplikasi.\n- Ciri semakan harga minyak mingguan terkini kini sudah boleh diakses.\n- Peningkatan prestasi aplikasi secara keseluruhan dan penambahbaikan kecil.",
-  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.8/MYDataHub-v1.0.8-signed.apk",
-  "updatedAt": "2026-12-18T01:45:17.312092+00:00"
+  "latestVersion": "1.0.10",
+  "versionCode": 10,
+  "releaseNotes": "- Menambah paparan maklumat cuaca dan amaran gempa bumi daripada MET Malaysia.\n- Memperkenalkan paparan harga minyak terkini lengkap dengan graf sejarah.\n- Membawa penambahbaikan pada paparan utama (dashboard) untuk akses yang lebih pantas dan langsung.",
+  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.10/MYDataHub-v1.0.10-signed.apk",
+  "updatedAt": "2026-12-18T01:55:20.783870+00:00"
 }
