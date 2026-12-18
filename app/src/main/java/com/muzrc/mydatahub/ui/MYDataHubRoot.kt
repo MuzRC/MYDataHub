@@ -443,7 +443,6 @@ fun MYDataHubRoot(
                                 isLoading = isFuelLoading,
                                 initialTab = pricesInitialTab,
                                 priceCatcherRepository = priceCatcherRepository,
-                        vehiclesRepository = vehiclesRepository,
                                 onRefresh = { loadFuel(forceRefresh = true) },
                                 onBack = { navController.popBackStack() },
                                 onTogglePin = { item ->

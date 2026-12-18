@@ -622,7 +622,6 @@ fun SettingsScreen(
                                 cacheSizeBytes = cacheManager.getCacheSizeBytes()
                                 pcStorageBytes = priceCatcherRepository.getStorageUsageBytes()
                                 jpjStorageBytes = vehiclesRepository.getStorageUsageBytes()
-        jpjStorageBytes = vehiclesRepository.getStorageUsageBytes()
                                 cacheStatusMsg = strings.cacheClearedMsg
                             }
                         },

@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 3 (3A + 3B: Transit GTFS Realtime, Ekonomi/BNM & Kenderaan JPJ) SELESAI — Sedia push & uji
+Status       : Fasa 3 + Hotfix Fasa 3B (MYDataHubRoot.kt & SettingsScreen.kt) SELESAI — Sedia push & uji
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -170,8 +170,12 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Skrin penuh Kategori 5 (VehiclesTransportScreen.kt): 2 sub-tab — Penumpang Rel/Bas harian + graf trend + pecahan laluan, dan Pendaftaran Kenderaan JPJ (Seluruh Malaysia / Negeri Aktif, pecahan EV/Hibrid, bar jenama teratas & carian pantas model kereta Rust).
   * Penyambungan navigasi dalam MYDataHubRoot.kt & MainActivity.kt (mengekalkan penuh auto-install Peraturan 8 & Floating Update), serta paparan/pembersihan storan JPJ dalam SettingsScreen.kt.
 
+- Hotfix Fasa 3B (MYDataHub_Hotfix_Fasa3B.zip):
+  * Membuang parameter tersasar `vehiclesRepository` di dalam panggilan `FuelPriceScreen` (baris 446 `MYDataHubRoot.kt`) yang menyebabkan ralat `compileReleaseKotlin`.
+  * Membuang baris semakan `jpjStorageBytes` berganda dalam butang kosongkan cache di `SettingsScreen.kt`.
+
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Fasa3B.zip (selepas MYDataHub_Fasa3A.zip), push ke GitHub untuk binaan APK Fasa 3 (5 daripada 10 kategori kini aktif sepenuhnya!), dan memberi arahan untuk Fasa 4.
+- Menunggu pengguna ekstrak MYDataHub_Hotfix_Fasa3B.zip dan push semula ke GitHub untuk binaan APK Fasa 3.
 
 [DALAM PERANCANGAN]
 - Fasa 4 (Demografi, Keselamatan & Sosial):
