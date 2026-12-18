@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 0 + Hotfix YML (cargo-ndk) SELESAI — Sedia push semula untuk binaan APK pertama
+Status       : Fasa 0 + Hotfix YML 2 (working directory cargo-ndk) SELESAI — Sedia push semula untuk binaan APK pertama
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -127,11 +127,13 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Sistem dwibahasa BM/EN reaktif (AppStrings.kt), konteks lokasi sejagat Malaysia (MalaysiaLocations.kt), simpanan DataStore + Pin generik (UserPreferencesRepository.kt).
   * Registri 10 kategori plug-and-play (CategoryRegistry.kt), 4 templat UI guna semula + DataStatusBanner (CommonTemplates.kt), tema Material 3 Gelap/Cerah/Sistem (Theme.kt), navigasi 4 tab (Utama, Kategori, Pantau, Tetapan).
   * Sistem Butang Update Manual dalam app (Peraturan 8): semakan version.json + sandaran GitHub Releases API, Foreground Service dataSync + Partial WakeLock + WifiLock + HTTP Range resume (skrin off selamat), pengesahan APK di background thread & auto-install tanpa freeze.
-- Hotfix YML (MYDataHub_Hotfix_YML.zip):
-  * Membaiki ralat GitHub Actions `Unable to resolve action taiki-e/install-action@cargo-ndk` dalam `.github/workflows/android-release.yml` dengan menggantikannya kepada pemasangan terus `cargo install cargo-ndk --locked` (disimpan automatik dalam cache `~/.cargo/bin`) selaras dengan templat pengguna.
+- Hotfix YML 1 (MYDataHub_Hotfix_YML.zip):
+  * Menggantikan `taiki-e/install-action@cargo-ndk` kepada `cargo install cargo-ndk --locked` dengan cache `~/.cargo/bin`.
+- Hotfix YML 2 (MYDataHub_Hotfix_YML2.zip):
+  * Membaiki ralat `Failed to load Cargo.toml in current directory` dengan memasuki direktori `rust/mydatahub_core` (`cd rust/mydatahub_core`) sebelum menjalankan `cargo ndk` dan menulis output `.so` terus ke `$GITHUB_WORKSPACE/app/src/main/jniLibs`.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_Hotfix_YML.zip dan push semula ke GitHub untuk ujian binaan APK pertama.
+- Menunggu pengguna ekstrak MYDataHub_Hotfix_YML2.zip dan push semula ke GitHub untuk ujian binaan APK pertama.
 
 [DALAM PERANCANGAN]
 - Fasa 1 (Data Masa Nyata & Harian Pertama):
