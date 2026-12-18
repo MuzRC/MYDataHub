@@ -1,0 +1,486 @@
+package com.muzrc.mydatahub.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.InstallMobile
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.muzrc.mydatahub.BuildConfig
+import com.muzrc.mydatahub.core.cache.LocalCacheManager
+import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.preferences.AppLanguage
+import com.muzrc.mydatahub.core.preferences.AppThemeMode
+import com.muzrc.mydatahub.core.preferences.UserPreferences
+import com.muzrc.mydatahub.core.updater.ApkInstallerHelper
+import com.muzrc.mydatahub.core.updater.RemoteVersionInfo
+import com.muzrc.mydatahub.core.updater.UpdateChecker
+import com.muzrc.mydatahub.core.updater.UpdateDownloadService
+import com.muzrc.mydatahub.core.updater.UpdateStateHolder
+import com.muzrc.mydatahub.core.updater.UpdateUiState
+import kotlinx.coroutines.launch
+import java.io.File
+
+@Composable
+fun SettingsScreen(
+    prefs: UserPreferences,
+    updateState: UpdateUiState,
+    cacheManager: LocalCacheManager,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onThemeChange: (AppThemeMode) -> Unit,
+    onOpenLocationPicker: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var cacheSizeBytes by remember { mutableLongStateOf(0L) }
+    var cacheStatusMsg by remember { mutableStateOf<String?>(null) }
+    var pendingDownloadInfo by remember { mutableStateOf<RemoteVersionInfo?>(null) }
+
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        val pending = pendingDownloadInfo
+        if (pending != null) {
+            pendingDownloadInfo = null
+            UpdateDownloadService.startDownload(context, pending.downloadUrl, pending.latestVersion)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        cacheSizeBytes = cacheManager.getCacheSizeBytes()
+    }
+
+    fun startUpdateDownload(info: RemoteVersionInfo) {
+        if (!ApkInstallerHelper.canRequestPackageInstalls(context)) {
+            ApkInstallerHelper.openInstallPermissionSettings(context)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                pendingDownloadInfo = info
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                return
+            }
+        }
+        UpdateDownloadService.startDownload(context, info.downloadUrl, info.latestVersion)
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text(
+                text = strings.settingsTitle,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = strings.sectionUpdate,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Text(
+                        text = "${strings.currentVersionLabel}: v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    when (updateState) {
+                        is UpdateUiState.Idle, is UpdateUiState.UpToDate -> {
+                            if (updateState is UpdateUiState.UpToDate) {
+                                Text(
+                                    text = strings.upToDateMsg,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        UpdateStateHolder.update(UpdateUiState.Checking)
+                                        val res = UpdateChecker.checkLatestVersion()
+                                        res.onSuccess { remote ->
+                                            if (remote != null && UpdateChecker.isNewerThanInstalled(remote)) {
+                                                UpdateStateHolder.update(UpdateUiState.Available(remote))
+                                            } else {
+                                                UpdateStateHolder.update(
+                                                    UpdateUiState.UpToDate(BuildConfig.VERSION_NAME)
+                                                )
+                                            }
+                                        }.onFailure { err ->
+                                            UpdateStateHolder.update(
+                                                UpdateUiState.Error(err.message ?: "Ralat rangkaian")
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(strings.checkUpdateBtn)
+                            }
+                        }
+
+                        is UpdateUiState.Checking -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                Text(strings.checkingUpdate, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+
+                        is UpdateUiState.Available -> {
+                            val canInstall = ApkInstallerHelper.canRequestPackageInstalls(context)
+                            Text(
+                                text = "${strings.updateAvailableTitle}: v${updateState.info.latestVersion}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (updateState.info.releaseNotes.isNotBlank()) {
+                                Text(
+                                    text = updateState.info.releaseNotes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (!canInstall) {
+                                Text(
+                                    text = strings.installPermissionHint,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                            Button(
+                                onClick = { startUpdateDownload(updateState.info) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(
+                                    if (canInstall) strings.downloadAndInstallBtn
+                                    else strings.grantInstallPermissionBtn
+                                )
+                            }
+                        }
+
+                        is UpdateUiState.Downloading -> {
+                            Text(
+                                text = "${strings.downloadingTitle} v${updateState.versionName} (${updateState.progressPercent}%)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (updateState.totalBytes > 0L) {
+                                LinearProgressIndicator(
+                                    progress = { updateState.progressPercent / 100f },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    text = "${formatBytes(updateState.downloadedBytes)} / ${formatBytes(updateState.totalBytes)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                            Text(
+                                text = strings.screenOffSafeHint,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedButton(
+                                onClick = { UpdateDownloadService.cancelDownload(context) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(strings.cancelDownloadBtn)
+                            }
+                        }
+
+                        is UpdateUiState.Verifying -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                Text(strings.verifyingApkMsg, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+
+                        is UpdateUiState.ReadyToInstall -> {
+                            Text(
+                                text = "${strings.readyToInstallMsg} (v${updateState.versionName})",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Button(
+                                onClick = {
+                                    if (!ApkInstallerHelper.canRequestPackageInstalls(context)) {
+                                        ApkInstallerHelper.openInstallPermissionSettings(context)
+                                    } else {
+                                        ApkInstallerHelper.launchInstaller(context, File(updateState.apkPath))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Rounded.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.size(8.dp))
+                                Text(strings.installNowBtn)
+                            }
+                        }
+
+                        is UpdateUiState.Error -> {
+                            Text(
+                                text = "${strings.updateErrorPrefix}${updateState.message}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            OutlinedButton(
+                                onClick = { UpdateStateHolder.reset() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(strings.checkUpdateBtn)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenLocationPicker() }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(strings.sectionLocation, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "${prefs.selectedDistrict}, ${prefs.selectedState}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(onClick = onOpenLocationPicker) {
+                        Text(strings.changeLocation)
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(strings.languageLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = prefs.language == AppLanguage.BM,
+                            onClick = { onLanguageChange(AppLanguage.BM) },
+                            label = { Text("Bahasa Melayu") }
+                        )
+                        FilterChip(
+                            selected = prefs.language == AppLanguage.EN,
+                            onClick = { onLanguageChange(AppLanguage.EN) },
+                            label = { Text("English") }
+                        )
+                    }
+
+                    HorizontalDivider()
+
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Rounded.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(strings.themeLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = prefs.themeMode == AppThemeMode.SYSTEM,
+                            onClick = { onThemeChange(AppThemeMode.SYSTEM) },
+                            label = { Text(strings.themeSystem) }
+                        )
+                        FilterChip(
+                            selected = prefs.themeMode == AppThemeMode.LIGHT,
+                            onClick = { onThemeChange(AppThemeMode.LIGHT) },
+                            label = { Text(strings.themeLight) }
+                        )
+                        FilterChip(
+                            selected = prefs.themeMode == AppThemeMode.DARK,
+                            onClick = { onThemeChange(AppThemeMode.DARK) },
+                            label = { Text(strings.themeDark) }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Rounded.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(strings.sectionStorage, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        text = "${strings.cacheSizeLabel}: ${formatBytes(cacheSizeBytes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (cacheStatusMsg != null) {
+                        Text(
+                            text = cacheStatusMsg.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                cacheManager.clearAll()
+                                cacheSizeBytes = cacheManager.getCacheSizeBytes()
+                                cacheStatusMsg = strings.cacheClearedMsg
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(strings.clearCacheBtn)
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(strings.sectionAbout, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        text = strings.attributionBody,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        item { Spacer(modifier = Modifier.height(12.dp)) }
+    }
+}
+
+private fun formatBytes(bytes: Long): String {
+    return when {
+        bytes < 1024L -> "$bytes B"
+        bytes < 1024L * 1024L -> "%.1f KB".format(bytes / 1024.0)
+        else -> "%.2f MB".format(bytes / (1024.0 * 1024.0))
+    }
+}

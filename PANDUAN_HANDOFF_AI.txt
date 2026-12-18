@@ -6,7 +6,8 @@ Repositori   : MuzRC/MYDataHub (branch: main)
 Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
-Status       : Fasa 0A selesai dijana (Sedia sambung ke Fasa 0B sebelum push pertama)
+CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
+Status       : Fasa 0 (0A + 0B) SELESAI — Sedia push & uji binaan APK pertama di GitHub Actions
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -48,6 +49,45 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │   └── src
 │       └── main
 │           ├── AndroidManifest.xml
+│           ├── java
+│           │   └── com
+│           │       └── muzrc
+│           │           └── mydatahub
+│           │               ├── MYDataHubApp.kt
+│           │               ├── MainActivity.kt
+│           │               ├── core
+│           │               │   ├── cache
+│           │               │   │   └── LocalCacheManager.kt
+│           │               │   ├── i18n
+│           │               │   │   └── AppStrings.kt
+│           │               │   ├── location
+│           │               │   │   └── MalaysiaLocations.kt
+│           │               │   ├── nativebridge
+│           │               │   │   └── RustCore.kt
+│           │               │   ├── network
+│           │               │   │   └── HttpClientProvider.kt
+│           │               │   ├── preferences
+│           │               │   │   └── UserPreferencesRepository.kt
+│           │               │   ├── registry
+│           │               │   │   └── CategoryRegistry.kt
+│           │               │   └── updater
+│           │               │       ├── ApkInstallerHelper.kt
+│           │               │       ├── UpdateChecker.kt
+│           │               │       ├── UpdateDownloadService.kt
+│           │               │       ├── UpdateModels.kt
+│           │               │       └── UpdateStateHolder.kt
+│           │               └── ui
+│           │                   ├── MYDataHubRoot.kt
+│           │                   ├── components
+│           │                   │   └── CommonTemplates.kt
+│           │                   ├── screens
+│           │                   │   ├── CategoriesScreen.kt
+│           │                   │   ├── CategoryPlaceholderScreen.kt
+│           │                   │   ├── DashboardScreen.kt
+│           │                   │   ├── SettingsScreen.kt
+│           │                   │   └── WatchlistScreen.kt
+│           │                   └── theme
+│           │                       └── Theme.kt
 │           └── res
 │               ├── drawable
 │               │   ├── ic_launcher_background.xml
@@ -79,24 +119,23 @@ BAHAGIAN 3: REKOD STATUS KERJA
 
 [SUDAH DILAKSANAKAN]
 - Mendaftar projek MYDataHub (MuzRC/MYDataHub) bersama pakej com.muzrc.mydatahub.
-- Memuktamadkan seni bina modular (4 templat UI guna semula, registri kategori, konteks lokasi sejagat, sistem Pin generik) & dwibahasa BM/EN.
-- Fasa 0A (Selesai dijana dalam MYDataHub_Fasa0A.zip):
-  * Konfigurasi Gradle projek (settings.gradle.kts, build.gradle.kts, gradle.properties, app/build.gradle.kts, proguard-rules.pro dengan R8 & keep-rule JNI).
-  * Teras natif Rust JNI (rust/mydatahub_core): enjin rate limiter sliding-window, pemampatan cache zlib, kiraan jarak Haversine, dan carian JSON offline.
-  * AndroidManifest.xml (kebenaran ForegroundService dataSync, WakeLock, FileProvider, RequestInstallPackages) serta ikon pelancar adaptif & tema.
-  * Workflow CI/CD GitHub Actions (.github/workflows/android-release.yml) auto-run pada push ke main: kompilasi Rust cargo-ndk, binaan APK bertandatangan, dan terbitan GitHub Release automatik.
+- Fasa 0A (MYDataHub_Fasa0A.zip):
+  * Konfigurasi Gradle projek, ProGuard/R8 (JNI + Serialization), AndroidManifest, ikon adaptif & tema.
+  * Teras natif Rust JNI (rust/mydatahub_core): rate_limiter, zlib cache, haversine_geo, json_search.
+- Fasa 0B (MYDataHub_Fasa0B.zip):
+  * Kemas kini .github/workflows/android-release.yml mengikut templat pengguna (auto-run pada push ke main, JDK 21 Zulu, Node24, kiraan versi automatik, Gemini 3.5 Flash Lite release notes BM, cargo-ndk, zipalign + apksigner verify, GitHub Release, dan auto-kemaskini version.json tanpa medan PCK).
+  * Jambatan JNI Kotlin (RustCore.kt), pengurus cache termampat zlib (LocalCacheManager.kt), dan HttpClientProvider.kt.
+  * Sistem dwibahasa BM/EN reaktif (AppStrings.kt), konteks lokasi sejagat Malaysia (MalaysiaLocations.kt), simpanan DataStore + Pin generik (UserPreferencesRepository.kt).
+  * Registri 10 kategori plug-and-play (CategoryRegistry.kt), 4 templat UI guna semula + DataStatusBanner (CommonTemplates.kt), tema Material 3 Gelap/Cerah/Sistem (Theme.kt), navigasi 4 tab (Utama, Kategori, Pantau, Tetapan).
+  * Sistem Butang Update Manual dalam app (Peraturan 8): semakan version.json + sandaran GitHub Releases API (UpdateChecker.kt), Foreground Service dataSync + Partial WakeLock + WifiLock + HTTP Range resume untuk muat turun berterusan walau skrin off (UpdateDownloadService.kt), pengesahan APK di background thread & auto-install tanpa freeze (ApkInstallerHelper.kt).
 
 [SEDANG DILAKSANAKAN]
-- Fasa 0B (Seterusnya — menunggu arahan pengguna untuk jana zip Fasa 0B):
-  * Jambatan JNI Kotlin (RustCore.kt) & pengurus cache/rate-limit tempatan.
-  * Sistem dwibahasa BM/EN (AppStrings.kt) & simpanan tetapan/lokasi sejagat/Pin (DataStore).
-  * Rangka UI modular Jetpack Compose Material 3: navigasi 4 tab (Utama, Kategori, Pantau, Tetapan), registri 10 kategori, dan 4 templat UI guna semula.
-  * Sistem Butang Update Manual dalam app (Peraturan 8): semak GitHub Releases, Foreground Service + Partial WakeLock untuk muat turun berterusan walau skrin off, serta auto-install tanpa freeze selepas muat turun.
+- Menunggu pengguna ekstrak MYDataHub_Fasa0B.zip, push ke GitHub untuk ujian binaan APK pertama (auto-run GitHub Actions), dan memberi arahan untuk memulakan Fasa 1.
 
 [DALAM PERANCANGAN]
 - Fasa 1 (Data Masa Nyata & Harian Pertama):
   * Kategori 1: Cuaca & Gempa Bumi (MET Malaysia - /weather/forecast, /weather/warning, /weather/warning/earthquake) + kiraan jarak gempa Rust.
-  * Sebahagian Kategori 3: Harga petrol & diesel mingguan (fuelprice) beserta graf sejarah.
+  * Sebahagian Kategori 3: Harga petrol & diesel mingguan (fuelprice) beserta graf sejarah & kad ringkasan di tab Utama.
 - Fasa 2 (Harga & Kos Sara Hidup Penuh):
   * Kategori 3 (Penuh): PriceCatcher (pricecatcher, lookup_item, lookup_premise) menggunakan enjin carian/penapisan pantas Rust.
 - Fasa 3 (Pengangkutan, Ekonomi & Kenderaan):

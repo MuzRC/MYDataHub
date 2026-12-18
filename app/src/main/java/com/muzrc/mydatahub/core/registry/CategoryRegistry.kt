@@ -1,0 +1,217 @@
+package com.muzrc.mydatahub.core.registry
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.muzrc.mydatahub.core.preferences.AppLanguage
+
+enum class UiTemplateType(val labelBm: String, val labelEn: String) {
+    STATUS_ALERT("A. Suapan Status & Amaran", "A. Status & Alert Feed"),
+    STATS_CHART("B. Statistik & Graf", "B. Stats & Charts"),
+    SEARCH_DIRECTORY("C. Carian & Banding", "C. Search & Compare"),
+    MAP_REALTIME("D. Peta Masa Nyata", "D. Realtime Map")
+}
+
+enum class CategoryStatus {
+    ACTIVE,
+    PHASE_1_NEXT,
+    COMING_SOON
+}
+
+data class CategoryModule(
+    val id: String,
+    val titleBm: String,
+    val titleEn: String,
+    val shortDescBm: String,
+    val shortDescEn: String,
+    val phaseTag: String,
+    val status: CategoryStatus,
+    val templateType: UiTemplateType,
+    val icon: ImageVector,
+    val accentColor: Color,
+    val plannedEndpoints: List<String>
+) {
+    fun title(lang: AppLanguage): String = if (lang == AppLanguage.EN) titleEn else titleBm
+    fun shortDesc(lang: AppLanguage): String = if (lang == AppLanguage.EN) shortDescEn else shortDescBm
+}
+
+object CategoryRegistry {
+
+    val allModules: List<CategoryModule> = listOf(
+        CategoryModule(
+            id = "weather_quake",
+            titleBm = "Cuaca & Gempa Bumi",
+            titleEn = "Weather & Earthquakes",
+            shortDescBm = "Ramalan 7 hari, amaran cuaca & gempa MET Malaysia",
+            shortDescEn = "7-day forecast, weather & earthquake alerts (MET)",
+            phaseTag = "Fasa 1",
+            status = CategoryStatus.PHASE_1_NEXT,
+            templateType = UiTemplateType.STATUS_ALERT,
+            icon = Icons.Rounded.Cloud,
+            accentColor = Color(0xFF0EA5E9),
+            plannedEndpoints = listOf(
+                "/weather/forecast",
+                "/weather/warning",
+                "/weather/warning/earthquake"
+            )
+        ),
+        CategoryModule(
+            id = "prices_cost",
+            titleBm = "Harga & Kos Sara Hidup",
+            titleEn = "Prices & Cost of Living",
+            shortDescBm = "Harga minyak mingguan & barang runcit PriceCatcher",
+            shortDescEn = "Weekly fuel prices & PriceCatcher grocery tracker",
+            phaseTag = "Fasa 1 & 2",
+            status = CategoryStatus.PHASE_1_NEXT,
+            templateType = UiTemplateType.SEARCH_DIRECTORY,
+            icon = Icons.Rounded.ShoppingCart,
+            accentColor = Color(0xFFF59E0B),
+            plannedEndpoints = listOf(
+                "/data-catalogue?id=fuelprice",
+                "/data-catalogue?id=pricecatcher",
+                "lookup_item & lookup_premise (Rust Engine)"
+            )
+        ),
+        CategoryModule(
+            id = "transit_gtfs",
+            titleBm = "Pengangkutan Awam GTFS",
+            titleEn = "Public Transit GTFS",
+            shortDescBm = "GPS bas & tren masa nyata KTMB, Prasarana & BAS.MY",
+            shortDescEn = "Live GPS buses & trains for KTMB, Prasarana & BAS.MY",
+            phaseTag = "Fasa 3",
+            status = CategoryStatus.COMING_SOON,
+            templateType = UiTemplateType.MAP_REALTIME,
+            icon = Icons.Rounded.DirectionsBus,
+            accentColor = Color(0xFF10B981),
+            plannedEndpoints = listOf(
+                "/gtfs-realtime/vehicle-position/ktmb",
+                "/gtfs-realtime/vehicle-position/prasarana",
+                "/gtfs-realtime/vehicle-position/mybas-*"
+            )
+        ),
+        CategoryModule(
+            id = "economy_finance",
+            titleBm = "Kewangan, Ekonomi & Buruh",
+            titleEn = "Finance, Economy & Labour",
+            shortDescBm = "Kadar mata wang, OPR, inflasi CPI, KDNK & gaji",
+            shortDescEn = "FX rates, OPR, CPI inflation, GDP & labour metrics",
+            phaseTag = "Fasa 3",
+            status = CategoryStatus.COMING_SOON,
+            templateType = UiTemplateType.STATS_CHART,
+            icon = Icons.Rounded.AccountBalance,
+            accentColor = Color(0xFF6366F1),
+            plannedEndpoints = listOf(
+                "/data-catalogue?id=exchangerates_daily_1200",
+                "/opendosm?id=cpi_core",
+                "/opendosm?id=lfs_month"
+            )
+        ),
+        CategoryModule(
+            id = "vehicles_jpj",
+            titleBm = "Pengangkutan & Kenderaan",
+            titleEn = "Transport & Vehicles",
+            shortDescBm = "Pendaftaran kenderaan JPJ & penumpang LRT/MRT",
+            shortDescEn = "JPJ vehicle registrations & daily rail ridership",
+            phaseTag = "Fasa 3",
+            status = CategoryStatus.COMING_SOON,
+            templateType = UiTemplateType.SEARCH_DIRECTORY,
+            icon = Icons.Rounded.DirectionsCar,
+            accentColor = Color(0xFFEC4899),
+            plannedEndpoints = listOf(
+                "/data-catalogue?id=ridership_headline",
+                "cars_registration (Parquet/CSV Rust Engine)"
+            )
+        ),
+        CategoryModule(
+            id = "demography",
+            titleBm = "Demografi & Isi Rumah",
+            titleEn = "Demography & Households",
+            shortDescBm = "Populasi daerah/DUN, kelahiran & pendapatan isi rumah",
+            shortDescEn = "District/DUN population, births & household income",
+            phaseTag = "Fasa 4",
+            status = CategoryStatus.COMING_SOON,
+            templateType = UiTemplateType.STATS_CHART,
+            icon = Icons.Rounded.Groups,
+            accentColor = Color(0xFF8B5CF6),
+            plannedEndpoints = listOf(
+                "/opendosm?id=population_district",
+                "/opendosm?id=population_dun",
+                "/opendosm?id=hies_district"
+            )
+        ),
+        CategoryModule(
+            id = "public_safety",
+            titleBm = "Keselamatan Awam",
+            titleEn = "Public Safety",
+            shortDescBm = "Statistik jenayah mengikut daerah polis & kehakiman",
+            shortDescEn = "District crime statistics & judiciary datasets",
+            phaseTag = "Fasa 4",
+            status = CategoryStatus.COMING_SOON,
+            templateType = UiTemplateType.STATS_CHART,
+            icon = Icons.Rounded.Shield,
+            accentColor = Color(0xFFEF4444),
+            plannedEndpoints = listOf(
+                "/data-catalogue?id=crime_district"
+            )
+        ),
+        CategoryModule(
+            id = "health_education",
+            titleBm = "Kesihatan & Pendidikan",
+            titleEn = "Health & Education",
+            shortDescBm = "Fasiliti kesihatan KKM, penyakit berjangkit & sekolah",
+            shortDescEn = "MOH healthcare facilities, diseases & education data",
+            phaseTag = "Fasa 4",
+            status = CategoryStatus.COMING_SOON,
+            templateType = UiTemplateType.STATS_CHART,
+            icon = Icons.Rounded.LocalHospital,
+            accentColor = Color(0xFF14B8A6),
+            plannedEndpoints = listOf(
+                "KKMNOW / KKM datasets",
+                "KPM education datasets"
+            )
+        ),
+        CategoryModule(
+            id = "environment_utilities",
+            titleBm = "Alam Sekitar & Utiliti",
+            titleEn = "Environment & Utilities",
+            shortDescBm = "Penggunaan air mengikut negeri, tenaga & pencemaran",
+            shortDescEn = "State water consumption, energy & environmental data",
+            phaseTag = "Fasa 5",
+            status = CategoryStatus.COMING_SOON,
+            templateType = UiTemplateType.STATS_CHART,
+            icon = Icons.Rounded.Eco,
+            accentColor = Color(0xFF22C55E),
+            plannedEndpoints = listOf(
+                "/data-catalogue?id=water_consumption"
+            )
+        ),
+        CategoryModule(
+            id = "science_digital",
+            titleBm = "Sains, Digital & Kamus",
+            titleEn = "Science, Digital & Codes",
+            shortDescBm = "Indikator SDG, telekomunikasi, kod MSIC & MCOICOP",
+            shortDescEn = "SDG indicators, telecom & MSIC/MCOICOP lookup codes",
+            phaseTag = "Fasa 5",
+            status = CategoryStatus.COMING_SOON,
+            templateType = UiTemplateType.SEARCH_DIRECTORY,
+            icon = Icons.Rounded.Memory,
+            accentColor = Color(0xFF3B82F6),
+            plannedEndpoints = listOf(
+                "lookup_msic",
+                "lookup_mcoicop"
+            )
+        )
+    )
+
+    fun findById(id: String): CategoryModule? = allModules.firstOrNull { it.id == id }
+}
