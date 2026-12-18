@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 + Pematuhan Awam + Lesen MIT + Kemaskini UI & Tab Info (5 Tab Bawah) SELESAI!
+Status       : Fasa 5 + Pematuhan Awam + Lesen MIT + Kemaskini UI & Tab Info + Hotfix AppStrings SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -190,9 +190,11 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * `CategoryRegistry.kt` & `CategoriesScreen.kt`: tukar lencana dalaman `Fasa 1–5` kepada tag agensi sumber rasmi (`MET`, `MOF • KPDN`, `GTFS`, `BNM • DOSM`, `JPJ • APAD`, `DOSM`, `PDRM`, `KKM • KPM`, `DOSM • JAS`), seragamkan tinggi kad grid 2-lajur (`188.dp`), dan tukar teks `Aktif` kepada titik hijau + anak panah navigasi.
   * `WarningFormatter.kt`: pratonton ringkasan amaran kini mengutamakan baris/ayat negeri aktif pengguna supaya selari dengan lencana negeri pada kad amaran di skrin Utama.
   * `AppStrings.kt`: dikemaskini kepada 303 kunci dwibahasa BM/EN sepadan penuh.
+- Hotfix Kompilasi `AppStrings.kt` (MYDataHub_Hotfix_AppStrings.zip):
+  * Membaiki ralat sintaks Kotlin pada baris 622 & 928 (`infoMitLicenseBody`) dengan menambah escape `\"AS IS\"` pada rentetan BM & EN serta mengesahkan kesemua 303 kunci mematuhi sintaks literal rentetan Kotlin.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak MYDataHub_UI_InfoTab_Update.zip, push ke GitHub (branch main), dan uji paparan baharu 5-tab serta semua kemasan UI pada telefon.
+- Menunggu pengguna ekstrak MYDataHub_Hotfix_AppStrings.zip, push ke GitHub (branch main) supaya GitHub Actions bina APK berjaya, dan uji paparan baharu 5-tab serta semua kemasan UI pada telefon.
 
 [DALAM PERANCANGAN]
 - Audit URL 11 fail `*Repository.kt` & semakan sejarah rahsia Git (jika pengguna mahu semak semula selepas ini).
