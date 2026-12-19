@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.60",
-  "versionCode": 60,
-  "releaseNotes": "- Tambahan panduan istilah ringkas untuk empat tab Ekonomi.\n- Paparan ringkasan kadar inflasi mengikut negeri kini lebih mudah difahami.",
-  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.60/MYDataHub-v1.0.60-signed.apk",
-  "updatedAt": "2026-12-19T07:16:27.035051+00:00"
+  "latestVersion": "1.0.62",
+  "versionCode": 62,
+  "releaseNotes": "- Menambah maklumat sumber rasmi dan cara pengiraan pada ketiga-tiga tab Demografi untuk rujukan lebih mudah.",
+  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.62/MYDataHub-v1.0.62-signed.apk",
+  "updatedAt": "2026-12-19T07:27:12.525525+00:00"
 }
