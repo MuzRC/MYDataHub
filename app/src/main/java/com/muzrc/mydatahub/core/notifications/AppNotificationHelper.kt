@@ -25,12 +25,14 @@ object AppNotificationHelper {
     const val TARGET_WEATHER_ALERTS = "weather_alerts"
     const val TARGET_WEATHER_QUAKES = "weather_quakes"
     const val TARGET_FUEL = "fuel"
+    const val TARGET_PRICECATCHER = "pricecatcher"
     const val TARGET_APP_UPDATE = "app_update"
 
     private const val NOTIF_ID_WEATHER_WARNING = 8101
     private const val NOTIF_ID_EARTHQUAKE = 8102
     private const val NOTIF_ID_DATA_UPDATE = 8103
     private const val NOTIF_ID_APP_UPDATE = 8104
+    private const val NOTIF_ID_PRICECATCHER_UPDATE = 8105
     private const val NOTIF_ID_TEST = 8199
 
     fun ensureChannels(context: Context) {
@@ -56,7 +58,7 @@ object AppNotificationHelper {
                 "Kemas Kini Data",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Kemas kini harga minyak mingguan dan data kategori terpilih"
+                description = "Kemas kini harga minyak mingguan, PriceCatcher harian dan data kategori terpilih"
             },
             NotificationChannel(
                 CHANNEL_APP_UPDATES,
@@ -124,10 +126,15 @@ object AppNotificationHelper {
     ) {
         if (!hasNotificationPermission(context)) return
         ensureChannels(context)
+        val notifId = if (navTarget == TARGET_PRICECATCHER) {
+            NOTIF_ID_PRICECATCHER_UPDATE
+        } else {
+            NOTIF_ID_DATA_UPDATE
+        }
         postNotification(
             context = context,
             channelId = CHANNEL_DATA_UPDATES,
-            notificationId = NOTIF_ID_DATA_UPDATE,
+            notificationId = notifId,
             title = title,
             body = summary,
             navTarget = navTarget,

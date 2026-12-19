@@ -433,6 +433,10 @@ fun MYDataHubRoot(
                 pricesInitialTab = 0
                 navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_PRICES_COST))
             }
+            AppNotificationHelper.TARGET_PRICECATCHER -> {
+                pricesInitialTab = 1
+                navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_PRICES_COST))
+            }
             AppNotificationHelper.TARGET_APP_UPDATE -> {
                 floatingDismissed = false
                 val res = UpdateChecker.checkLatestVersion()

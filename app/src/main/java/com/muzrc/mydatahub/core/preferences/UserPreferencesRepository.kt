@@ -72,9 +72,11 @@ data class NotificationTrackingState(
     val lastWarningSig: String = "",
     val lastQuakeSig: String = "",
     val lastFuelDate: String = "",
+    val lastPriceCatcherDate: String = "",
     val lastAppVersionCode: Int = 0,
     val lastAppVersionName: String = "",
     val lastFuelSyncEpochMs: Long = 0L,
+    val lastPriceCatcherSyncEpochMs: Long = 0L,
     val lastAppCheckEpochMs: Long = 0L
 )
 
@@ -103,9 +105,11 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_WARNING_SIG = stringPreferencesKey("last_notified_warning_sig")
         val LAST_QUAKE_SIG = stringPreferencesKey("last_notified_quake_sig")
         val LAST_FUEL_DATE = stringPreferencesKey("last_notified_fuel_date")
+        val LAST_PC_DATE = stringPreferencesKey("last_notified_pc_date")
         val LAST_APP_VER_CODE = intPreferencesKey("last_notified_app_version_code")
         val LAST_APP_VER_NAME = stringPreferencesKey("last_notified_app_version_name")
         val LAST_FUEL_SYNC_MS = longPreferencesKey("last_fuel_sync_epoch_ms")
+        val LAST_PC_SYNC_MS = longPreferencesKey("last_pc_sync_epoch_ms")
         val LAST_APP_CHECK_MS = longPreferencesKey("last_app_check_epoch_ms")
     }
 
@@ -144,9 +148,11 @@ class UserPreferencesRepository(private val context: Context) {
             lastWarningSig = prefs[Keys.LAST_WARNING_SIG].orEmpty(),
             lastQuakeSig = prefs[Keys.LAST_QUAKE_SIG].orEmpty(),
             lastFuelDate = prefs[Keys.LAST_FUEL_DATE].orEmpty(),
+            lastPriceCatcherDate = prefs[Keys.LAST_PC_DATE].orEmpty(),
             lastAppVersionCode = prefs[Keys.LAST_APP_VER_CODE] ?: 0,
             lastAppVersionName = prefs[Keys.LAST_APP_VER_NAME].orEmpty(),
             lastFuelSyncEpochMs = prefs[Keys.LAST_FUEL_SYNC_MS] ?: 0L,
+            lastPriceCatcherSyncEpochMs = prefs[Keys.LAST_PC_SYNC_MS] ?: 0L,
             lastAppCheckEpochMs = prefs[Keys.LAST_APP_CHECK_MS] ?: 0L
         )
     }
@@ -230,6 +236,13 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit {
             if (latestDate.isNotBlank()) it[Keys.LAST_FUEL_DATE] = latestDate
             it[Keys.LAST_FUEL_SYNC_MS] = syncEpochMs
+        }
+    }
+
+    suspend fun savePriceCatcherSyncResult(latestDate: String, syncEpochMs: Long) {
+        context.dataStore.edit {
+            if (latestDate.isNotBlank()) it[Keys.LAST_PC_DATE] = latestDate
+            it[Keys.LAST_PC_SYNC_MS] = syncEpochMs
         }
     }
 

@@ -67,6 +67,7 @@ import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
 import com.muzrc.mydatahub.data.fuel.FuelPriceRecord
+import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherAutoSyncResult
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherSyncState
 import com.muzrc.mydatahub.ui.components.DataFeedStatus
@@ -110,6 +111,13 @@ fun FuelPriceScreen(
         val cached = priceCatcherRepository.loadCachedReadyState(prefs.selectedState)
         if (cached != null) {
             pcSyncState = cached
+            // Silent daily refresh fallback if local CSV is >24h old (e.g., Doze delayed WorkManager)
+            if (priceCatcherRepository.isPriceDataStale(prefs.selectedState)) {
+                val res = priceCatcherRepository.autoSyncDailyForState(prefs.selectedState)
+                if (res is PriceCatcherAutoSyncResult.Updated) {
+                    pcSyncState = res.ready
+                }
+            }
         }
     }
 

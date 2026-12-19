@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — SEMUA 4/4 FASA SELESAI!
+Status       : Fasa 1–4 (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) + Auto-Update Harian PriceCatcher SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -185,18 +185,19 @@ BAHAGIAN 3: REKOD STATUS KERJA
 - Pembaikan Audit 8 Repositori — API Fix V3 (MYDataHub_API_Fix_V3.zip) — SELESAI.
 - Kemaskini Tab Info, Amaran Mark as Read & Kekerapan MET (MYDataHub_UI_AlertRead_Update.zip) — SELESAI.
 - Kemaskini Mod Lokasi Hibrid — Auto Lokasi Semasa + Sandaran Manual (MYDataHub_HybridLocation_Update.zip) — SELESAI & DIUJI (v1.0.48).
-- Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — Fasa 1/4 (MYDataHub_Fasa1_AmaranInfo.zip):
-  * `AppStrings.kt` (343 kunci BM/EN), `WarningFormatter.kt` (padanan ketat daerah semasa), `DataSyncWorker.kt` (tapisan notifikasi daerah semasa), `InfoScreen.kt` & `MYDataHubRoot.kt` (buang pintas kemas kini bertindih dari tab Info).
-- Kemaskini Berfasa — Fasa 2/4 (MYDataHub_Fasa2_UIAmaranTetapan.zip):
-  * `DashboardScreen.kt` (amaran Utama hanya muncul jika daerah semasa tersenarai; buang kad kemas kini pendua), `WeatherQuakeScreen.kt` (lencana & sorotan cip Daerah Anda), `SettingsScreen.kt` (skop notifikasi `Daerah Saya`).
-- Kemaskini Berfasa — Fasa 3/4 (MYDataHub_Fasa3_EkonomiKWSP.zip):
-  * `EconomyModels.kt`, `EconomyRepository.kt`, `EconomyFinanceScreen.kt` & `CategoryRegistry.kt`: menambah `cpi_state_inflation` (Inflasi Negeri Anda + perbandingan 16 negeri + graf trend), tab ke-4 **Dividen KWSP** (`epf_dividend`, graf dwi-garis Konvensional vs Shariah & sejarah tahunan), serta `cacheEmptyPayload = false`.
-- Kemaskini Berfasa — Fasa 4/4 (MYDataHub_Fasa4_KenderaanBahanApi.zip):
-  * `VehiclesModels.kt` & `VehiclesRepository.kt`: menambah sokongan API ringan `registrations_type_fuel` (`/data-catalogue`, pecahan & trend 24 bulan mengikut bahan api — Petrol, Green Diesel, Diesel, Hibrid, Elektrik/EV, Lain-lain — serta pecahan jenis kenderaan terkini), serta menetapkan `cacheEmptyPayload = false` bagi `ridership_headline` dan `registrations_type_fuel`.
-  * `VehiclesTransportScreen.kt`: menaik taraf bar tab kepada `ScrollableTabRow` dan menambah tab ke-3 **Trend Bahan Api** (dimuat secara *lazy* bila dibuka supaya mesra had kadar API) dengan kad KPI bulanan, graf trend jumlah pendaftaran, graf trend EV & Hibrid, serta bar pecahan bahan api dan jenis kenderaan.
+- Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — Fasa 1/4 hingga Fasa 4/4 SELESAI:
+  * Fasa 1 (`MYDataHub_Fasa1_AmaranInfo.zip`): 343 kunci i18n, padanan ketat daerah semasa, tapisan notifikasi daerah, bersih tab Info.
+  * Fasa 2 (`MYDataHub_Fasa2_UIAmaranTetapan.zip`): amaran Utama hanya naik jika daerah semasa tersenarai, buang kad kemas kini pendua, lencana Daerah Anda & skop Tetapan `Daerah Saya`.
+  * Fasa 3 (`MYDataHub_Fasa3_EkonomiKWSP.zip`): `cpi_state_inflation` (sorotan negeri + 16 negeri + graf) & tab ke-4 **Dividen KWSP** (`epf_dividend`).
+  * Fasa 4 (`MYDataHub_Fasa4_KenderaanBahanApi.zip`): tab ke-3 **Trend Bahan Api** (`registrations_type_fuel`) + `cacheEmptyPayload = false`.
+- Kemaskini Auto-Update Harian PriceCatcher (`MYDataHub_AutoPriceCatcher_Daily.zip`):
+  * `PriceCatcherRepository.kt`: menambah semakan ringan HTTP `HEAD` (`ETag` / `Last-Modified` / `Content-Length`) melalui `autoSyncDailyForState()` supaya fail CSV KPDN hanya dimuat turun & diindeks semula oleh Rust JNI apabila ada data baharu (jimat data mudah alih), selain `hasAnyDownloadedData()` & `isPriceDataStale()`.
+  * `UserPreferencesRepository.kt` & `DataSyncWorker.kt`: menambah penjejakan harian `lastPriceCatcherSyncEpochMs` & `lastPriceCatcherDate` supaya sync berjalan sekali setiap 24 jam (Wi-Fi atau data mudah alih menerusi `NetworkType.CONNECTED`) dan menghantar notifikasi anti-spam apabila tarikh rekod harga baharu KPDN tersedia (sambil mengekalkan tapisan ketat daerah semasa daripada Fasa 1).
+  * `AppNotificationHelper.kt` & `MYDataHubRoot.kt`: menambah sasaran navigasi `TARGET_PRICECATCHER` (ID notifikasi asing `8105` agar tidak menindih notifikasi Harga Minyak) yang terus membuka tab PriceCatcher apabila diketik.
+  * `FuelPriceScreen.kt`: menambah sandaran auto-semak senyap apabila pengguna membuka tab PriceCatcher dan data sedia ada sudah melebihi 24 jam.
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak kesemua 4 pakej zip (`Fasa1` hingga `Fasa4`), push ke GitHub (branch `main`), dan uji APK baharu (tapisan amaran daerah semasa di Utama & notifikasi, fungsi kemas kini bersih di Tetapan, Inflasi Negeri, Dividen KWSP, dan Trend Bahan Api Kenderaan).
+- Menunggu pengguna ekstrak `MYDataHub_AutoPriceCatcher_Daily.zip`, push ke GitHub (branch `main`), dan uji auto-update harian PriceCatcher bersama notifikasi di telefon.
 
 [DALAM PERANCANGAN]
 - Penambahbaikan UI/UX, prestasi, atau tambahan set data rasmi Malaysia lain mengikut maklum balas pengguna selepas ujian binaan baharu.

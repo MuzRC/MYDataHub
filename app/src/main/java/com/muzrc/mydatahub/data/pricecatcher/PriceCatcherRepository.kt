@@ -8,10 +8,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.Request
+import okhttp3.Response
 import java.io.File
 import java.io.FileOutputStream
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+
+sealed interface PriceCatcherAutoSyncResult {
+    data class Updated(val ready: PriceCatcherSyncState.Ready) : PriceCatcherAutoSyncResult
+    data class Unchanged(val ready: PriceCatcherSyncState.Ready) : PriceCatcherAutoSyncResult
+    data class Failed(val message: String) : PriceCatcherAutoSyncResult
+}
 
 /**
  * Manages bulk KPDN PriceCatcher CSV datasets from storage.data.gov.my (unlimited CDN, no 4 req/min cap)
@@ -35,6 +42,13 @@ class PriceCatcherRepository(context: Context) {
     private val premisesCsvFile get() = File(baseDir, "lookup_premise.csv")
     private val pricesCsvFile get() = File(baseDir, "pricecatcher_latest.csv")
     private val monthTagFile get() = File(baseDir, "month_tag.txt")
+    private val remoteSigFile get() = File(baseDir, "prices_remote_sig.txt")
+
+    private data class RemoteHeadInfo(
+        val monthTag: String,
+        val url: String,
+        val signature: String
+    )
 
     fun indexFileForState(stateName: String): File {
         val slug = stateName.lowercase().replace(Regex("""[^a-z0-9]+"""), "_").trim('_')
@@ -42,7 +56,26 @@ class PriceCatcherRepository(context: Context) {
     }
 
     /**
-     * Quickly reads an already-built local Rust index if present and fresh (no network call).
+     * Returns true if the user has already downloaded PriceCatcher data at least once.
+     */
+    fun hasAnyDownloadedData(): Boolean {
+        if (pricesCsvFile.exists() && pricesCsvFile.length() >= 64L) return true
+        return baseDir.listFiles()?.any {
+            it.name.startsWith("index_") && it.name.endsWith(".json") && it.length() >= 64L
+        } == true
+    }
+
+    /**
+     * Returns true when the local prices CSV is older than 24 hours or the active state index is missing.
+     */
+    fun isPriceDataStale(stateName: String): Boolean {
+        val idxFile = indexFileForState(stateName)
+        if (!idxFile.exists() || idxFile.length() < 64L) return true
+        return !isFresh(pricesCsvFile, PRICES_TTL_MS)
+    }
+
+    /**
+     * Quickly reads an already-built local Rust index if present (no network call).
      */
     suspend fun loadCachedReadyState(stateName: String): PriceCatcherSyncState.Ready? =
         withContext(Dispatchers.IO) {
@@ -58,6 +91,60 @@ class PriceCatcherRepository(context: Context) {
                 indexFilePath = idxFile.absolutePath,
                 sourceMonthTag = tag
             )
+        }
+
+    /**
+     * Daily lightweight auto-update for background WorkManager & stale-tab checks.
+     * Uses HTTP HEAD (ETag / Last-Modified / Content-Length) first to avoid re-downloading
+     * unchanged monthly CSVs on mobile data, and re-indexes silently in Rust when new data arrives.
+     */
+    suspend fun autoSyncDailyForState(stateName: String): PriceCatcherAutoSyncResult =
+        withContext(Dispatchers.IO) {
+            val idxFile = indexFileForState(stateName)
+            val existingReady = loadCachedReadyState(stateName)
+            val storedSig = if (remoteSigFile.exists()) remoteSigFile.readText().trim() else ""
+
+            val headInfo = probeLatestMonthlyHead()
+            if (headInfo != null &&
+                headInfo.signature.isNotBlank() &&
+                storedSig.isNotBlank() &&
+                headInfo.signature == storedSig &&
+                pricesCsvFile.exists() &&
+                idxFile.exists() &&
+                existingReady != null
+            ) {
+                // Server file has not changed; refresh mtime so we don't re-probe for another 24h
+                runCatching { pricesCsvFile.setLastModified(System.currentTimeMillis()) }
+                return@withContext PriceCatcherAutoSyncResult.Unchanged(existingReady)
+            }
+
+            // Either server published newer prices, new month arrived, or active state index is missing
+            val shouldForceDownload = headInfo != null &&
+                (storedSig.isBlank() || headInfo.signature != storedSig)
+
+            val resultState = syncAndIndexForState(
+                stateName = stateName,
+                forceRefresh = shouldForceDownload,
+                onProgress = { /* silent background sync */ }
+            )
+
+            when (resultState) {
+                is PriceCatcherSyncState.Ready -> {
+                    val prevDate = existingReady?.meta?.latestDate.orEmpty()
+                    val prevQuotes = existingReady?.meta?.totalQuotes ?: 0
+                    val changed = existingReady == null ||
+                        resultState.meta.latestDate != prevDate ||
+                        resultState.meta.totalQuotes != prevQuotes ||
+                        shouldForceDownload
+                    if (changed) {
+                        PriceCatcherAutoSyncResult.Updated(resultState)
+                    } else {
+                        PriceCatcherAutoSyncResult.Unchanged(resultState)
+                    }
+                }
+                is PriceCatcherSyncState.Error -> PriceCatcherAutoSyncResult.Failed(resultState.message)
+                else -> PriceCatcherAutoSyncResult.Failed("Status kemas kini PriceCatcher tidak selesai.")
+            }
         }
 
     /**
@@ -87,7 +174,7 @@ class PriceCatcherRepository(context: Context) {
                 target = itemsCsvFile,
                 stepLabel = "lookup_item.csv",
                 onProgress = onProgress
-            )
+            ) != null
             if (!ok && !itemsCsvFile.exists()) {
                 val err = PriceCatcherSyncState.Error("Gagal muat turun senarai barang PriceCatcher.")
                 onProgress(err)
@@ -102,7 +189,7 @@ class PriceCatcherRepository(context: Context) {
                 target = premisesCsvFile,
                 stepLabel = "lookup_premise.csv",
                 onProgress = onProgress
-            )
+            ) != null
             if (!ok && !premisesCsvFile.exists()) {
                 val err = PriceCatcherSyncState.Error("Gagal muat turun direktori premis PriceCatcher.")
                 onProgress(err)
@@ -113,11 +200,14 @@ class PriceCatcherRepository(context: Context) {
         // 4. Download latest monthly pricecatcher_YYYY-MM.csv (auto-fallback current -> prev -> -2 months)
         var resolvedMonthTag = if (monthTagFile.exists()) monthTagFile.readText().trim() else ""
         if (forceRefresh || !isFresh(pricesCsvFile, PRICES_TTL_MS)) {
-            val downloadedTag = downloadLatestMonthlyPrices(onProgress)
-            if (downloadedTag != null) {
-                resolvedMonthTag = downloadedTag
-                runCatching { monthTagFile.writeText(downloadedTag) }
-                // Invalidate old state indexes so they rebuild cleanly with newest month data
+            val downloaded = downloadLatestMonthlyPrices(onProgress)
+            if (downloaded != null) {
+                resolvedMonthTag = downloaded.first
+                runCatching { monthTagFile.writeText(downloaded.first) }
+                if (downloaded.second.isNotBlank()) {
+                    runCatching { remoteSigFile.writeText(downloaded.second) }
+                }
+                // Invalidate old state indexes so they rebuild cleanly with newest data
                 baseDir.listFiles()?.forEach { f ->
                     if (f.name.startsWith("index_") && f.name.endsWith(".json")) {
                         f.delete()
@@ -210,32 +300,69 @@ class PriceCatcherRepository(context: Context) {
         return (System.currentTimeMillis() - file.lastModified()) < ttlMs
     }
 
+    private fun probeLatestMonthlyHead(): RemoteHeadInfo? {
+        val fmt = DateTimeFormatter.ofPattern("yyyy-MM")
+        val nowYm = YearMonth.now()
+        for (offset in 0L..2L) {
+            val tag = nowYm.minusMonths(offset).format(fmt)
+            val url = "$STORAGE_BASE/pricecatcher_$tag.csv"
+            val req = Request.Builder()
+                .url(url)
+                .head()
+                .header("User-Agent", "MYDataHub-Android/${BuildConfig.VERSION_NAME}")
+                .build()
+            val hit = runCatching {
+                HttpClientProvider.apiClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use null
+                    val sig = buildRemoteSignature(tag, resp)
+                    RemoteHeadInfo(monthTag = tag, url = url, signature = sig)
+                }
+            }.getOrNull()
+            if (hit != null) return hit
+        }
+        return null
+    }
+
+    private fun buildRemoteSignature(monthTag: String, resp: Response): String {
+        val etag = resp.header("ETag").orEmpty().trim()
+        val lastMod = resp.header("Last-Modified").orEmpty().trim()
+        val len = resp.header("Content-Length").orEmpty().trim()
+        if (etag.isBlank() && lastMod.isBlank() && len.isBlank()) return ""
+        return "$monthTag|$etag|$lastMod|$len"
+    }
+
     private fun downloadLatestMonthlyPrices(
         onProgress: (PriceCatcherSyncState) -> Unit
-    ): String? {
+    ): Pair<String, String>? {
         val fmt = DateTimeFormatter.ofPattern("yyyy-MM")
         val nowYm = YearMonth.now()
         // Try current month, previous month, and 2 months prior (handles early-month KPDN publishing lag)
         for (offset in 0L..2L) {
             val tag = nowYm.minusMonths(offset).format(fmt)
             val url = "$STORAGE_BASE/pricecatcher_$tag.csv"
-            val ok = downloadFileToDisk(
+            val sig = downloadFileToDisk(
                 url = url,
                 target = pricesCsvFile,
                 stepLabel = "pricecatcher_$tag.csv",
+                signatureMonthTag = tag,
                 onProgress = onProgress
             )
-            if (ok) return tag
+            if (sig != null) return tag to sig
         }
         return null
     }
 
+    /**
+     * Downloads [url] atomically into [target]. Returns the remote header signature (possibly empty string)
+     * on success, or null on failure.
+     */
     private fun downloadFileToDisk(
         url: String,
         target: File,
         stepLabel: String,
+        signatureMonthTag: String = "",
         onProgress: (PriceCatcherSyncState) -> Unit
-    ): Boolean {
+    ): String? {
         val tmp = File(baseDir, "${target.name}.tmp")
         return runCatching {
             val req = Request.Builder()
@@ -244,9 +371,10 @@ class PriceCatcherRepository(context: Context) {
                 .build()
 
             HttpClientProvider.downloadClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return false
-                val body = resp.body ?: return false
+                if (!resp.isSuccessful) return null
+                val body = resp.body ?: return null
                 val total = body.contentLength()
+                val sig = if (signatureMonthTag.isNotBlank()) buildRemoteSignature(signatureMonthTag, resp) else ""
                 var downloaded = 0L
                 var lastEmit = 0L
 
@@ -288,7 +416,7 @@ class PriceCatcherRepository(context: Context) {
 
                 if (downloaded < 64L) {
                     tmp.delete()
-                    return false
+                    return null
                 }
 
                 if (target.exists()) target.delete()
@@ -296,11 +424,11 @@ class PriceCatcherRepository(context: Context) {
                     tmp.copyTo(target, overwrite = true)
                     tmp.delete()
                 }
-                true
+                sig
             }
         }.getOrElse {
             tmp.delete()
-            false
+            null
         }
     }
 }

@@ -10,13 +10,15 @@ import com.muzrc.mydatahub.core.preferences.AppLanguage
 import com.muzrc.mydatahub.core.updater.UpdateChecker
 import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
+import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherAutoSyncResult
 import com.muzrc.mydatahub.data.weather.WarningFormatter
 import kotlinx.coroutines.flow.first
 
 /**
  * Background periodic sync worker for MYDataHub.
  * Respects api.data.gov.my rate limits via RustCore + LocalCacheManager TTLs,
- * refreshes caches silently, and posts anti-spam notifications to the Android notification bar.
+ * refreshes caches & daily PriceCatcher CSVs silently over Wi-Fi or mobile data,
+ * and posts anti-spam notifications to the Android notification bar.
  */
 class DataSyncWorker(
     appContext: Context,
@@ -24,8 +26,9 @@ class DataSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     companion object {
-        private const val FUEL_SYNC_MIN_INTERVAL_MS = 6L * 60L * 60L * 1000L // 6 hours
-        private const val APP_CHECK_MIN_INTERVAL_MS = 2L * 60L * 60L * 1000L // 2 hours
+        private const val FUEL_SYNC_MIN_INTERVAL_MS = 6L * 60L * 60L * 1000L          // 6 hours
+        private const val PRICECATCHER_SYNC_MIN_INTERVAL_MS = 24L * 60L * 60L * 1000L // 24 hours (daily)
+        private const val APP_CHECK_MIN_INTERVAL_MS = 2L * 60L * 60L * 1000L          // 2 hours
         private const val QUAKE_ALERT_MIN_MAG = 5.0
         private const val QUAKE_ALERT_NEAR_KM = 500.0
     }
@@ -150,6 +153,53 @@ class DataSyncWorker(
                         )
                     }
                     prefsRepo.saveFuelSyncResult(latest.date, now)
+                }
+            }
+        }
+
+        // 2b. Daily Auto-Update PriceCatcher (runs once every 24h over Wi-Fi/Mobile Data when initialized)
+        if (now - tracking.lastPriceCatcherSyncEpochMs >= PRICECATCHER_SYNC_MIN_INTERVAL_MS &&
+            app.priceCatcherRepository.hasAnyDownloadedData()
+        ) {
+            runCatching {
+                val prevCachedDate = app.priceCatcherRepository
+                    .loadCachedReadyState(prefs.selectedState)
+                    ?.meta
+                    ?.latestDate
+                    .orEmpty()
+                val baselineDate = tracking.lastPriceCatcherDate.ifBlank { prevCachedDate }
+
+                when (val pcRes = app.priceCatcherRepository.autoSyncDailyForState(prefs.selectedState)) {
+                    is PriceCatcherAutoSyncResult.Updated -> {
+                        val meta = pcRes.ready.meta
+                        val newDate = meta.latestDate.ifBlank { pcRes.ready.sourceMonthTag }
+                        if (prefs.notifyDataUpdates && newDate.isNotBlank() && newDate != baselineDate) {
+                            val title = if (prefs.language == AppLanguage.EN) {
+                                "PriceCatcher Updated ($newDate)"
+                            } else {
+                                "Harga PriceCatcher Dikemas Kini ($newDate)"
+                            }
+                            val body = if (prefs.language == AppLanguage.EN) {
+                                "${meta.state} • ${meta.totalItems} items across ${meta.totalPremises} stores ready."
+                            } else {
+                                "${meta.state} • ${meta.totalItems} barang di ${meta.totalPremises} premis sedia disemak."
+                            }
+                            AppNotificationHelper.notifyDataUpdate(
+                                context = applicationContext,
+                                title = title,
+                                summary = body,
+                                navTarget = AppNotificationHelper.TARGET_PRICECATCHER
+                            )
+                        }
+                        prefsRepo.savePriceCatcherSyncResult(newDate, now)
+                    }
+                    is PriceCatcherAutoSyncResult.Unchanged -> {
+                        val currentDate = pcRes.ready.meta.latestDate.ifBlank { baselineDate }
+                        prefsRepo.savePriceCatcherSyncResult(currentDate, now)
+                    }
+                    is PriceCatcherAutoSyncResult.Failed -> {
+                        // Do not advance timestamp on network failure so WorkManager can retry next window
+                    }
                 }
             }
         }
