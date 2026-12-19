@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.62",
-  "versionCode": 62,
-  "releaseNotes": "- Menambah maklumat sumber rasmi dan cara pengiraan pada ketiga-tiga tab Demografi untuk rujukan lebih mudah.",
-  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.62/MYDataHub-v1.0.62-signed.apk",
-  "updatedAt": "2026-12-19T07:27:12.525525+00:00"
+  "latestVersion": "1.0.64",
+  "versionCode": 64,
+  "releaseNotes": "- Penambahan maklumat baharu termasuk Tab AADK 2025, Penjara 2024, serta panduan PDRM untuk rujukan keselamatan.\n- Peningkatan prestasi aplikasi kepada versi terkini untuk pengalaman pengguna yang lebih lancar.",
+  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.64/MYDataHub-v1.0.64-signed.apk",
+  "updatedAt": "2026-12-19T07:58:22.953767+00:00"
 }
