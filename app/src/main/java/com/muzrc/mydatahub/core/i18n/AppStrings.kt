@@ -322,6 +322,34 @@ interface AppStrings {
     val demoLatestBirthsLabel: String
     val demoAvgBirthsLabel: String
     val demoNoData: String
+    val demoPerMonthLabel: String
+    val demoPovertyPrefix: String
+    // Demography Source & Methodology Guides (All 3 Tabs)
+    val demoGuideTitle: String
+    val demoGuideTapHint: String
+    val demoHiesBannerSourceNote: String
+    val demoPopGuideSourceTitle: String
+    val demoPopGuideSourceBody: String
+    val demoPopGuideMethodTitle: String
+    val demoPopGuideMethodBody: String
+    val demoPopGuideUnitTitle: String
+    val demoPopGuideUnitBody: String
+    val demoHiesGuideSourceTitle: String
+    val demoHiesGuideSourceBody: String
+    val demoHiesGuideHowTitle: String
+    val demoHiesGuideHowBody: String
+    val demoHiesGuideMedianMeanTitle: String
+    val demoHiesGuideMedianMeanBody: String
+    val demoHiesGuideExpTitle: String
+    val demoHiesGuideExpBody: String
+    val demoHiesGuideGiniPovTitle: String
+    val demoHiesGuideGiniPovBody: String
+    val demoBirthsGuideSourceTitle: String
+    val demoBirthsGuideSourceBody: String
+    val demoBirthsGuideMethodTitle: String
+    val demoBirthsGuideMethodBody: String
+    val demoBirthsGuideLagTitle: String
+    val demoBirthsGuideLagBody: String
     val safetyTitle: String
     val safetyTabOverview: String
     val safetyTabDistricts: String
@@ -703,6 +731,33 @@ object StringsBM : AppStrings {
     override val demoLatestBirthsLabel: String = "Kelahiran Terkini"
     override val demoAvgBirthsLabel: String = "Purata 30 Hari"
     override val demoNoData: String = "Data demografi belum dapat dimuatkan."
+    override val demoPerMonthLabel: String = "/ bulan"
+    override val demoPovertyPrefix: String = "Kemiskinan"
+    override val demoGuideTitle: String = "Sumber Data & Cara Kiraan"
+    override val demoGuideTapHint: String = "Ketik untuk lihat sumber rasmi & cara angka dikira"
+    override val demoHiesBannerSourceNote: String = "Sumber rasmi DOSM (Survei HIES) — pendapatan kasar gabungan seisi rumah, bukan gaji seorang."
+    override val demoPopGuideSourceTitle: String = "Sumber Rasmi (DOSM / OpenDOSM)"
+    override val demoPopGuideSourceBody: String = "Anggaran penduduk tahunan mengikut daerah daripada Jabatan Perangkaan Malaysia (DOSM) melalui data terbuka rasmi OpenDOSM (population_district)."
+    override val demoPopGuideMethodTitle: String = "Cara Kiraan Populasi"
+    override val demoPopGuideMethodBody: String = "Berdasarkan Banci Penduduk Malaysia yang dikemas kini setiap tahun menggunakan rekod kelahiran, kematian dan penghijrahan (merangkumi warganegara serta bukan warganegara)."
+    override val demoPopGuideUnitTitle: String = "Unit Ribu (k) & Juta"
+    override val demoPopGuideUnitBody: String = "Jumlah negeri ialah gabungan penduduk semua daerah. Contohnya 75.8k bermaksud sekitar 75,800 orang penduduk."
+    override val demoHiesGuideSourceTitle: String = "Sumber Rasmi (DOSM — Survei HIES)"
+    override val demoHiesGuideSourceBody: String = "Diperoleh terus daripada Survei Pendapatan & Perbelanjaan Isi Rumah (HIES) oleh Jabatan Perangkaan Malaysia menerusi API rasmi OpenDOSM (hies_district), bukan angka rekaan aplikasi."
+    override val demoHiesGuideHowTitle: String = "Bukan Gaji Seorang (Kiraan Seisi Rumah)"
+    override val demoHiesGuideHowBody: String = "HIES menjumlahkan pendapatan kasar bulanan semua ahli dalam satu rumah sebelum potongan — termasuk gaji/upah, elaun, bonus, hasil niaga/kebun, bantuan tunai kerajaan dan anggaran nilai sewa rumah sendiri."
+    override val demoHiesGuideMedianMeanTitle: String = "Beza Penengah (Median) vs Purata (Mean)"
+    override val demoHiesGuideMedianMeanBody: String = "Penengah ialah nilai tengah sebenar (separuh isi rumah di bawah angka ini, separuh di atas) yang lebih dekat dengan penduduk biasa. Purata biasanya lebih tinggi kerana ditarik naik oleh segelintir isi rumah berpendapatan tinggi."
+    override val demoHiesGuideExpTitle: String = "Perbelanjaan Purata Bulanan"
+    override val demoHiesGuideExpBody: String = "Purata perbelanjaan bulanan satu isi rumah meliputi makanan, bil utiliti, pengangkutan, tempat tinggal serta keperluan harian lain."
+    override val demoHiesGuideGiniPovTitle: String = "Pekali Gini & Kadar Kemiskinan (PGK)"
+    override val demoHiesGuideGiniPovBody: String = "Gini (skala 0 hingga 1) mengukur jurang pendapatan — makin kecil nilainya, makin sekata. Kemiskinan (%) pula ialah peratusan isi rumah di bawah Pendapatan Garis Kemiskinan (PGK) rasmi DOSM."
+    override val demoBirthsGuideSourceTitle: String = "Sumber Rasmi (JPN / data.gov.my)"
+    override val demoBirthsGuideSourceBody: String = "Statistik rasmi kelahiran hidup harian seluruh Malaysia daripada Jabatan Pendaftaran Negara (JPN) menerusi portal terbuka data.gov.my (set data births)."
+    override val demoBirthsGuideMethodTitle: String = "Kiraan Kebangsaan & Purata 30 Hari"
+    override val demoBirthsGuideMethodBody: String = "Angka merujuk kepada jumlah pendaftaran kelahiran hidup seluruh negara pada tarikh tersebut (bukan satu daerah sahaja), manakala purata 30 hari dikira daripada 30 rekod harian terkini."
+    override val demoBirthsGuideLagTitle: String = "Kenapa Tarikh Sedikit Lewat?"
+    override val demoBirthsGuideLagBody: String = "Tarikh rekod terkini biasanya beberapa hari atau minggu di belakang tarikh hari ini bagi memberi ruang proses pendaftaran rasmi sijil lahir di JPN sebelum diterbitkan."
     override val safetyTitle: String = "Keselamatan Awam"
     override val safetyTabOverview: String = "Ringkasan & Trend"
     override val safetyTabDistricts: String = "Mengikut Daerah"
@@ -1082,6 +1137,33 @@ object StringsEN : AppStrings {
     override val demoLatestBirthsLabel: String = "Latest Daily Births"
     override val demoAvgBirthsLabel: String = "30-Day Average"
     override val demoNoData: String = "Unable to load demography data yet."
+    override val demoPerMonthLabel: String = "/ month"
+    override val demoPovertyPrefix: String = "Poverty"
+    override val demoGuideTitle: String = "Data Source & How It Is Calculated"
+    override val demoGuideTapHint: String = "Tap for official source & calculation method"
+    override val demoHiesBannerSourceNote: String = "Official DOSM HIES survey — combined gross monthly household income, not individual salary."
+    override val demoPopGuideSourceTitle: String = "Official Source (DOSM / OpenDOSM)"
+    override val demoPopGuideSourceBody: String = "Annual district population estimates from the Department of Statistics Malaysia (DOSM) via official OpenDOSM open data (population_district)."
+    override val demoPopGuideMethodTitle: String = "How Population Is Estimated"
+    override val demoPopGuideMethodBody: String = "Based on Malaysia Census benchmarks updated yearly using official birth, death, and migration records (covering both citizens and non-citizens)."
+    override val demoPopGuideUnitTitle: String = "Units (k & Millions)"
+    override val demoPopGuideUnitBody: String = "State total is the sum of all districts. For example, 75.8k represents roughly 75,800 residents."
+    override val demoHiesGuideSourceTitle: String = "Official Source (DOSM — HIES Survey)"
+    override val demoHiesGuideSourceBody: String = "Fetched directly from the Household Income & Expenditure Survey (HIES) by the Department of Statistics Malaysia via OpenDOSM (hies_district), not app-generated estimates."
+    override val demoHiesGuideHowTitle: String = "Whole Household, Not One Person Salary"
+    override val demoHiesGuideHowBody: String = "HIES totals gross monthly income of all earners in one household before deductions — including wages, allowances, bonuses, business/farm income, government cash aid, and imputed rent for owner-occupied homes."
+    override val demoHiesGuideMedianMeanTitle: String = "Median vs Mean Income"
+    override val demoHiesGuideMedianMeanBody: String = "Median is the exact midpoint (half of households earn below it, half above) and better reflects typical households. Mean is usually higher as top-earning households pull the average up."
+    override val demoHiesGuideExpTitle: String = "Mean Monthly Expenditure"
+    override val demoHiesGuideExpBody: String = "Average monthly spending per household covering food, utilities, transport, housing, and daily necessities."
+    override val demoHiesGuideGiniPovTitle: String = "Gini Coefficient & Poverty Rate (PLI)"
+    override val demoHiesGuideGiniPovBody: String = "Gini (0 to 1 scale) measures income inequality — lower means more equal. Poverty (%) is the share of households below DOSM official Poverty Line Income (PLI)."
+    override val demoBirthsGuideSourceTitle: String = "Official Source (NRD / data.gov.my)"
+    override val demoBirthsGuideSourceBody: String = "Official Malaysia-wide daily live birth registrations from the National Registration Department (JPN/NRD) via data.gov.my (births dataset)."
+    override val demoBirthsGuideMethodTitle: String = "National Count & 30-Day Average"
+    override val demoBirthsGuideMethodBody: String = "Figures show total nationwide live births registered on that date (not a single district), while the 30-day average is calculated from the latest 30 daily records."
+    override val demoBirthsGuideLagTitle: String = "Why Is the Latest Date Delayed?"
+    override val demoBirthsGuideLagBody: String = "The latest date typically trails today by several days or weeks to account for official birth certificate registration processing at JPN before publication."
     override val safetyTitle: String = "Public Safety"
     override val safetyTabOverview: String = "Overview & Trend"
     override val safetyTabDistricts: String = "By District"

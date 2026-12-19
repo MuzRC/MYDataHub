@@ -1,7 +1,9 @@
 package com.muzrc.mydatahub.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ChildFriendly
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
@@ -59,6 +64,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.preferences.AppLanguage
 import com.muzrc.mydatahub.core.preferences.PinnedItem
 import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
@@ -129,7 +135,7 @@ fun DemographyScreen(
                         onClick = {
                             val popVal = bundle?.totalStatePopThousands ?: 0.0
                             val sub = if (popVal > 0.0) {
-                                "${prefs.selectedState}: ${formatThousands(popVal)} (${bundle?.latestPopYear.orEmpty()})"
+                                "${prefs.selectedState}: ${formatThousands(popVal, prefs.language)} (${bundle?.latestPopYear.orEmpty()})"
                             } else {
                                 "${prefs.selectedDistrict}, ${prefs.selectedState}"
                             }
@@ -217,18 +223,29 @@ fun DemographyScreen(
                                     ) {
                                         StatKpiCardTemplate(
                                             label = "${strings.demoStatePopLabel} (${prefs.selectedState})",
-                                            value = formatThousands(data?.totalStatePopThousands ?: 0.0),
+                                            value = formatThousands(data?.totalStatePopThousands ?: 0.0, prefs.language),
                                             deltaText = data?.latestPopYear?.ifBlank { null } ?: "OpenDOSM",
                                             modifier = Modifier.weight(1f)
                                         )
                                         val act = data?.activeDistrictPop
                                         StatKpiCardTemplate(
                                             label = "${strings.demoDistrictPopLabel} (${act?.district ?: prefs.selectedDistrict})",
-                                            value = if (act != null) formatThousands(act.populationThousands) else "--",
+                                            value = if (act != null) formatThousands(act.populationThousands, prefs.language) else "--",
                                             deltaText = act?.date?.take(4) ?: "",
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
+                                }
+
+                                item {
+                                    DemoMethodologyGuideCard(
+                                        keyTag = "demo_guide_pop",
+                                        items = listOf(
+                                            strings.demoPopGuideSourceTitle to strings.demoPopGuideSourceBody,
+                                            strings.demoPopGuideMethodTitle to strings.demoPopGuideMethodBody,
+                                            strings.demoPopGuideUnitTitle to strings.demoPopGuideUnitBody
+                                        )
+                                    )
                                 }
 
                                 val trend = data?.activeDistrictPopTrend.orEmpty()
@@ -247,7 +264,8 @@ fun DemographyScreen(
                                     DistrictPopulationBarCard(
                                         title = "${strings.demoDistrictRankingTitle} (${data?.latestPopYear.orEmpty()})",
                                         items = ranking,
-                                        highlightDistrict = data?.activeDistrictPop?.district ?: prefs.selectedDistrict
+                                        highlightDistrict = data?.activeDistrictPop?.district ?: prefs.selectedDistrict,
+                                        language = prefs.language
                                     )
                                 }
                             }
@@ -261,30 +279,24 @@ fun DemographyScreen(
                             } else {
                                 if (activeH != null) {
                                     item {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Icon(
-                                                    Icons.Rounded.LocationOn,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Text(
-                                                    text = "${activeH.district}, ${prefs.selectedState} • HIES ${activeH.date.take(4)}",
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                                )
-                                            }
-                                        }
+                                        ActiveHouseholdHeroBanner(
+                                            item = activeH,
+                                            stateLabel = prefs.selectedState,
+                                            language = prefs.language
+                                        )
+                                    }
+
+                                    item {
+                                        DemoMethodologyGuideCard(
+                                            keyTag = "demo_guide_hies",
+                                            items = listOf(
+                                                strings.demoHiesGuideSourceTitle to strings.demoHiesGuideSourceBody,
+                                                strings.demoHiesGuideHowTitle to strings.demoHiesGuideHowBody,
+                                                strings.demoHiesGuideMedianMeanTitle to strings.demoHiesGuideMedianMeanBody,
+                                                strings.demoHiesGuideExpTitle to strings.demoHiesGuideExpBody,
+                                                strings.demoHiesGuideGiniPovTitle to strings.demoHiesGuideGiniPovBody
+                                            )
+                                        )
                                     }
 
                                     item {
@@ -295,7 +307,7 @@ fun DemographyScreen(
                                             StatKpiCardTemplate(
                                                 label = strings.demoIncomeMedianLabel,
                                                 value = formatRmInt(activeH.incomeMedianRm),
-                                                deltaText = "OpenDOSM HIES",
+                                                deltaText = "DOSM HIES",
                                                 modifier = Modifier.weight(1f)
                                             )
                                             StatKpiCardTemplate(
@@ -315,7 +327,7 @@ fun DemographyScreen(
                                             StatKpiCardTemplate(
                                                 label = strings.demoExpenditureLabel,
                                                 value = formatRmInt(activeH.expenditureMeanRm),
-                                                deltaText = "/ bulan",
+                                                deltaText = strings.demoPerMonthLabel,
                                                 modifier = Modifier.weight(1f)
                                             )
                                             val giniStr = activeH.gini?.let { "%.3f".format(it) } ?: "--"
@@ -323,10 +335,23 @@ fun DemographyScreen(
                                             StatKpiCardTemplate(
                                                 label = strings.demoGiniPovertyLabel,
                                                 value = giniStr,
-                                                deltaText = "Kemiskinan: $povStr",
+                                                deltaText = "${strings.demoPovertyPrefix}: $povStr",
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
+                                    }
+                                } else {
+                                    item {
+                                        DemoMethodologyGuideCard(
+                                            keyTag = "demo_guide_hies",
+                                            items = listOf(
+                                                strings.demoHiesGuideSourceTitle to strings.demoHiesGuideSourceBody,
+                                                strings.demoHiesGuideHowTitle to strings.demoHiesGuideHowBody,
+                                                strings.demoHiesGuideMedianMeanTitle to strings.demoHiesGuideMedianMeanBody,
+                                                strings.demoHiesGuideExpTitle to strings.demoHiesGuideExpBody,
+                                                strings.demoHiesGuideGiniPovTitle to strings.demoHiesGuideGiniPovBody
+                                            )
+                                        )
                                     }
                                 }
 
@@ -366,6 +391,17 @@ fun DemographyScreen(
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
+                                }
+
+                                item {
+                                    DemoMethodologyGuideCard(
+                                        keyTag = "demo_guide_births",
+                                        items = listOf(
+                                            strings.demoBirthsGuideSourceTitle to strings.demoBirthsGuideSourceBody,
+                                            strings.demoBirthsGuideMethodTitle to strings.demoBirthsGuideMethodBody,
+                                            strings.demoBirthsGuideLagTitle to strings.demoBirthsGuideLagBody
+                                        )
+                                    )
                                 }
 
                                 if (last30.size >= 2) {
@@ -420,10 +456,193 @@ fun DemographyScreen(
 }
 
 @Composable
+private fun ActiveHouseholdHeroBanner(
+    item: DistrictHouseholdItem,
+    stateLabel: String,
+    language: AppLanguage
+) {
+    val strings = LocalAppStrings.current
+    val plainSummary = remember(item, language) {
+        buildHouseholdPlainSummary(item, language)
+    }
+
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.LocationOn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "${item.district}, $stateLabel • DOSM HIES ${item.date.take(4)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = strings.demoHiesBannerSourceNote,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                    )
+                }
+            }
+
+            if (plainSummary.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = plainSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DemoMethodologyGuideCard(
+    keyTag: String,
+    items: List<Pair<String, String>>
+) {
+    val strings = LocalAppStrings.current
+    var expanded by remember(keyTag) { mutableStateOf(false) }
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .clickable { expanded = !expanded }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.demoGuideTitle,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (!expanded) {
+                        Text(
+                            text = strings.demoGuideTapHint,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            if (expanded) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { (term, desc) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "• $term",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = desc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 10.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun buildHouseholdPlainSummary(
+    item: DistrictHouseholdItem,
+    language: AppLanguage
+): String {
+    val med = item.incomeMedianRm
+    val exp = item.expenditureMeanRm
+    if (med == null && exp == null) return ""
+
+    val medStr = formatRmInt(med)
+    val expStr = formatRmInt(exp)
+
+    return if (language == AppLanguage.EN) {
+        when {
+            med != null && exp != null ->
+                "Half of households in ${item.district} earn $medStr or less/month combined (gross before deductions), with average spending of $expStr/month."
+            med != null ->
+                "Half of households in ${item.district} earn $medStr or less/month combined (gross before deductions)."
+            else ->
+                "Average monthly household spending in ${item.district} is $expStr/month."
+        }
+    } else {
+        when {
+            med != null && exp != null ->
+                "Separuh isi rumah di ${item.district} berpendapatan kasar $medStr ke bawah sebulan (gabungan seisi rumah sebelum potongan), dengan purata belanja $expStr/bulan."
+            med != null ->
+                "Separuh isi rumah di ${item.district} berpendapatan kasar $medStr ke bawah sebulan (gabungan seisi rumah sebelum potongan)."
+            else ->
+                "Purata perbelanjaan bulanan isi rumah di ${item.district} ialah sekitar $expStr/bulan."
+        }
+    }
+}
+
+@Composable
 private fun DistrictPopulationBarCard(
     title: String,
     items: List<DistrictPopulationItem>,
-    highlightDistrict: String
+    highlightDistrict: String,
+    language: AppLanguage
 ) {
     val maxVal = items.maxOfOrNull { it.populationThousands }?.coerceAtLeast(0.1) ?: 1.0
     val accent = Color(0xFF8B5CF6)
@@ -459,7 +678,7 @@ private fun DistrictPopulationBarCard(
                             color = if (isUser) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = formatThousands(item.populationThousands),
+                            text = formatThousands(item.populationThousands, language),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -644,9 +863,10 @@ private fun EmptyDemoCard(message: String) {
     }
 }
 
-private fun formatThousands(thousands: Double): String {
+private fun formatThousands(thousands: Double, language: AppLanguage = AppLanguage.BM): String {
     return if (thousands >= 1000.0) {
-        "%.2f Juta".format(thousands / 1000.0)
+        val unit = if (language == AppLanguage.EN) "M" else "Juta"
+        "%.2f %s".format(thousands / 1000.0, unit)
     } else {
         "%.1fk".format(thousands)
     }

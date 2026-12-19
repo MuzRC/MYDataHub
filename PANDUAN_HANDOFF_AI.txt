@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 1–4 + Auto-Update PriceCatcher + Carta Trend FX + Panduan Istilah 4 Tab Ekonomi SELESAI!
+Status       : Fasa 1–4 + Auto-Update PriceCatcher + Carta Trend FX + Panduan Istilah Ekonomi & Demografi SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -188,12 +188,13 @@ BAHAGIAN 3: REKOD STATUS KERJA
 - Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — Fasa 1/4 hingga Fasa 4/4 SELESAI.
 - Kemaskini Auto-Update Harian PriceCatcher (`MYDataHub_AutoPriceCatcher_Daily.zip`) — SELESAI.
 - Kemaskini Carta Trend Mata Wang & Ikon/Nama Tunai (`MYDataHub_FXTrend_CurrencyIcons.zip`) — SELESAI.
-- Kemaskini Panduan Istilah Bahasa Mudah untuk Semua 4 Tab Ekonomi (`MYDataHub_EconomyGuides_AllTabs.zip`):
-  * `AppStrings.kt`: dikemas kini kepada 376 kunci dwibahasa BM/EN (menjelaskan label `Inflasi Teras Malaysia (YoY)` serta menambah glosari istilah mesra pengguna bagi kesemua 4 tab Ekonomi).
-  * `EconomyFinanceScreen.kt`: menambah ringkasan automatik 1 baris bahasa mudah pada kad **Inflasi Negeri Anda** (cth: naik/turun berbanding tahun lepas & bulan lalu) dan kad panduan istilah boleh lipat (**"Apa maksud istilah ini?"**) pada kesemua 4 tab — Mata Wang & OPR, Inflasi CPI, Tenaga Buruh, dan Dividen KWSP — sambil mengekalkan penuh carta trend FX 30H/90H dan lencana bendera/nama mata wang.
+- Kemaskini Panduan Istilah Bahasa Mudah untuk Semua 4 Tab Ekonomi (`MYDataHub_EconomyGuides_AllTabs.zip`) — SELESAI.
+- Kemaskini Sumber Data & Cara Kiraan Demografi (`MYDataHub_DemographyGuides.zip`):
+  * `AppStrings.kt`: dikemas kini kepada 403 kunci dwibahasa BM/EN (menambah penerangan sumber rasmi DOSM/JPN & cara kiraan untuk kesemua 3 tab Demografi serta label `/ bulan` & `Kemiskinan` dwibahasa).
+  * `DemographyScreen.kt`: menaik taraf sepanduk Isi Rumah dengan nota sumber rasmi DOSM HIES (pendapatan kasar gabungan seisi rumah, bukan gaji seorang) berserta ringkasan automatik 1 baris ikut angka daerah aktif, dan menambah kad boleh lipat **"Sumber Data & Cara Kiraan"** pada kesemua 3 tab — Populasi (DOSM Banci/anggaran tahunan), Isi Rumah (DOSM HIES, Penengah vs Purata, Perbelanjaan, Gini & PGK), serta Kelahiran (JPN / data.gov.my kebangsaan & sela pendaftaran).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak `MYDataHub_EconomyGuides_AllTabs.zip`, push ke GitHub (branch `main`), dan uji ringkasan bahasa mudah serta kad panduan istilah pada kesemua 4 tab Ekonomi.
+- Menunggu pengguna ekstrak `MYDataHub_DemographyGuides.zip`, push ke GitHub (branch `main`), dan uji penerangan sumber & cara kiraan pada kesemua 3 tab Demografi di telefon.
 
 [DALAM PERANCANGAN]
-- Penambahbaikan UI/UX, prestasi, atau tambahan set data rasmi Malaysia lain mengikut maklum balas pengguna selepas ujian binaan baharu.
+- Penambahbaikan UI/UX, panduan sumber/istilah bagi kategori lain (jika perlu), atau tambahan set data rasmi Malaysia mengikut maklum balas pengguna.
