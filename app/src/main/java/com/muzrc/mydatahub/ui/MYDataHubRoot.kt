@@ -610,10 +610,7 @@ fun MYDataHubRoot(
                 }
 
                 composable(Routes.INFO) {
-                    InfoScreen(
-                        updateState = updateState,
-                        onOpenSettingsUpdate = { navigateTopLevel(Routes.SETTINGS) }
-                    )
+                    InfoScreen()
                 }
 
                 composable(Routes.CATEGORY_DETAIL) { entry ->

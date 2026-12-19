@@ -50,7 +50,7 @@ class DataSyncWorker(
                 forceRefresh = false
             )
 
-            // 1a. Weather Warnings Notification (anti-spam)
+            // 1a. Weather Warnings Notification (strict active-district filtering + anti-spam + read check)
             if (prefs.notifyWeatherWarnings && bundle.warnings.isNotEmpty()) {
                 val formatted = WarningFormatter.formatList(
                     warnings = bundle.warnings,
@@ -58,19 +58,23 @@ class DataSyncWorker(
                     userState = prefs.selectedState,
                     userDistrict = prefs.selectedDistrict
                 )
+                val unread = formatted.filter {
+                    WarningFormatter.warningKey(it.raw) !in prefs.readWarningIds
+                }
                 val relevant = if (prefs.notifyWarningsMyStateOnly) {
-                    formatted.filter { it.affectsUserLocation }
+                    // Only trigger when the user's active district is explicitly listed
+                    unread.filter { it.affectsUserDistrict }
                 } else {
-                    formatted
+                    unread
                 }
                 val top = relevant.firstOrNull()
                 if (top != null) {
                     val sig = "${top.raw.issuedAt}|${top.raw.titleBm}|${top.raw.headingBm}"
                     if (sig != tracking.lastWarningSig) {
-                        val notifTitle = if (top.affectsUserLocation) {
-                            "${top.badgeTitle} (${prefs.selectedState})"
-                        } else {
-                            top.badgeTitle
+                        val notifTitle = when {
+                            top.affectsUserDistrict -> "${top.badgeTitle} (${prefs.selectedDistrict})"
+                            top.affectsUserLocation -> "${top.badgeTitle} (${prefs.selectedState})"
+                            else -> top.badgeTitle
                         }
                         AppNotificationHelper.notifyWeatherWarning(
                             context = applicationContext,

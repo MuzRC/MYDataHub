@@ -21,6 +21,7 @@ data class FormattedWarning(
     val summaryPreview: String,
     val affectedAreas: List<String>,
     val affectsUserLocation: Boolean,
+    val affectsUserDistrict: Boolean = false,
     val sections: List<FormattedWarningSection>,
     val instruction: String,
     val formattedIssued: String,
@@ -70,6 +71,19 @@ object WarningFormatter {
         "melaka" to listOf("melaka", "malacca")
     )
 
+    private val DISTRICT_SPELLING_ALIASES = mapOf(
+        "johor bahru" to listOf("johor bahru", "johor baharu"),
+        "kota bharu" to listOf("kota bharu", "kota bahru"),
+        "george town" to listOf("george town", "georgetown", "timur laut"),
+        "georgetown" to listOf("georgetown", "george town", "timur laut"),
+        "w.p. kuala lumpur" to listOf("kuala lumpur"),
+        "w.p. putrajaya" to listOf("putrajaya"),
+        "w.p. labuan" to listOf("labuan")
+    )
+
+    fun warningKey(w: WeatherWarningItem): String =
+        "${w.issuedAt}|${w.validTo}|${w.headingBm.take(48)}"
+
     fun formatList(
         warnings: List<WeatherWarningItem>,
         language: AppLanguage,
@@ -78,7 +92,10 @@ object WarningFormatter {
     ): List<FormattedWarning> {
         return warnings
             .map { formatSingle(it, language, userState, userDistrict) }
-            .sortedByDescending { it.affectsUserLocation }
+            .sortedWith(
+                compareByDescending<FormattedWarning> { it.affectsUserDistrict }
+                    .thenByDescending { it.affectsUserLocation }
+            )
     }
 
     fun formatSingle(
@@ -96,15 +113,25 @@ object WarningFormatter {
             .replace(Regex("""\s+"""), " ")
             .trim()
 
-        val searchHaystack = "$rawTitle $rawHeading $rawBody".lowercase()
-        val affectsUser = matchesUserLocation(searchHaystack, userState, userDistrict)
+        // Check both BM and EN payloads so district/state matching works regardless of active UI language
+        val bilingualHaystack = buildString {
+            append(warning.titleBm).append(' ')
+            append(warning.headingBm).append(' ')
+            append(warning.textBm).append(' ')
+            append(warning.titleEn).append(' ')
+            append(warning.headingEn).append(' ')
+            append(warning.textEn)
+        }.replace(Regex("""\s+"""), " ").lowercase()
+
+        val affectsDistrict = matchesUserDistrict(bilingualHaystack, userDistrict)
+        val affectsState = affectsDistrict || matchesUserLocation(bilingualHaystack, userState, userDistrict)
 
         val allAreas = extractAreas(rawBody)
             .let { list ->
                 if (list.isNotEmpty()) {
                     prioritizeUserAreas(list, userState, userDistrict)
                 } else {
-                    extractMentionedStates(searchHaystack)
+                    extractMentionedStates(bilingualHaystack)
                         .let { prioritizeUserAreas(it, userState, userDistrict) }
                 }
             }
@@ -114,7 +141,8 @@ object WarningFormatter {
         val preview = buildSummaryPreview(
             sections = sections,
             rawBody = rawBody,
-            affectsUser = affectsUser,
+            affectsDistrict = affectsDistrict,
+            affectsState = affectsState,
             userState = userState,
             userDistrict = userDistrict
         )
@@ -125,7 +153,8 @@ object WarningFormatter {
             displayHeadline = displayHeadline,
             summaryPreview = preview,
             affectedAreas = allAreas,
-            affectsUserLocation = affectsUser,
+            affectsUserLocation = affectsState,
+            affectsUserDistrict = affectsDistrict,
             sections = sections,
             instruction = rawInstruction,
             formattedIssued = formatDateTime(warning.issuedAt, language),
@@ -146,22 +175,61 @@ object WarningFormatter {
         return "$day $monthName $year, $hour:$minute"
     }
 
+    fun matchesDistrictForUser(area: String, userDistrict: String): Boolean {
+        val lower = area.lowercase()
+        val tokens = districtTokensFor(userDistrict)
+        return tokens.any { token -> containsWholeToken(lower, token) }
+    }
+
     fun matchesAreaForUser(area: String, userState: String, userDistrict: String): Boolean {
+        if (matchesDistrictForUser(area, userDistrict)) return true
         val lower = area.lowercase()
         val aliases = aliasesForUser(userState, userDistrict)
-        return aliases.any { alias -> lower.contains(alias) }
+        return aliases.any { alias -> containsWholeToken(lower, alias) }
+    }
+
+    private fun matchesUserDistrict(haystackLower: String, userDistrict: String): Boolean {
+        val tokens = districtTokensFor(userDistrict)
+        if (tokens.isEmpty()) return false
+        return tokens.any { token -> containsWholeToken(haystackLower, token) }
+    }
+
+    private fun districtTokensFor(userDistrict: String): List<String> {
+        val raw = userDistrict.trim().lowercase()
+        if (raw.length < 3) return emptyList()
+
+        val stripped = raw
+            .removePrefix("w.p. ")
+            .removePrefix("wp ")
+            .removePrefix("daerah ")
+            .removePrefix("bandar ")
+            .trim()
+
+        val aliases = DISTRICT_SPELLING_ALIASES[raw]
+            ?: DISTRICT_SPELLING_ALIASES[stripped]
+            ?: emptyList()
+
+        return (listOf(raw, stripped) + aliases)
+            .map { it.trim() }
+            .filter { it.length >= 3 }
+            .distinct()
+    }
+
+    private fun containsWholeToken(haystackLower: String, tokenLower: String): Boolean {
+        if (tokenLower.isBlank() || !haystackLower.contains(tokenLower)) return false
+        val pattern = Regex("""(?<![a-z0-9])${Regex.escape(tokenLower)}(?![a-z0-9])""")
+        return pattern.containsMatchIn(haystackLower)
     }
 
     private fun matchesUserLocation(haystackLower: String, userState: String, userDistrict: String): Boolean {
         val aliases = aliasesForUser(userState, userDistrict)
-        return aliases.any { alias -> haystackLower.contains(alias) }
+        return aliases.any { alias -> containsWholeToken(haystackLower, alias) }
     }
 
     private fun aliasesForUser(userState: String, userDistrict: String): List<String> {
         val stateLower = userState.trim().lowercase()
-        val districtLower = userDistrict.trim().lowercase()
         val base = STATE_ALIASES[stateLower] ?: listOf(stateLower.removePrefix("w.p. ").trim())
-        return (base + districtLower).filter { it.length >= 3 }.distinct()
+        return (base + districtTokensFor(userDistrict)).filter { it.length >= 3 }.distinct()
     }
 
     private fun prioritizeUserAreas(
@@ -169,9 +237,10 @@ object WarningFormatter {
         userState: String,
         userDistrict: String
     ): List<String> {
-        val matched = areas.filter { matchesAreaForUser(it, userState, userDistrict) }
+        val districtMatched = areas.filter { matchesDistrictForUser(it, userDistrict) }
+        val stateMatched = areas.filter { !matchesDistrictForUser(it, userDistrict) && matchesAreaForUser(it, userState, userDistrict) }
         val others = areas.filterNot { matchesAreaForUser(it, userState, userDistrict) }
-        return matched + others
+        return districtMatched + stateMatched + others
     }
 
     private fun deduplicateHeadline(title: String, heading: String): String? {
@@ -360,39 +429,50 @@ object WarningFormatter {
             "Melaka" to listOf("melaka", "malacca")
         )
         return displayNames.mapNotNull { (label, keys) ->
-            if (keys.any { haystackLower.contains(it) }) label else null
+            if (keys.any { containsWholeToken(haystackLower, it) }) label else null
         }
     }
 
     private fun buildSummaryPreview(
         sections: List<FormattedWarningSection>,
         rawBody: String,
-        affectsUser: Boolean,
+        affectsDistrict: Boolean,
+        affectsState: Boolean,
         userState: String,
         userDistrict: String
     ): String {
         val allPoints = sections.flatMap { it.points }
 
-        // Prioritize the point or sentence mentioning the user's active state/district
-        val userMatchedPoint = if (affectsUser) {
-            allPoints.firstOrNull { pt ->
-                matchesUserLocation(pt.body.lowercase(), userState, userDistrict)
-            }
+        // Prioritize the point or sentence mentioning the user's active district first, then state
+        val districtMatchedPoint = if (affectsDistrict) {
+            allPoints.firstOrNull { pt -> matchesUserDistrict(pt.body.lowercase(), userDistrict) }
+        } else {
+            null
+        }
+        val stateMatchedPoint = if (districtMatchedPoint == null && affectsState) {
+            allPoints.firstOrNull { pt -> matchesUserLocation(pt.body.lowercase(), userState, userDistrict) }
         } else {
             null
         }
 
+        val cleanedRaw = rawBody.replace(Regex("""\s*•\s*"""), ", ")
+        val sentences = cleanedRaw.split(Regex("""\.\s+""")).map { it.trim() }.filter { it.isNotBlank() }
+
         val candidate = when {
-            userMatchedPoint != null && userMatchedPoint.body.isNotBlank() -> userMatchedPoint.body
-            affectsUser -> {
-                val cleanedRaw = rawBody.replace(Regex("""\s*•\s*"""), ", ")
-                val sentences = cleanedRaw.split(Regex("""\.\s+""")).map { it.trim() }.filter { it.isNotBlank() }
+            districtMatchedPoint != null && districtMatchedPoint.body.isNotBlank() -> districtMatchedPoint.body
+            affectsDistrict -> {
+                sentences.firstOrNull { matchesUserDistrict(it.lowercase(), userDistrict) }
+                    ?: stateMatchedPoint?.body?.ifBlank { null }
+                    ?: allPoints.firstOrNull()?.body?.ifBlank { null }
+                    ?: cleanedRaw
+            }
+            stateMatchedPoint != null && stateMatchedPoint.body.isNotBlank() -> stateMatchedPoint.body
+            affectsState -> {
                 sentences.firstOrNull { matchesUserLocation(it.lowercase(), userState, userDistrict) }
                     ?: allPoints.firstOrNull()?.body?.ifBlank { null }
                     ?: cleanedRaw
             }
-            else -> allPoints.firstOrNull()?.body?.ifBlank { null }
-                ?: rawBody.replace(Regex("""\s*•\s*"""), ", ")
+            else -> allPoints.firstOrNull()?.body?.ifBlank { null } ?: cleanedRaw
         }
 
         val firstSentence = candidate.substringBefore(". ").trim()

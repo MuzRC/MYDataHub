@@ -130,6 +130,7 @@ interface AppStrings {
     val unpinDistrictBtn: String
     // Phase 1 Fix: Structured Weather Warnings
     val warningAffectsYourState: String
+    val warningAffectsYourDistrict: String
     val warningAffectedAreasLabel: String
     val warningSafetyAdviceLabel: String
     val warningShowFullBtn: String
@@ -167,6 +168,7 @@ interface AppStrings {
     val notifyWarningsTitle: String
     val notifyWarningsScopeLabel: String
     val notifyScopeMyState: String
+    val notifyScopeMyDistrict: String
     val notifyScopeAllMsia: String
     val notifyQuakesTitle: String
     val notifyDataUpdatesTitle: String
@@ -221,6 +223,7 @@ interface AppStrings {
     val econTabFx: String
     val econTabInflation: String
     val econTabLabour: String
+    val econTabEpf: String
     val econOprTitle: String
     val econConverterTitle: String
     val econAmountMyrHint: String
@@ -228,6 +231,16 @@ interface AppStrings {
     val econCpiLatestLabel: String
     val econCpiYoYLabel: String
     val econCpiChartTitle: String
+    val econStateInflationTitle: String
+    val econYourStateInflationLabel: String
+    val econInflationMomLabel: String
+    val econStateTrendChartTitle: String
+    val econAllStatesInflationTitle: String
+    val econEpfConventionalLabel: String
+    val econEpfShariahLabel: String
+    val econEpfChartTitle: String
+    val econEpfHistoryTitle: String
+    val econEpfNoShariahLabel: String
     val econUnemploymentLabel: String
     val econParticipationLabel: String
     val econEmployedLabel: String
@@ -236,6 +249,7 @@ interface AppStrings {
     val vehTitle: String
     val vehTabRidership: String
     val vehTabJpj: String
+    val vehTabFuelTrend: String
     val vehTotalRailLabel: String
     val vehTotalBusLabel: String
     val vehRidershipChartTitle: String
@@ -250,6 +264,13 @@ interface AppStrings {
     val vehJpjFuelTitle: String
     val vehJpjSearchModelHint: String
     val vehJpjStorageLabel: String
+    val vehRegMonthlyTotalLabel: String
+    val vehRegEvHybridShareLabel: String
+    val vehRegTrendChartTitle: String
+    val vehRegEvTrendChartTitle: String
+    val vehRegFuelBreakdownTitle: String
+    val vehRegTypeBreakdownTitle: String
+    val vehRegNoData: String
     // Phase 4: Demography, Public Safety & Health/Education
     val demoTitle: String
     val demoTabPop: String
@@ -462,6 +483,7 @@ object StringsBM : AppStrings {
     override val pinDistrictBtn: String = "Pin Daerah Ini"
     override val unpinDistrictBtn: String = "Nyahpin Daerah"
     override val warningAffectsYourState: String = "Melibatkan Negeri Anda"
+    override val warningAffectsYourDistrict: String = "Melibatkan Daerah Anda"
     override val warningAffectedAreasLabel: String = "Kawasan Terlibat"
     override val warningSafetyAdviceLabel: String = "Nasihat Keselamatan"
     override val warningShowFullBtn: String = "Lihat Butiran Penuh"
@@ -497,6 +519,7 @@ object StringsBM : AppStrings {
     override val notifyWarningsTitle: String = "Notifikasi Amaran Cuaca (MET)"
     override val notifyWarningsScopeLabel: String = "Skop Amaran"
     override val notifyScopeMyState: String = "Negeri Saya"
+    override val notifyScopeMyDistrict: String = "Daerah Saya"
     override val notifyScopeAllMsia: String = "Semua Negeri"
     override val notifyQuakesTitle: String = "Notifikasi Gempa Bumi"
     override val notifyDataUpdatesTitle: String = "Notifikasi Kemas Kini Data"
@@ -549,6 +572,7 @@ object StringsBM : AppStrings {
     override val econTabFx: String = "Mata Wang & OPR"
     override val econTabInflation: String = "Inflasi CPI"
     override val econTabLabour: String = "Tenaga Buruh"
+    override val econTabEpf: String = "Dividen KWSP"
     override val econOprTitle: String = "Kadar Dasar Semalaman (OPR)"
     override val econConverterTitle: String = "Penukar Pantas MYR"
     override val econAmountMyrHint: String = "Jumlah RM"
@@ -556,6 +580,16 @@ object StringsBM : AppStrings {
     override val econCpiLatestLabel: String = "Indeks CPI Teras"
     override val econCpiYoYLabel: String = "Inflasi Tahunan (YoY)"
     override val econCpiChartTitle: String = "Trend Indeks Harga Pengguna (CPI Teras)"
+    override val econStateInflationTitle: String = "Inflasi Mengikut Negeri"
+    override val econYourStateInflationLabel: String = "Inflasi Negeri Anda"
+    override val econInflationMomLabel: String = "Bulanan (MoM)"
+    override val econStateTrendChartTitle: String = "Trend Inflasi Tahunan Negeri (%)"
+    override val econAllStatesInflationTitle: String = "Perbandingan Inflasi Semua Negeri (YoY)"
+    override val econEpfConventionalLabel: String = "KWSP Konvensional"
+    override val econEpfShariahLabel: String = "KWSP Simpanan Shariah"
+    override val econEpfChartTitle: String = "Trend Sejarah Dividen KWSP (%)"
+    override val econEpfHistoryTitle: String = "Rekod Dividen Tahunan KWSP"
+    override val econEpfNoShariahLabel: String = "Belum diperkenalkan"
     override val econUnemploymentLabel: String = "Kadar Pengangguran"
     override val econParticipationLabel: String = "Penyertaan Buruh"
     override val econEmployedLabel: String = "Penduduk Bekerja"
@@ -564,6 +598,7 @@ object StringsBM : AppStrings {
     override val vehTitle: String = "Pengangkutan & Kenderaan"
     override val vehTabRidership: String = "Penumpang Rel/Bas"
     override val vehTabJpj: String = "Pendaftaran JPJ"
+    override val vehTabFuelTrend: String = "Trend Bahan Api"
     override val vehTotalRailLabel: String = "Penumpang Rel Harian"
     override val vehTotalBusLabel: String = "Penumpang Bas Rapid"
     override val vehRidershipChartTitle: String = "Trend Harian Penumpang Rel (ribu)"
@@ -578,6 +613,13 @@ object StringsBM : AppStrings {
     override val vehJpjFuelTitle: String = "Pecahan Jenis Bahan Api"
     override val vehJpjSearchModelHint: String = "Cari jenama/model (cth: Bezza, Saga, Myvi, BYD)..."
     override val vehJpjStorageLabel: String = "Storan Data JPJ"
+    override val vehRegMonthlyTotalLabel: String = "Pendaftaran Bulanan"
+    override val vehRegEvHybridShareLabel: String = "EV & Hibrid Bulanan"
+    override val vehRegTrendChartTitle: String = "Trend Bulanan Pendaftaran Kenderaan (ribu)"
+    override val vehRegEvTrendChartTitle: String = "Trend Bulanan Pendaftaran EV & Hibrid"
+    override val vehRegFuelBreakdownTitle: String = "Pecahan Mengikut Bahan Api"
+    override val vehRegTypeBreakdownTitle: String = "Pecahan Mengikut Jenis Kenderaan"
+    override val vehRegNoData: String = "Data pendaftaran bahan api belum dapat dimuatkan."
     override val demoTitle: String = "Demografi & Isi Rumah"
     override val demoTabPop: String = "Populasi"
     override val demoTabHousehold: String = "Isi Rumah"
@@ -787,6 +829,7 @@ object StringsEN : AppStrings {
     override val pinDistrictBtn: String = "Pin This District"
     override val unpinDistrictBtn: String = "Unpin District"
     override val warningAffectsYourState: String = "Affects Your State"
+    override val warningAffectsYourDistrict: String = "Affects Your District"
     override val warningAffectedAreasLabel: String = "Affected Areas"
     override val warningSafetyAdviceLabel: String = "Safety Advice"
     override val warningShowFullBtn: String = "View Full Details"
@@ -822,6 +865,7 @@ object StringsEN : AppStrings {
     override val notifyWarningsTitle: String = "Weather Warning Alerts (MET)"
     override val notifyWarningsScopeLabel: String = "Warning Scope"
     override val notifyScopeMyState: String = "My State"
+    override val notifyScopeMyDistrict: String = "My District"
     override val notifyScopeAllMsia: String = "All States"
     override val notifyQuakesTitle: String = "Earthquake Alerts"
     override val notifyDataUpdatesTitle: String = "Data Update Alerts"
@@ -874,6 +918,7 @@ object StringsEN : AppStrings {
     override val econTabFx: String = "FX & OPR"
     override val econTabInflation: String = "CPI Inflation"
     override val econTabLabour: String = "Labour Force"
+    override val econTabEpf: String = "EPF Dividend"
     override val econOprTitle: String = "Overnight Policy Rate (OPR)"
     override val econConverterTitle: String = "Quick MYR Converter"
     override val econAmountMyrHint: String = "Amount RM"
@@ -881,6 +926,16 @@ object StringsEN : AppStrings {
     override val econCpiLatestLabel: String = "Core CPI Index"
     override val econCpiYoYLabel: String = "YoY Inflation"
     override val econCpiChartTitle: String = "Consumer Price Index Trend (Core CPI)"
+    override val econStateInflationTitle: String = "Inflation by State"
+    override val econYourStateInflationLabel: String = "Your State Inflation"
+    override val econInflationMomLabel: String = "Monthly (MoM)"
+    override val econStateTrendChartTitle: String = "State YoY Inflation Trend (%)"
+    override val econAllStatesInflationTitle: String = "All States YoY Inflation Comparison"
+    override val econEpfConventionalLabel: String = "EPF Conventional"
+    override val econEpfShariahLabel: String = "EPF Shariah"
+    override val econEpfChartTitle: String = "EPF Historical Dividend Trend (%)"
+    override val econEpfHistoryTitle: String = "Annual EPF Dividend Records"
+    override val econEpfNoShariahLabel: String = "Not yet introduced"
     override val econUnemploymentLabel: String = "Unemployment Rate"
     override val econParticipationLabel: String = "Participation Rate"
     override val econEmployedLabel: String = "Employed Persons"
@@ -889,6 +944,7 @@ object StringsEN : AppStrings {
     override val vehTitle: String = "Transport & Vehicles"
     override val vehTabRidership: String = "Rail/Bus Ridership"
     override val vehTabJpj: String = "JPJ Registrations"
+    override val vehTabFuelTrend: String = "Fuel Trends"
     override val vehTotalRailLabel: String = "Daily Rail Ridership"
     override val vehTotalBusLabel: String = "Rapid Bus Ridership"
     override val vehRidershipChartTitle: String = "Daily Rail Ridership Trend (k)"
@@ -903,6 +959,13 @@ object StringsEN : AppStrings {
     override val vehJpjFuelTitle: String = "Fuel Type Breakdown"
     override val vehJpjSearchModelHint: String = "Search maker/model (e.g. Bezza, Saga, Myvi, BYD)..."
     override val vehJpjStorageLabel: String = "JPJ Local Data"
+    override val vehRegMonthlyTotalLabel: String = "Monthly Registrations"
+    override val vehRegEvHybridShareLabel: String = "Monthly EV & Hybrid"
+    override val vehRegTrendChartTitle: String = "Monthly Vehicle Registrations Trend (k)"
+    override val vehRegEvTrendChartTitle: String = "Monthly EV & Hybrid Registrations Trend"
+    override val vehRegFuelBreakdownTitle: String = "Breakdown by Fuel Type"
+    override val vehRegTypeBreakdownTitle: String = "Breakdown by Vehicle Type"
+    override val vehRegNoData: String = "Unable to load fuel registration data yet."
     override val demoTitle: String = "Demography & Households"
     override val demoTabPop: String = "Population"
     override val demoTabHousehold: String = "Households"

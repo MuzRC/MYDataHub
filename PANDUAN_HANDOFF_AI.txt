@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 + Tab Info Bersih + Amaran Mark as Read + Kekerapan MET 3 Minit + Mod Lokasi Hibrid (Auto & Manual) SELESAI!
+Status       : Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — FASA 1/4 SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -182,27 +182,24 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Workflow GitHub Actions auto-run pada push ke main (Gemini 3.5 Flash Lite release notes + version.json + signed APK).
   * Sistem Butang Update Manual (Peraturan 8: muat turun skrin-off + auto-install tanpa freeze) + Floating Update Banner + Auto-Refresh WorkManager + 4 saluran Notification Bar Android.
 - Audit & Kemaskini Pematuhan Awam GitHub + Lesen MIT + UI Tab Info + Pembaikan API V2 — SELESAI.
-- Pembaikan Audit 8 Repositori — API Fix V3 (MYDataHub_API_Fix_V3.zip):
-  * `FuelModels.kt`, `FuelRepository.kt` & `FuelPriceScreen.kt`: sokongan penuh kolum subsidi baharu `ron95_budi95`, `ron95_skps`, `diesel_budi`, `diesel_skds` bersama harga pasaran tanpa subsidi (`cacheEmptyPayload = false`), serasi ke belakang dengan `DashboardScreen.kt`.
-  * `TransitRepository.kt`: menggantikan `mybas-seremban` (HTTP 404) kepada `mybas-kangar` (BAS.MY Kangar, Perlis — HTTP 200 aktif) supaya kesemua 12 agensi GTFS aktif.
-  * `WeatherRepository.kt`: menambah sokongan kolum `n_distancemas` bagi data gempa bumi MET dan menetapkan `cacheEmptyPayload = false` untuk ramalan cuaca serta gempa (mengekalkan `true` bagi amaran cuaca).
-  * `AppStrings.kt`: dikemas kini kepada 307 kunci dwibahasa BM/EN.
-- Kemaskini Tab Info, Amaran Mark as Read & Kekerapan MET (MYDataHub_UI_AlertRead_Update.zip):
-  * `InfoScreen.kt`: membuang label status `Enjin Rust JNI Aktif` & ikon meter kelajuan daripada kad identiti app (enjin Rust kekal berjalan di belakang tabir).
-  * `UserPreferencesRepository.kt`, `WeatherQuakeScreen.kt`, `DashboardScreen.kt` & `MYDataHubRoot.kt`: menambah fungsi **Tanda Dibaca** & **Tanda Semua Dibaca** pada Amaran Cuaca MET (disimpan kekal dalam DataStore), memalapkan kad yang sudah dibaca berserta lencana `Sudah Dibaca`, dan mengemas kini kiraan serta kad amaran di skrin Utama supaya hanya memaparkan amaran belum dibaca.
-  * `WeatherRepository.kt`: meningkatkan kekerapan fetch MET dengan selamat dalam had kadar — Amaran & Gempa setiap **3 minit** (daripada 15 minit) dan Ramalan setiap **30 minit** (daripada 60 minit).
-  * `AppStrings.kt`: dikemas kini kepada 310 kunci dwibahasa BM/EN.
-- Kemaskini Mod Lokasi Hibrid — Auto Lokasi Semasa + Sandaran Manual (MYDataHub_HybridLocation_Update.zip):
-  * `AndroidManifest.xml`: menambah izin `ACCESS_COARSE_LOCATION` & `ACCESS_FINE_LOCATION` (tanpa izin lokasi latar belakang demi privasi & jimat bateri).
-  * `DeviceLocationHelper.kt` (fail baharu): pengesan lokasi peranti menggunakan `LocationManagerCompat` asli AndroidX (tiada tambah Google Play Services), sokongan `FUSED` / `NETWORK` / `GPS` dengan had masa selamat serta sandaran `lastKnownLocation`.
-  * `MalaysiaLocations.kt`: menambah `findNearest()` & `NearestLocationMatch` menggunakan `RustCore.haversineKm()` secara offline bersama semakan sempadan geografi Malaysia.
-  * `UserPreferencesRepository.kt`: menambah `autoDetectLocation`, `locationPermissionPrompted`, `readPreferencesOnce()`, `setManualLocation()` & `setAutoDetectedLocation()` dalam DataStore.
-  * `MYDataHubRoot.kt`: auto-kesan lokasi setiap kali app dibuka (dan semasa `ON_RESUME` selepas selang 5 minit jika mod Auto aktif), permintaan izin automatik sekali sahaja, serta kawalan penuh mod Auto vs Manual.
-  * `DashboardScreen.kt`, `SettingsScreen.kt` & `CommonTemplates.kt`: lencana `Auto` / `Manual`, butang pantas **Kesan Lokasi Semasa**, suis **Auto kesan lokasi semasa** di Tetapan, dan pilihan manual kekal sebagai sandaran.
-  * `AppStrings.kt`: dikemas kini kepada 322 kunci dwibahasa BM/EN termasuk kemas kini pernyataan Privasi PDPA 2010 bagi pemprosesan koordinat offline.
+- Pembaikan Audit 8 Repositori — API Fix V3 (MYDataHub_API_Fix_V3.zip) — SELESAI.
+- Kemaskini Tab Info, Amaran Mark as Read & Kekerapan MET (MYDataHub_UI_AlertRead_Update.zip) — SELESAI.
+- Kemaskini Mod Lokasi Hibrid — Auto Lokasi Semasa + Sandaran Manual (MYDataHub_HybridLocation_Update.zip) — SELESAI & DIUJI (v1.0.48).
+- Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — Fasa 1/4 (MYDataHub_Fasa1_AmaranInfo.zip):
+  * `AppStrings.kt`: dikemas kini kepada 343 kunci dwibahasa BM/EN (sedia lengkap untuk Fasa 1 hingga Fasa 4).
+  * `WarningFormatter.kt`: menambah padanan ketat peringkat daerah (`affectsUserDistrict`, `matchesDistrictForUser`, `warningKey`) dengan semakan sempadan perkataan BM & EN supaya amaran daerah lain tidak disalah padan.
+  * `DataSyncWorker.kt`: menapis notifikasi latar belakang agar hanya dihantar bagi amaran belum dibaca yang menyenaraikan daerah semasa (apabila mod Daerah Saya aktif).
+  * `InfoScreen.kt` & `MYDataHubRoot.kt`: membuang butang & kad pintas kemas kini yang bertindih di tab Info supaya urusan kemas kini manual berpusat di Tetapan (Peraturan 8 kekal utuh).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak `MYDataHub_HybridLocation_Update.zip`, push ke GitHub (branch main), dan uji Mod Lokasi Hibrid (auto-kesan semasa buka app, suis Auto/Manual di Tetapan, butang Kesan Lokasi Semasa di Utama & dialog lokasi, serta sandaran manual).
+- Kemaskini Berfasa (4 Fasa) — Fasa 1/4 selesai dijana (`MYDataHub_Fasa1_AmaranInfo.zip`). Menunggu pengguna ekstrak atau memberi arahan untuk meneruskan ke Fasa 2/4.
 
 [DALAM PERANCANGAN]
-- Penambahbaikan UI/UX, prestasi, atau tambahan set data baharu (seperti cpi_state_inflation, epf_dividend, registrations_type_fuel) mengikut maklum balas pengguna.
+- Fasa 2/4 — UI Amaran Daerah & Kemas Kini Bersih (`DashboardScreen.kt`, `WeatherQuakeScreen.kt`, `SettingsScreen.kt`):
+  * Kad amaran di Halaman Utama hanya muncul jika daerah semasa tersenarai; buang kad kemas kini pendua di Utama.
+  * Tab Amaran memaparkan lencana khas `Melibatkan Daerah Anda` & menyerlahkan cip daerah pengguna.
+  * Tetapan menukar skop notifikasi kepada `Daerah Saya (<daerah>)` vs `Semua Negeri`.
+- Fasa 3/4 — Set Data Baharu Ekonomi (`EconomyModels.kt`, `EconomyRepository.kt`, `EconomyFinanceScreen.kt`, `CategoryRegistry.kt`):
+  * Tambah `cpi_state_inflation` (Inflasi Mengikut Negeri dengan sorotan negeri aktif) & tab ke-4 `epf_dividend` (Dividen KWSP Konvensional vs Shariah + graf sejarah), serta `cacheEmptyPayload = false`.
+- Fasa 4/4 — Set Data Baharu Kenderaan (`VehiclesModels.kt`, `VehiclesRepository.kt`, `VehiclesTransportScreen.kt`):
+  * Tambah tab ke-3 `registrations_type_fuel` (trend bulanan pendaftaran mengikut bahan api & jenis kenderaan terus daripada API ringan), serta `cacheEmptyPayload = false`.
