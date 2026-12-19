@@ -253,6 +253,33 @@ interface AppStrings {
     val econEmployedLabel: String
     val econLabourChartTitle: String
     val econNoData: String
+    // Economy Plain-Language Guides (All 4 Tabs)
+    val econGuideTitle: String
+    val econGuideTapHint: String
+    val econFxGuideOprTitle: String
+    val econFxGuideOprBody: String
+    val econFxGuideRateTitle: String
+    val econFxGuideRateBody: String
+    val econFxGuideColorTitle: String
+    val econFxGuideColorBody: String
+    val econCpiGuideDiffTitle: String
+    val econCpiGuideDiffBody: String
+    val econCpiGuideIndexTitle: String
+    val econCpiGuideIndexBody: String
+    val econCpiGuideYoyMomTitle: String
+    val econCpiGuideYoyMomBody: String
+    val econLabourGuideUnempTitle: String
+    val econLabourGuideUnempBody: String
+    val econLabourGuideLfprTitle: String
+    val econLabourGuideLfprBody: String
+    val econLabourGuideEmpTitle: String
+    val econLabourGuideEmpBody: String
+    val econEpfGuideConvTitle: String
+    val econEpfGuideConvBody: String
+    val econEpfGuideShariahTitle: String
+    val econEpfGuideShariahBody: String
+    val econEpfGuideRateTitle: String
+    val econEpfGuideRateBody: String
     val vehTitle: String
     val vehTabRidership: String
     val vehTabJpj: String
@@ -592,7 +619,7 @@ object StringsBM : AppStrings {
     override val econFxNoHistory: String = "Sejarah trend belum tersedia untuk mata wang ini."
     override val econFxPeriodChangeLabel: String = "Perubahan tempoh"
     override val econCpiLatestLabel: String = "Indeks CPI Teras"
-    override val econCpiYoYLabel: String = "Inflasi Tahunan (YoY)"
+    override val econCpiYoYLabel: String = "Inflasi Teras Malaysia (YoY)"
     override val econCpiChartTitle: String = "Trend Indeks Harga Pengguna (CPI Teras)"
     override val econStateInflationTitle: String = "Inflasi Mengikut Negeri"
     override val econYourStateInflationLabel: String = "Inflasi Negeri Anda"
@@ -609,6 +636,32 @@ object StringsBM : AppStrings {
     override val econEmployedLabel: String = "Penduduk Bekerja"
     override val econLabourChartTitle: String = "Trend Kadar Pengangguran (%)"
     override val econNoData: String = "Data ekonomi belum dapat dimuatkan."
+    override val econGuideTitle: String = "Apa maksud istilah ini?"
+    override val econGuideTapHint: String = "Ketik untuk panduan ringkas"
+    override val econFxGuideOprTitle: String = "OPR (Kadar Dasar Semalaman)"
+    override val econFxGuideOprBody: String = "Kadar faedah penanda aras Bank Negara Malaysia. Jika OPR naik, ansuran pinjaman kadar terapung biasanya naik; simpanan tetap pula beri pulangan lebih tinggi."
+    override val econFxGuideRateTitle: String = "Kadar Pertengahan, Beli & Jual"
+    override val econFxGuideRateBody: String = "Kadar rujukan BNM dalam Ringgit (MYR). Harga sebenar di kaunter pengurup wang atau bank mungkin berbeza sedikit."
+    override val econFxGuideColorTitle: String = "Warna Carta Trend"
+    override val econFxGuideColorBody: String = "Warna hijau / perubahan negatif bermaksud Ringgit mengukuh (lebih murah beli mata wang asing), manakala merah bermaksud Ringgit menyusut."
+    override val econCpiGuideDiffTitle: String = "Inflasi Negeri vs Teras Malaysia"
+    override val econCpiGuideDiffBody: String = "Inflasi negeri mengukur semua barangan & perkhidmatan di negeri anda (termasuk makanan segar & bahan api), manakala CPI Teras Malaysia mengecualikan barangan mudah turun naik."
+    override val econCpiGuideIndexTitle: String = "Indeks CPI Teras (cth: 137.0)"
+    override val econCpiGuideIndexBody: String = "Paras harga purata berbanding tahun asas 2010 = 100. Angka 137 bermakna harga teras sekitar 37% lebih tinggi berbanding tahun 2010."
+    override val econCpiGuideYoyMomTitle: String = "YoY (Tahunan) & MoM (Bulanan)"
+    override val econCpiGuideYoyMomBody: String = "YoY membandingkan harga bulan ini dengan bulan sama tahun lepas. MoM membandingkan dengan bulan lalu (nilai negatif bermakna harga purata sedikit menurun)."
+    override val econLabourGuideUnempTitle: String = "Kadar Pengangguran"
+    override val econLabourGuideUnempBody: String = "Peratusan tenaga buruh yang aktif mencari kerja tetapi belum bekerja. Kadar lebih rendah menandakan pasaran kerja lebih sihat."
+    override val econLabourGuideLfprTitle: String = "Penyertaan Buruh (LFPR)"
+    override val econLabourGuideLfprBody: String = "Peratusan penduduk umur bekerja (15–64 tahun) yang sedang bekerja atau aktif mencari pekerjaan."
+    override val econLabourGuideEmpTitle: String = "Penduduk Bekerja"
+    override val econLabourGuideEmpBody: String = "Anggaran jumlah keseluruhan individu yang mempunyai pekerjaan di Malaysia (dalam juta orang)."
+    override val econEpfGuideConvTitle: String = "KWSP Konvensional"
+    override val econEpfGuideConvBody: String = "Akaun simpanan persaraan biasa KWSP yang melabur dalam pelbagai aset patuh dan bukan patuh syariah."
+    override val econEpfGuideShariahTitle: String = "KWSP Simpanan Shariah"
+    override val econEpfGuideShariahBody: String = "Akaun yang diurus dan dilaburkan sepenuhnya mengikut prinsip Syariah (diperkenalkan bermula tahun 2017)."
+    override val econEpfGuideRateTitle: String = "Kadar Dividen Tahunan (%)"
+    override val econEpfGuideRateBody: String = "Pulangan tahunan yang diisytiharkan KWSP bagi tahun kewangan tersebut dan dikreditkan terus ke baki simpanan ahli."
     override val vehTitle: String = "Pengangkutan & Kenderaan"
     override val vehTabRidership: String = "Penumpang Rel/Bas"
     override val vehTabJpj: String = "Pendaftaran JPJ"
@@ -945,7 +998,7 @@ object StringsEN : AppStrings {
     override val econFxNoHistory: String = "Historical trend is not available for this currency yet."
     override val econFxPeriodChangeLabel: String = "Period change"
     override val econCpiLatestLabel: String = "Core CPI Index"
-    override val econCpiYoYLabel: String = "YoY Inflation"
+    override val econCpiYoYLabel: String = "Malaysia Core Inflation (YoY)"
     override val econCpiChartTitle: String = "Consumer Price Index Trend (Core CPI)"
     override val econStateInflationTitle: String = "Inflation by State"
     override val econYourStateInflationLabel: String = "Your State Inflation"
@@ -962,6 +1015,32 @@ object StringsEN : AppStrings {
     override val econEmployedLabel: String = "Employed Persons"
     override val econLabourChartTitle: String = "Unemployment Rate Trend (%)"
     override val econNoData: String = "Unable to load economic data yet."
+    override val econGuideTitle: String = "What do these terms mean?"
+    override val econGuideTapHint: String = "Tap for a quick guide"
+    override val econFxGuideOprTitle: String = "OPR (Overnight Policy Rate)"
+    override val econFxGuideOprBody: String = "Bank Negara Malaysia's benchmark interest rate. When OPR rises, floating loan repayments usually rise while fixed deposit returns also increase."
+    override val econFxGuideRateTitle: String = "Middle, Buy & Sell Rates"
+    override val econFxGuideRateBody: String = "BNM reference rates in Ringgit (MYR). Actual retail rates at banks or money changers may differ slightly."
+    override val econFxGuideColorTitle: String = "Trend Chart Colors"
+    override val econFxGuideColorBody: String = "Green / negative change means Ringgit strengthened (cheaper to buy foreign currency), while red means Ringgit weakened."
+    override val econCpiGuideDiffTitle: String = "State Inflation vs Malaysia Core"
+    override val econCpiGuideDiffBody: String = "State inflation tracks all goods & services in your state (including fresh food & fuel), whereas Malaysia Core CPI excludes volatile items."
+    override val econCpiGuideIndexTitle: String = "Core CPI Index (e.g. 137.0)"
+    override val econCpiGuideIndexBody: String = "Average price level compared to base year 2010 = 100. An index of 137 means core prices are roughly 37% higher than in 2010."
+    override val econCpiGuideYoyMomTitle: String = "YoY (Annual) & MoM (Monthly)"
+    override val econCpiGuideYoyMomBody: String = "YoY compares this month's prices with the same month last year. MoM compares with last month (negative means average prices dipped slightly)."
+    override val econLabourGuideUnempTitle: String = "Unemployment Rate"
+    override val econLabourGuideUnempBody: String = "Share of the labour force actively seeking work without a job. Lower rates signal a healthier job market."
+    override val econLabourGuideLfprTitle: String = "Participation Rate (LFPR)"
+    override val econLabourGuideLfprBody: String = "Share of the working-age population (15–64 years) currently employed or actively looking for work."
+    override val econLabourGuideEmpTitle: String = "Employed Persons"
+    override val econLabourGuideEmpBody: String = "Estimated total number of individuals currently employed across Malaysia (in millions)."
+    override val econEpfGuideConvTitle: String = "EPF Conventional"
+    override val econEpfGuideConvBody: String = "Standard EPF retirement account invested across both Shariah and conventional assets."
+    override val econEpfGuideShariahTitle: String = "EPF Simpanan Shariah"
+    override val econEpfGuideShariahBody: String = "Account managed and invested strictly in accordance with Shariah principles (introduced from 2017)."
+    override val econEpfGuideRateTitle: String = "Annual Dividend Rate (%)"
+    override val econEpfGuideRateBody: String = "Annual return declared by EPF for that financial year and credited directly into members' savings."
     override val vehTitle: String = "Transport & Vehicles"
     override val vehTabRidership: String = "Rail/Bus Ridership"
     override val vehTabJpj: String = "JPJ Registrations"

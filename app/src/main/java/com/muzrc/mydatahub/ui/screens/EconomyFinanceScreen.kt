@@ -1,5 +1,6 @@
 package com.muzrc.mydatahub.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,6 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.PushPin
@@ -231,6 +235,17 @@ fun EconomyFinanceScreen(
                 } else {
                     when (selectedTab) {
                         0 -> {
+                            item {
+                                EconomyTermGuideCard(
+                                    keyTag = "guide_fx",
+                                    items = listOf(
+                                        strings.econFxGuideOprTitle to strings.econFxGuideOprBody,
+                                        strings.econFxGuideRateTitle to strings.econFxGuideRateBody,
+                                        strings.econFxGuideColorTitle to strings.econFxGuideColorBody
+                                    )
+                                )
+                            }
+
                             // OPR Card
                             val opr = bundle?.opr
                             if (opr != null) {
@@ -386,9 +401,21 @@ fun EconomyFinanceScreen(
                                     item {
                                         ActiveStateInflationHeroCard(
                                             stateLabel = prefs.selectedState,
-                                            point = userStateInflation
+                                            point = userStateInflation,
+                                            language = prefs.language
                                         )
                                     }
+                                }
+
+                                item {
+                                    EconomyTermGuideCard(
+                                        keyTag = "guide_cpi",
+                                        items = listOf(
+                                            strings.econCpiGuideDiffTitle to strings.econCpiGuideDiffBody,
+                                            strings.econCpiGuideIndexTitle to strings.econCpiGuideIndexBody,
+                                            strings.econCpiGuideYoyMomTitle to strings.econCpiGuideYoyMomBody
+                                        )
+                                    )
                                 }
 
                                 // National Core CPI KPIs
@@ -508,6 +535,17 @@ fun EconomyFinanceScreen(
                                     }
                                 }
 
+                                item {
+                                    EconomyTermGuideCard(
+                                        keyTag = "guide_labour",
+                                        items = listOf(
+                                            strings.econLabourGuideUnempTitle to strings.econLabourGuideUnempBody,
+                                            strings.econLabourGuideLfprTitle to strings.econLabourGuideLfprBody,
+                                            strings.econLabourGuideEmpTitle to strings.econLabourGuideEmpBody
+                                        )
+                                    )
+                                }
+
                                 if (latestLfs.employedThousands != null) {
                                     item {
                                         StatKpiCardTemplate(
@@ -586,6 +624,17 @@ fun EconomyFinanceScreen(
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
+                                }
+
+                                item {
+                                    EconomyTermGuideCard(
+                                        keyTag = "guide_epf",
+                                        items = listOf(
+                                            strings.econEpfGuideConvTitle to strings.econEpfGuideConvBody,
+                                            strings.econEpfGuideShariahTitle to strings.econEpfGuideShariahBody,
+                                            strings.econEpfGuideRateTitle to strings.econEpfGuideRateBody
+                                        )
+                                    )
                                 }
 
                                 if (epfList.size >= 2) {
@@ -866,62 +915,221 @@ private fun FxTrendChartCard(
 @Composable
 private fun ActiveStateInflationHeroCard(
     stateLabel: String,
-    point: StateInflationPoint
+    point: StateInflationPoint,
+    language: AppLanguage
 ) {
     val strings = LocalAppStrings.current
     val yoyText = point.yoyPercent?.let { "%+.1f%%".format(it) } ?: "--"
     val momText = point.momPercent?.let { "%+.1f%%".format(it) } ?: "--"
+    val plainSummary = remember(stateLabel, point, language) {
+        buildStateInflationPlainSummary(stateLabel, point, language)
+    }
 
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "${strings.econYourStateInflationLabel} ($stateLabel)",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = "${strings.econInflationMomLabel}: $momText • ${point.date.take(7)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = yoyText,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = "YoY",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    )
+                }
+            }
+
+            if (plainSummary.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.42f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = plainSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EconomyTermGuideCard(
+    keyTag: String,
+    items: List<Pair<String, String>>
+) {
+    val strings = LocalAppStrings.current
+    var expanded by remember(keyTag) { mutableStateOf(false) }
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .clickable { expanded = !expanded }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    Icons.Rounded.LocationOn,
+                    imageVector = Icons.Rounded.Info,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.econGuideTitle,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (!expanded) {
+                        Text(
+                            text = strings.econGuideTapHint,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "${strings.econYourStateInflationLabel} ($stateLabel)",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Text(
-                    text = "${strings.econInflationMomLabel}: $momText • ${point.date.take(7)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
-                )
+
+            if (expanded) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items.forEach { (term, desc) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "• $term",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = desc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 10.dp)
+                            )
+                        }
+                    }
+                }
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = yoyText,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Text(
-                    text = "YoY",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                )
+        }
+    }
+}
+
+private fun buildStateInflationPlainSummary(
+    stateLabel: String,
+    point: StateInflationPoint,
+    language: AppLanguage
+): String {
+    val yoy = point.yoyPercent
+    val mom = point.momPercent
+    if (yoy == null && mom == null) return ""
+
+    return if (language == AppLanguage.EN) {
+        val yoyPart = yoy?.let { v ->
+            when {
+                abs(v) < 0.05 -> "remained unchanged from last year"
+                v > 0.0 -> "rose %.1f%% from last year".format(abs(v))
+                else -> "dropped %.1f%% from last year".format(abs(v))
             }
+        }
+        val momPart = mom?.let { v ->
+            when {
+                abs(v) < 0.05 -> "stayed flat from last month"
+                v > 0.0 -> "edged up %.1f%% from last month".format(abs(v))
+                else -> "eased %.1f%% from last month".format(abs(v))
+            }
+        }
+        when {
+            yoyPart != null && momPart != null -> "Average prices in $stateLabel $yoyPart, and $momPart."
+            yoyPart != null -> "Average prices in $stateLabel $yoyPart."
+            else -> "Average prices in $stateLabel $momPart."
+        }
+    } else {
+        val yoyPart = yoy?.let { v ->
+            when {
+                abs(v) < 0.05 -> "kekal sama berbanding tahun lepas"
+                v > 0.0 -> "naik %.1f%% berbanding tahun lepas".format(abs(v))
+                else -> "turun %.1f%% berbanding tahun lepas".format(abs(v))
+            }
+        }
+        val momPart = mom?.let { v ->
+            when {
+                abs(v) < 0.05 -> "kekal mendatar berbanding bulan lalu"
+                v > 0.0 -> "naik %.1f%% berbanding bulan lalu".format(abs(v))
+                else -> "turun %.1f%% berbanding bulan lalu".format(abs(v))
+            }
+        }
+        when {
+            yoyPart != null && momPart != null -> "Purata harga di $stateLabel $yoyPart, dan $momPart."
+            yoyPart != null -> "Purata harga di $stateLabel $yoyPart."
+            else -> "Purata harga di $stateLabel $momPart."
         }
     }
 }
