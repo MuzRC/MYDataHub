@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — FASA 2/4 SELESAI!
+Status       : Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — SEMUA 4/4 FASA SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -186,20 +186,17 @@ BAHAGIAN 3: REKOD STATUS KERJA
 - Kemaskini Tab Info, Amaran Mark as Read & Kekerapan MET (MYDataHub_UI_AlertRead_Update.zip) — SELESAI.
 - Kemaskini Mod Lokasi Hibrid — Auto Lokasi Semasa + Sandaran Manual (MYDataHub_HybridLocation_Update.zip) — SELESAI & DIUJI (v1.0.48).
 - Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — Fasa 1/4 (MYDataHub_Fasa1_AmaranInfo.zip):
-  * `AppStrings.kt`: 343 kunci dwibahasa BM/EN (sedia lengkap untuk Fasa 1 hingga Fasa 4).
-  * `WarningFormatter.kt`: padanan ketat peringkat daerah (`affectsUserDistrict`, `matchesDistrictForUser`, `warningKey`) BM & EN.
-  * `DataSyncWorker.kt`: tapisan ketat notifikasi amaran latar belakang mengikut daerah semasa dan status belum dibaca.
-  * `InfoScreen.kt` & `MYDataHubRoot.kt`: buang pintas kemas kini bertindih daripada tab Info.
+  * `AppStrings.kt` (343 kunci BM/EN), `WarningFormatter.kt` (padanan ketat daerah semasa), `DataSyncWorker.kt` (tapisan notifikasi daerah semasa), `InfoScreen.kt` & `MYDataHubRoot.kt` (buang pintas kemas kini bertindih dari tab Info).
 - Kemaskini Berfasa — Fasa 2/4 (MYDataHub_Fasa2_UIAmaranTetapan.zip):
-  * `DashboardScreen.kt`: kad Amaran Cuaca di halaman Utama hanya dipaparkan jika daerah semasa tersenarai (`affectsUserDistrict`) & belum dibaca; membuang kad kemas kini pendua di Utama supaya tidak bertindih dengan FloatingUpdateBanner & Tetapan.
-  * `WeatherQuakeScreen.kt`: menambah lencana khas `Melibatkan Daerah Anda (<daerah>)` berasingan daripada lencana negeri, serta menyerlahkan cip daerah pengguna dengan warna utama.
-  * `SettingsScreen.kt`: menukar cip skop notifikasi amaran kepada `Daerah Saya (<daerah>)` vs `Semua Negeri` (sistem kemas kini manual Peraturan 8 dikekalkan sepenuhnya).
+  * `DashboardScreen.kt` (amaran Utama hanya muncul jika daerah semasa tersenarai; buang kad kemas kini pendua), `WeatherQuakeScreen.kt` (lencana & sorotan cip Daerah Anda), `SettingsScreen.kt` (skop notifikasi `Daerah Saya`).
+- Kemaskini Berfasa — Fasa 3/4 (MYDataHub_Fasa3_EkonomiKWSP.zip):
+  * `EconomyModels.kt`, `EconomyRepository.kt`, `EconomyFinanceScreen.kt` & `CategoryRegistry.kt`: menambah `cpi_state_inflation` (Inflasi Negeri Anda + perbandingan 16 negeri + graf trend), tab ke-4 **Dividen KWSP** (`epf_dividend`, graf dwi-garis Konvensional vs Shariah & sejarah tahunan), serta `cacheEmptyPayload = false`.
+- Kemaskini Berfasa — Fasa 4/4 (MYDataHub_Fasa4_KenderaanBahanApi.zip):
+  * `VehiclesModels.kt` & `VehiclesRepository.kt`: menambah sokongan API ringan `registrations_type_fuel` (`/data-catalogue`, pecahan & trend 24 bulan mengikut bahan api — Petrol, Green Diesel, Diesel, Hibrid, Elektrik/EV, Lain-lain — serta pecahan jenis kenderaan terkini), serta menetapkan `cacheEmptyPayload = false` bagi `ridership_headline` dan `registrations_type_fuel`.
+  * `VehiclesTransportScreen.kt`: menaik taraf bar tab kepada `ScrollableTabRow` dan menambah tab ke-3 **Trend Bahan Api** (dimuat secara *lazy* bila dibuka supaya mesra had kadar API) dengan kad KPI bulanan, graf trend jumlah pendaftaran, graf trend EV & Hibrid, serta bar pecahan bahan api dan jenis kenderaan.
 
 [SEDANG DILAKSANAKAN]
-- Kemaskini Berfasa (4 Fasa) — Fasa 2/4 selesai dijana (`MYDataHub_Fasa2_UIAmaranTetapan.zip`). Menunggu pengguna ekstrak / uji atau memberi arahan untuk meneruskan ke Fasa 3/4.
+- Menunggu pengguna ekstrak kesemua 4 pakej zip (`Fasa1` hingga `Fasa4`), push ke GitHub (branch `main`), dan uji APK baharu (tapisan amaran daerah semasa di Utama & notifikasi, fungsi kemas kini bersih di Tetapan, Inflasi Negeri, Dividen KWSP, dan Trend Bahan Api Kenderaan).
 
 [DALAM PERANCANGAN]
-- Fasa 3/4 — Set Data Baharu Ekonomi (`EconomyModels.kt`, `EconomyRepository.kt`, `EconomyFinanceScreen.kt`, `CategoryRegistry.kt`):
-  * Tambah `cpi_state_inflation` (Inflasi Mengikut Negeri dengan sorotan negeri aktif) & tab ke-4 `epf_dividend` (Dividen KWSP Konvensional vs Shariah + graf sejarah), serta `cacheEmptyPayload = false`.
-- Fasa 4/4 — Set Data Baharu Kenderaan (`VehiclesModels.kt`, `VehiclesRepository.kt`, `VehiclesTransportScreen.kt`):
-  * Tambah tab ke-3 `registrations_type_fuel` (trend bulanan pendaftaran mengikut bahan api & jenis kenderaan terus daripada API ringan), serta `cacheEmptyPayload = false`.
+- Penambahbaikan UI/UX, prestasi, atau tambahan set data rasmi Malaysia lain mengikut maklum balas pengguna selepas ujian binaan baharu.

@@ -113,9 +113,9 @@ object CategoryRegistry {
             id = ID_ECONOMY_FINANCE,
             titleBm = "Kewangan, Ekonomi & Buruh",
             titleEn = "Finance, Economy & Labour",
-            shortDescBm = "Kadar mata wang BNM, OPR, inflasi CPI & tenaga buruh",
-            shortDescEn = "BNM FX rates, OPR, CPI inflation & labour metrics",
-            phaseTag = "BNM • DOSM",
+            shortDescBm = "Mata wang BNM, OPR, inflasi negeri, buruh & dividen KWSP",
+            shortDescEn = "BNM FX, OPR, state inflation, labour & EPF dividend",
+            phaseTag = "BNM • DOSM • KWSP",
             status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.AccountBalance,
@@ -123,15 +123,17 @@ object CategoryRegistry {
             plannedEndpoints = listOf(
                 "api.bnm.gov.my/public/exchange-rate & /opr",
                 "/opendosm?id=cpi_core",
-                "/opendosm?id=lfs_month"
+                "/opendosm?id=cpi_state_inflation",
+                "/opendosm?id=lfs_month",
+                "/data-catalogue?id=epf_dividend"
             )
         ),
         CategoryModule(
             id = ID_VEHICLES_JPJ,
             titleBm = "Pengangkutan & Kenderaan",
             titleEn = "Transport & Vehicles",
-            shortDescBm = "Pendaftaran kenderaan JPJ & penumpang LRT/MRT/KTMB",
-            shortDescEn = "JPJ vehicle registrations & daily rail ridership",
+            shortDescBm = "Penumpang rel/bas, pendaftaran JPJ & trend bahan api/EV",
+            shortDescEn = "Rail/bus ridership, JPJ registrations & fuel/EV trends",
             phaseTag = "JPJ • APAD",
             status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.SEARCH_DIRECTORY,
@@ -139,6 +141,7 @@ object CategoryRegistry {
             accentColor = Color(0xFFEC4899),
             plannedEndpoints = listOf(
                 "/data-catalogue?id=ridership_headline",
+                "/data-catalogue?id=registrations_type_fuel",
                 "storage.data.gov.my/transportation/cars_YYYY.csv (Rust Engine)"
             )
         ),

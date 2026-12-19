@@ -22,8 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,9 +36,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -66,6 +68,8 @@ import com.muzrc.mydatahub.core.registry.CategoryRegistry
 import com.muzrc.mydatahub.data.economy.CurrencyRateItem
 import com.muzrc.mydatahub.data.economy.EconomyBundle
 import com.muzrc.mydatahub.data.economy.EconomyRepository
+import com.muzrc.mydatahub.data.economy.EpfDividendPoint
+import com.muzrc.mydatahub.data.economy.StateInflationPoint
 import com.muzrc.mydatahub.ui.components.DataFeedStatus
 import com.muzrc.mydatahub.ui.components.DataStatusBanner
 import com.muzrc.mydatahub.ui.components.StatKpiCardTemplate
@@ -161,7 +165,10 @@ fun EconomyFinanceScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            TabRow(selectedTabIndex = selectedTab) {
+            ScrollableTabRow(
+                selectedTabIndex = selectedTab,
+                edgePadding = 12.dp
+            ) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
@@ -176,6 +183,11 @@ fun EconomyFinanceScreen(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     text = { Text(strings.econTabLabour, maxLines = 1) }
+                )
+                Tab(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    text = { Text(strings.econTabEpf, maxLines = 1) }
                 )
             }
 
@@ -317,58 +329,106 @@ fun EconomyFinanceScreen(
                         1 -> {
                             val cpiSeries = bundle?.cpiSeriesAscending.orEmpty()
                             val latestCpi = cpiSeries.lastOrNull()
-                            if (latestCpi == null) {
+                            val userStateInflation = bundle?.latestInflationForState(prefs.selectedState)
+                            val userStateHistory = bundle?.inflationHistoryForState(prefs.selectedState).orEmpty()
+                            val allStatesLatest = bundle?.stateInflationLatestByState.orEmpty()
+
+                            if (latestCpi == null && allStatesLatest.isEmpty()) {
                                 item { EmptyEconomyCard(strings.econNoData) }
                             } else {
-                                item {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        StatKpiCardTemplate(
-                                            label = strings.econCpiLatestLabel,
-                                            value = "%.1f".format(latestCpi.indexValue),
-                                            deltaText = latestCpi.date,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        val yoy = bundle?.cpiYoYPercent
-                                        StatKpiCardTemplate(
-                                            label = strings.econCpiYoYLabel,
-                                            value = if (yoy != null) "%+.2f%%".format(yoy) else "--",
-                                            deltaText = "OpenDOSM",
-                                            isPositiveTrend = yoy?.let { it <= 2.5 },
-                                            modifier = Modifier.weight(1f)
+                                // User's Active State Inflation Highlight (cpi_state_inflation)
+                                if (userStateInflation != null) {
+                                    item {
+                                        ActiveStateInflationHeroCard(
+                                            stateLabel = prefs.selectedState,
+                                            point = userStateInflation
                                         )
                                     }
                                 }
 
+                                // National Core CPI KPIs
+                                if (latestCpi != null) {
+                                    item {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            StatKpiCardTemplate(
+                                                label = strings.econCpiLatestLabel,
+                                                value = "%.1f".format(latestCpi.indexValue),
+                                                deltaText = latestCpi.date,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            val yoy = bundle?.cpiYoYPercent
+                                            StatKpiCardTemplate(
+                                                label = strings.econCpiYoYLabel,
+                                                value = if (yoy != null) "%+.2f%%".format(yoy) else "--",
+                                                deltaText = "OpenDOSM",
+                                                isPositiveTrend = yoy?.let { it <= 2.5 },
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Active State YoY Trend Chart
+                                val userStateYoyPts = userStateHistory.mapNotNull { pt ->
+                                    pt.yoyPercent?.let { pt.date.take(7) to it }
+                                }
+                                if (userStateYoyPts.size >= 2) {
+                                    item {
+                                        SimpleTrendLineChartCard(
+                                            title = "${strings.econStateTrendChartTitle} • ${prefs.selectedState}",
+                                            points = userStateYoyPts,
+                                            lineColor = Color(0xFF10B981),
+                                            valueFormat = "%.1f%%",
+                                            allowNegative = true
+                                        )
+                                    }
+                                }
+
+                                // All States Inflation Comparison Card (cpi_state_inflation)
+                                if (allStatesLatest.isNotEmpty()) {
+                                    item {
+                                        AllStatesInflationCard(
+                                            title = strings.econAllStatesInflationTitle,
+                                            latestDate = bundle?.stateInflationLatestDate.orEmpty(),
+                                            selectedState = prefs.selectedState,
+                                            states = allStatesLatest
+                                        )
+                                    }
+                                }
+
+                                // National Core CPI Trend Chart & Monthly Table
                                 if (cpiSeries.size >= 2) {
                                     item {
                                         SimpleTrendLineChartCard(
                                             title = strings.econCpiChartTitle,
-                                            points = cpiSeries.map { it.date to it.indexValue },
+                                            points = cpiSeries.map { it.date.take(7) to it.indexValue },
                                             lineColor = Color(0xFF6366F1),
                                             valueFormat = "%.1f"
                                         )
                                     }
                                 }
 
-                                item {
-                                    Card(
-                                        shape = RoundedCornerShape(18.dp),
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                if (cpiSeries.isNotEmpty()) {
+                                    item {
+                                        Card(
+                                            shape = RoundedCornerShape(18.dp),
+                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                                         ) {
-                                            cpiSeries.takeLast(12).reversed().forEach { pt ->
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    Text(pt.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                    Text("%.1f".format(pt.indexValue), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                            Column(
+                                                modifier = Modifier.padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                cpiSeries.takeLast(12).reversed().forEach { pt ->
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                    ) {
+                                                        Text(pt.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                        Text("%.1f".format(pt.indexValue), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                                    }
                                                 }
                                             }
                                         }
@@ -415,7 +475,7 @@ fun EconomyFinanceScreen(
                                 }
 
                                 val uRatePts = labour.mapNotNull { pt ->
-                                    pt.unemploymentRate?.let { pt.date to it }
+                                    pt.unemploymentRate?.let { pt.date.take(7) to it }
                                 }
                                 if (uRatePts.size >= 2) {
                                     item {
@@ -453,12 +513,427 @@ fun EconomyFinanceScreen(
                                 }
                             }
                         }
+
+                        3 -> {
+                            // Tab 4: EPF Dividend (Conventional vs Shariah)
+                            val epfList = bundle?.epfDividendsAscending.orEmpty()
+                            val latestEpf = epfList.lastOrNull()
+                            if (latestEpf == null) {
+                                item { EmptyEconomyCard(strings.econNoData) }
+                            } else {
+                                item {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        StatKpiCardTemplate(
+                                            label = strings.econEpfConventionalLabel,
+                                            value = "%.2f%%".format(latestEpf.conventionalPercent),
+                                            deltaText = "KWSP • ${latestEpf.year}",
+                                            isPositiveTrend = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        StatKpiCardTemplate(
+                                            label = strings.econEpfShariahLabel,
+                                            value = latestEpf.shariahPercent?.let { "%.2f%%".format(it) } ?: "--",
+                                            deltaText = "KWSP • ${latestEpf.year}",
+                                            isPositiveTrend = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+
+                                if (epfList.size >= 2) {
+                                    item {
+                                        EpfDividendTrendChartCard(
+                                            title = strings.econEpfChartTitle,
+                                            records = epfList
+                                        )
+                                    }
+                                }
+
+                                item {
+                                    EpfDividendHistoryCard(
+                                        title = strings.econEpfHistoryTitle,
+                                        recordsDescending = epfList.reversed()
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
                 item { Spacer(modifier = Modifier.height(10.dp)) }
             }
         }
+    }
+}
+
+@Composable
+private fun ActiveStateInflationHeroCard(
+    stateLabel: String,
+    point: StateInflationPoint
+) {
+    val strings = LocalAppStrings.current
+    val yoyText = point.yoyPercent?.let { "%+.1f%%".format(it) } ?: "--"
+    val momText = point.momPercent?.let { "%+.1f%%".format(it) } ?: "--"
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.LocationOn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "${strings.econYourStateInflationLabel} ($stateLabel)",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = "${strings.econInflationMomLabel}: $momText • ${point.date.take(7)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = yoyText,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = "YoY",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllStatesInflationCard(
+    title: String,
+    latestDate: String,
+    selectedState: String,
+    states: List<StateInflationPoint>
+) {
+    val strings = LocalAppStrings.current
+    val selectedKey = EconomyBundle.normalizeStateKey(selectedState)
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                if (latestDate.isNotBlank()) {
+                    Text(
+                        text = latestDate.take(7),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            states.forEach { st ->
+                val isUserState = EconomyBundle.normalizeStateKey(st.state) == selectedKey
+                val yoyVal = st.yoyPercent
+                val yoyColor = when {
+                    yoyVal == null -> MaterialTheme.colorScheme.onSurfaceVariant
+                    yoyVal >= 2.5 -> Color(0xFFDC2626)
+                    yoyVal <= 1.0 -> Color(0xFF16A34A)
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isUserState) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                    } else {
+                        Color.Transparent
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = st.state,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = if (isUserState) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isUserState) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            st.momPercent?.let { mom ->
+                                Text(
+                                    text = "${strings.econInflationMomLabel.substringBefore(" ")} %+.1f%%".format(mom),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                text = yoyVal?.let { "%+.1f%%".format(it) } ?: "--",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = yoyColor
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpfDividendTrendChartCard(
+    title: String,
+    records: List<EpfDividendPoint>
+) {
+    val strings = LocalAppStrings.current
+    val allVals = buildList {
+        records.forEach { pt ->
+            add(pt.conventionalPercent)
+            pt.shariahPercent?.let { add(it) }
+        }
+    }
+    val rawMin = allVals.minOrNull() ?: 0.0
+    val rawMax = allVals.maxOrNull() ?: 7.0
+    val pad = ((rawMax - rawMin) * 0.18).coerceAtLeast(0.4)
+    val yMin = (rawMin - pad).coerceAtLeast(0.0)
+    val yMax = rawMax + pad
+    val ySpan = (yMax - yMin).coerceAtLeast(0.5)
+
+    val convColor = Color(0xFF6366F1)
+    val shariahColor = Color(0xFF10B981)
+    val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.Savings, contentDescription = null, tint = convColor, modifier = Modifier.size(20.dp))
+                Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LegendDotLabel(color = convColor, label = strings.econEpfConventionalLabel)
+                LegendDotLabel(color = shariahColor, label = strings.econEpfShariahLabel)
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(170.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier
+                        .height(170.dp)
+                        .padding(end = 6.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("%.1f%%".format(yMax), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("%.1f%%".format((yMin + yMax) / 2.0), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("%.1f%%".format(yMin), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+
+                Canvas(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(170.dp)
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    for (i in 0..2) {
+                        val y = h * (i / 2f)
+                        drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1.5f)
+                    }
+                    val stepX = if (records.size > 1) w / (records.size - 1).toFloat() else w
+
+                    // Conventional line
+                    val convPath = Path()
+                    var lastConvPt: Offset? = null
+                    records.forEachIndexed { idx, pt ->
+                        val x = idx * stepX
+                        val norm = ((pt.conventionalPercent - yMin) / ySpan).toFloat().coerceIn(0f, 1f)
+                        val y = h - (norm * h)
+                        val off = Offset(x, y)
+                        if (idx == 0) convPath.moveTo(x, y) else convPath.lineTo(x, y)
+                        lastConvPt = off
+                    }
+                    drawPath(
+                        path = convPath,
+                        color = convColor,
+                        style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                    lastConvPt?.let { drawCircle(color = convColor, radius = 8f, center = it) }
+
+                    // Shariah line (drawn across indices where shariahPercent is available)
+                    val shariahPath = Path()
+                    var startedShariah = false
+                    var lastShariahPt: Offset? = null
+                    records.forEachIndexed { idx, pt ->
+                        val sh = pt.shariahPercent ?: return@forEachIndexed
+                        val x = idx * stepX
+                        val norm = ((sh - yMin) / ySpan).toFloat().coerceIn(0f, 1f)
+                        val y = h - (norm * h)
+                        val off = Offset(x, y)
+                        if (!startedShariah) {
+                            shariahPath.moveTo(x, y)
+                            startedShariah = true
+                        } else {
+                            shariahPath.lineTo(x, y)
+                        }
+                        lastShariahPt = off
+                    }
+                    if (startedShariah) {
+                        drawPath(
+                            path = shariahPath,
+                            color = shariahColor,
+                            style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        )
+                        lastShariahPt?.let { drawCircle(color = shariahColor, radius = 7f, center = it) }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 42.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(records.first().year, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(records.last().year, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpfDividendHistoryCard(
+    title: String,
+    recordsDescending: List<EpfDividendPoint>
+) {
+    val strings = LocalAppStrings.current
+
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            HorizontalDivider()
+            recordsDescending.forEach { pt ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = pt.year,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = "Konv. %.2f%%".format(pt.conventionalPercent),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF6366F1)
+                        )
+                        Text(
+                            text = pt.shariahPercent?.let { "Shariah %.2f%%".format(it) }
+                                ?: strings.econEpfNoShariahLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = if (pt.shariahPercent != null) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (pt.shariahPercent != null) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDotLabel(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -542,12 +1017,13 @@ private fun SimpleTrendLineChartCard(
     title: String,
     points: List<Pair<String, Double>>,
     lineColor: Color,
-    valueFormat: String
+    valueFormat: String,
+    allowNegative: Boolean = false
 ) {
     val rawMin = points.minOf { it.second }
     val rawMax = points.maxOf { it.second }
     val pad = ((rawMax - rawMin) * 0.15).coerceAtLeast(0.1)
-    val yMin = (rawMin - pad).coerceAtLeast(0.0)
+    val yMin = if (allowNegative) rawMin - pad else (rawMin - pad).coerceAtLeast(0.0)
     val yMax = rawMax + pad
     val ySpan = (yMax - yMin).coerceAtLeast(0.1)
     val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)

@@ -33,6 +33,7 @@ class VehiclesRepository(
     companion object {
         private const val BUCKET_CATALOGUE = "data-catalogue"
         private const val TTL_RIDERSHIP_MS = 12L * 60L * 60L * 1000L // 12 hours
+        private const val TTL_REG_FUEL_MS = 24L * 60L * 60L * 1000L  // 24 hours (monthly dataset)
         private const val JPJ_CSV_TTL_MS = 7L * 24L * 60L * 60L * 1000L // 7 days
         private const val STORAGE_CARS_BASE = "https://storage.data.gov.my/transportation"
     }
@@ -56,23 +57,12 @@ class VehiclesRepository(
             bucket = BUCKET_CATALOGUE,
             cacheKey = "ridership_headline_45",
             ttlMs = TTL_RIDERSHIP_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
 
-        val status = when (res) {
-            is ApiFetchResult.Fresh -> DataFeedStatus.Fresh(DataGovApiClient.formatTimestamp(res.fetchedAtEpochMs))
-            is ApiFetchResult.FromCache -> DataFeedStatus.Cached(
-                updatedLabel = DataGovApiClient.formatTimestamp(res.savedAtEpochMs),
-                rateLimited = res.rateLimited
-            )
-            is ApiFetchResult.Error -> DataFeedStatus.Error(res.message)
-        }
-
-        val payload = when (res) {
-            is ApiFetchResult.Fresh -> res.payload
-            is ApiFetchResult.FromCache -> res.payload
-            is ApiFetchResult.Error -> null
-        }
+        val status = toStatus(res)
+        val payload = extractPayload(res)
 
         if (payload.isNullOrBlank()) {
             return@withContext RidershipBundle(null, emptyList(), status)
@@ -86,15 +76,161 @@ class VehiclesRepository(
         )
     }
 
-    private fun parseRidership(payload: String): List<RidershipDayRecord> {
-        val arr = runCatching {
-            val el: JsonElement = json.parseToJsonElement(payload)
-            when (el) {
-                is JsonArray -> el
-                is JsonObject -> el["data"] as? JsonArray ?: el["results"] as? JsonArray
-                else -> null
+    // === Part 2: Monthly Vehicle Registrations by Fuel & Type (registrations_type_fuel) ===
+    suspend fun loadRegTypeFuel(forceRefresh: Boolean = false): VehicleRegFuelBundle = withContext(Dispatchers.IO) {
+        // 7 fuel rows/month x ~24 months = 168 rows (limit=175 safely captures 24 full months)
+        val fuelRes = apiClient.getJson(
+            endpointPathAndQuery = "/data-catalogue?id=registrations_type_fuel&filter=all_types@type&sort=-date&limit=175",
+            bucket = BUCKET_CATALOGUE,
+            cacheKey = "reg_type_fuel_by_fuel_175",
+            ttlMs = TTL_REG_FUEL_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
+
+        // 7 vehicle types/month x ~4 recent months = 28 rows
+        val typeRes = apiClient.getJson(
+            endpointPathAndQuery = "/data-catalogue?id=registrations_type_fuel&filter=all_fuels@fuel&sort=-date&limit=28",
+            bucket = BUCKET_CATALOGUE,
+            cacheKey = "reg_type_fuel_by_type_28",
+            ttlMs = TTL_REG_FUEL_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
+
+        val monthlyTrend = parseFuelTrendMonthly(extractPayload(fuelRes))
+        val latestMonth = monthlyTrend.lastOrNull()
+        val latestFuelDate = latestMonth?.date.orEmpty()
+        val fuelBreakdown = latestMonth?.let { buildFuelBreakdown(it) }.orEmpty()
+        val (latestTypeDate, typeBreakdown) = parseLatestTypeBreakdown(extractPayload(typeRes), preferredDate = latestFuelDate)
+
+        var status = toStatus(fuelRes)
+        if (status is DataFeedStatus.Error && typeBreakdown.isNotEmpty()) {
+            status = toStatus(typeRes)
+        }
+
+        VehicleRegFuelBundle(
+            latestDate = latestFuelDate.ifBlank { latestTypeDate },
+            latestMonth = latestMonth,
+            monthlyTrendAscending = monthlyTrend,
+            latestFuelBreakdown = fuelBreakdown,
+            latestTypeBreakdown = typeBreakdown,
+            status = status
+        )
+    }
+
+    private fun parseFuelTrendMonthly(payload: String?): List<VehicleRegFuelMonth> {
+        if (payload.isNullOrBlank()) return emptyList()
+        val arr = parseJsonArray(payload) ?: return emptyList()
+
+        val byDate = LinkedHashMap<String, MutableMap<String, Long>>()
+        for (el in arr) {
+            val obj = el as? JsonObject ?: continue
+            val date = obj.str("date")
+            val fuel = obj.str("fuel").lowercase()
+            val count = obj.longVal("registrations")
+            if (date.isBlank() || fuel.isBlank()) continue
+            val bucket = byDate.getOrPut(date) { mutableMapOf() }
+            bucket[fuel] = count
+        }
+
+        return byDate.entries
+            .mapNotNull { (date, map) ->
+                val petrol = map["petrol"] ?: 0L
+                val diesel = map["diesel"] ?: 0L
+                val greenDiesel = map["greendiesel"] ?: 0L
+                val hybrid = map["hybrid"] ?: 0L
+                val electric = map["electric"] ?: 0L
+                val other = map["other"] ?: 0L
+                val sumParts = petrol + diesel + greenDiesel + hybrid + electric + other
+                val total = (map["all_fuels"] ?: 0L).takeIf { it > 0L } ?: sumParts
+                // Skip partial trailing months from the limit boundary if only 1-2 rows arrived
+                if (total <= 0L || (map.size < 3 && sumParts == 0L)) return@mapNotNull null
+                VehicleRegFuelMonth(
+                    date = date,
+                    totalRegistrations = total,
+                    petrol = petrol,
+                    diesel = diesel,
+                    greenDiesel = greenDiesel,
+                    hybrid = hybrid,
+                    electric = electric,
+                    other = other
+                )
             }
-        }.getOrNull() ?: return emptyList()
+            .sortedBy { it.date }
+            .takeLast(24)
+    }
+
+    private fun buildFuelBreakdown(month: VehicleRegFuelMonth): List<VehicleRegBreakdownItem> {
+        val entries = listOf(
+            "petrol" to month.petrol,
+            "greendiesel" to month.greenDiesel,
+            "hybrid" to month.hybrid,
+            "electric" to month.electric,
+            "diesel" to month.diesel,
+            "other" to month.other
+        ).filter { it.second > 0L }
+            .sortedByDescending { it.second }
+
+        val denom = month.totalRegistrations
+            .takeIf { it > 0L }
+            ?: entries.sumOf { it.second }.coerceAtLeast(1L)
+
+        return entries.map { (key, count) ->
+            VehicleRegBreakdownItem(
+                key = key,
+                count = count,
+                sharePct = (count * 100.0) / denom.toDouble()
+            )
+        }
+    }
+
+    private fun parseLatestTypeBreakdown(
+        payload: String?,
+        preferredDate: String
+    ): Pair<String, List<VehicleRegBreakdownItem>> {
+        if (payload.isNullOrBlank()) return "" to emptyList()
+        val arr = parseJsonArray(payload) ?: return "" to emptyList()
+
+        val byDate = LinkedHashMap<String, MutableMap<String, Long>>()
+        for (el in arr) {
+            val obj = el as? JsonObject ?: continue
+            val date = obj.str("date")
+            val type = obj.str("type").lowercase()
+            val count = obj.longVal("registrations")
+            if (date.isBlank() || type.isBlank()) continue
+            val bucket = byDate.getOrPut(date) { mutableMapOf() }
+            bucket[type] = count
+        }
+
+        if (byDate.isEmpty()) return "" to emptyList()
+
+        val chosenDate = when {
+            preferredDate.isNotBlank() && byDate.containsKey(preferredDate) -> preferredDate
+            else -> byDate.keys.maxOrNull().orEmpty()
+        }
+        val rowMap = byDate[chosenDate] ?: return "" to emptyList()
+
+        val entries = rowMap.entries
+            .filter { (k, v) -> k != "all_types" && v > 0L }
+            .sortedByDescending { it.value }
+
+        val denom = (rowMap["all_types"] ?: 0L)
+            .takeIf { it > 0L }
+            ?: entries.sumOf { it.value }.coerceAtLeast(1L)
+
+        val breakdown = entries.map { (key, count) ->
+            VehicleRegBreakdownItem(
+                key = key,
+                count = count,
+                sharePct = (count * 100.0) / denom.toDouble()
+            )
+        }
+        return chosenDate to breakdown
+    }
+
+    private fun parseRidership(payload: String): List<RidershipDayRecord> {
+        val arr = parseJsonArray(payload) ?: return emptyList()
 
         return arr.mapNotNull { el ->
             val obj = el as? JsonObject ?: return@mapNotNull null
@@ -129,7 +265,7 @@ class VehiclesRepository(
         }.distinctBy { it.date }.sortedBy { it.date }
     }
 
-    // === Part 2: JPJ Vehicle Registrations (Bulk CSV -> Rust JNI Aggregator) ===
+    // === Part 3: JPJ Vehicle Registrations (Bulk CSV -> Rust JNI Aggregator) ===
     suspend fun loadCachedJpjReady(stateFilter: String): JpjSyncState.Ready? = withContext(Dispatchers.IO) {
         val idxFile = indexFileForScope(stateFilter)
         if (!idxFile.exists() || idxFile.length() < 64L) return@withContext null
@@ -292,6 +428,30 @@ class VehiclesRepository(
             false
         }
     }
+
+    private fun extractPayload(res: ApiFetchResult): String? = when (res) {
+        is ApiFetchResult.Fresh -> res.payload
+        is ApiFetchResult.FromCache -> res.payload
+        is ApiFetchResult.Error -> null
+    }
+
+    private fun toStatus(res: ApiFetchResult): DataFeedStatus = when (res) {
+        is ApiFetchResult.Fresh -> DataFeedStatus.Fresh(DataGovApiClient.formatTimestamp(res.fetchedAtEpochMs))
+        is ApiFetchResult.FromCache -> DataFeedStatus.Cached(
+            updatedLabel = DataGovApiClient.formatTimestamp(res.savedAtEpochMs),
+            rateLimited = res.rateLimited
+        )
+        is ApiFetchResult.Error -> DataFeedStatus.Error(res.message)
+    }
+
+    private fun parseJsonArray(payload: String): JsonArray? = runCatching {
+        val el: JsonElement = json.parseToJsonElement(payload)
+        when (el) {
+            is JsonArray -> el
+            is JsonObject -> el["data"] as? JsonArray ?: el["results"] as? JsonArray
+            else -> null
+        }
+    }.getOrNull()
 
     private fun JsonObject.str(key: String): String =
         (this[key] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()

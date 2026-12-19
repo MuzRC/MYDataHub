@@ -33,8 +33,9 @@ class EconomyRepository(
         private const val BUCKET_OPENDOSM = "opendosm"
         private const val BUCKET_CATALOGUE = "data-catalogue"
 
-        private const val TTL_FX_MS = 2L * 60L * 60L * 1000L       // 2 hours
-        private const val TTL_MACRO_MS = 24L * 60L * 60L * 1000L   // 24 hours
+        private const val TTL_FX_MS = 2L * 60L * 60L * 1000L        // 2 hours
+        private const val TTL_MACRO_MS = 24L * 60L * 60L * 1000L    // 24 hours
+        private const val TTL_EPF_MS = 7L * 24L * 60L * 60L * 1000L // 7 days (annual dataset)
 
         private val POPULAR_ORDER = listOf("USD", "SGD", "GBP", "EUR", "JPY", "AUD", "CNY", "THB", "IDR", "BND", "SAR", "KRW", "HKD")
     }
@@ -56,7 +57,8 @@ class EconomyRepository(
                 bucket = BUCKET_CATALOGUE,
                 cacheKey = "datagov_fx_latest",
                 ttlMs = TTL_FX_MS,
-                forceRefresh = forceRefresh
+                forceRefresh = forceRefresh,
+                cacheEmptyPayload = false
             )
             currencies = parseDataGovFx(extractPayload(dgFxRes))
             primaryStatus = toStatus(dgFxRes)
@@ -71,29 +73,61 @@ class EconomyRepository(
         )
         val opr = parseBnmOpr(extractPayload(oprRes))
 
-        // 3. OpenDOSM CPI Core (Inflation index)
+        // 3. OpenDOSM CPI Core (National Inflation Index)
         val cpiRes = apiClient.getJson(
             endpointPathAndQuery = "/opendosm?id=cpi_core&filter=overall@division&sort=-date&limit=36",
             bucket = BUCKET_OPENDOSM,
             cacheKey = "opendosm_cpi_core_36",
             ttlMs = TTL_MACRO_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
         val cpiSeries = parseCpiSeries(extractPayload(cpiRes))
         val cpiYoY = computeYoYInflation(cpiSeries)
 
-        // 4. OpenDOSM Labour Force Survey (Monthly unemployment & participation)
+        // 4. OpenDOSM State Inflation (cpi_state_inflation — 16 states x ~12 recent months in 1 call)
+        val stateCpiRes = apiClient.getJson(
+            endpointPathAndQuery = "/opendosm?id=cpi_state_inflation&filter=overall@division&sort=-date&limit=200",
+            bucket = BUCKET_OPENDOSM,
+            cacheKey = "opendosm_cpi_state_overall_200",
+            ttlMs = TTL_MACRO_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
+        val stateInflationAll = parseStateInflation(extractPayload(stateCpiRes))
+        val latestStateDate = stateInflationAll.maxOfOrNull { it.date }.orEmpty()
+        val latestStateList = buildLatestStateInflationSnapshot(stateInflationAll)
+
+        // 5. OpenDOSM Labour Force Survey (Monthly unemployment & participation)
         val lfsRes = apiClient.getJson(
             endpointPathAndQuery = "/opendosm?id=lfs_month&sort=-date&limit=36",
             bucket = BUCKET_OPENDOSM,
             cacheKey = "opendosm_lfs_month_36",
             ttlMs = TTL_MACRO_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
         )
         val labourSeries = parseLabourSeries(extractPayload(lfsRes))
 
-        if (primaryStatus is DataFeedStatus.Error && (cpiSeries.isNotEmpty() || labourSeries.isNotEmpty())) {
-            primaryStatus = toStatus(lfsRes)
+        // 6. Data Catalogue EPF Dividend History (Conventional & Shariah)
+        val epfRes = apiClient.getJson(
+            endpointPathAndQuery = "/data-catalogue?id=epf_dividend&sort=-date&limit=25",
+            bucket = BUCKET_CATALOGUE,
+            cacheKey = "datagov_epf_dividend_25",
+            ttlMs = TTL_EPF_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
+        val epfDividends = parseEpfDividends(extractPayload(epfRes))
+
+        if (primaryStatus is DataFeedStatus.Error) {
+            primaryStatus = when {
+                cpiSeries.isNotEmpty() -> toStatus(cpiRes)
+                stateInflationAll.isNotEmpty() -> toStatus(stateCpiRes)
+                labourSeries.isNotEmpty() -> toStatus(lfsRes)
+                epfDividends.isNotEmpty() -> toStatus(epfRes)
+                else -> primaryStatus
+            }
         }
 
         val fxDate = currencies.firstOrNull()?.date.orEmpty()
@@ -104,6 +138,10 @@ class EconomyRepository(
             opr = opr,
             cpiSeriesAscending = cpiSeries,
             cpiYoYPercent = cpiYoY,
+            stateInflationLatestDate = latestStateDate,
+            stateInflationLatestByState = latestStateList,
+            stateInflationAllAscending = stateInflationAll,
+            epfDividendsAscending = epfDividends,
             labourSeriesAscending = labourSeries,
             status = primaryStatus
         )
@@ -199,7 +237,6 @@ class EconomyRepository(
             if (keyLower == "date" || keyLower == "series") continue
             val rateVal = (v as? JsonPrimitive)?.doubleOrNull ?: continue
             if (rateVal <= 0.0) continue
-            // Columns often look like "myr_usd" or "usd" or "myr_100idr"
             val cleaned = keyLower.removePrefix("myr_").uppercase()
             val unit = if (cleaned.startsWith("100")) 100 else 1
             val code = cleaned.removePrefix("100").take(3)
@@ -258,6 +295,57 @@ class EconomyRepository(
             if (date.isBlank()) return@mapNotNull null
             CpiPoint(date = date, indexValue = value)
         }.distinctBy { it.date }.sortedBy { it.date }
+    }
+
+    private fun parseStateInflation(payload: String?): List<StateInflationPoint> {
+        if (payload.isNullOrBlank()) return emptyList()
+        val arr = parseJsonArray(payload) ?: return emptyList()
+        return arr.mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val date = obj.str("date")
+            val state = obj.str("state")
+            if (date.isBlank() || state.isBlank()) return@mapNotNull null
+            val yoy = obj.doubleVal("inflation_yoy")
+            val mom = obj.doubleVal("inflation_mom")
+            if (yoy == null && mom == null) return@mapNotNull null
+            StateInflationPoint(
+                date = date,
+                state = state,
+                yoyPercent = yoy,
+                momPercent = mom
+            )
+        }.distinctBy { "${it.date}|${it.state}" }
+            .sortedWith(compareBy<StateInflationPoint> { it.date }.thenBy { it.state })
+    }
+
+    private fun buildLatestStateInflationSnapshot(allAscending: List<StateInflationPoint>): List<StateInflationPoint> {
+        if (allAscending.isEmpty()) return emptyList()
+        val latestPerState = allAscending
+            .groupBy { EconomyBundle.normalizeStateKey(it.state) }
+            .mapNotNull { (_, rows) -> rows.maxByOrNull { it.date } }
+        return latestPerState.sortedWith(
+            compareByDescending<StateInflationPoint> { it.yoyPercent ?: Double.NEGATIVE_INFINITY }
+                .thenBy { it.state }
+        )
+    }
+
+    private fun parseEpfDividends(payload: String?): List<EpfDividendPoint> {
+        if (payload.isNullOrBlank()) return emptyList()
+        val arr = parseJsonArray(payload) ?: return emptyList()
+        return arr.mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val date = obj.str("date")
+            val conv = obj.doubleVal("conventional") ?: return@mapNotNull null
+            if (date.isBlank()) return@mapNotNull null
+            val shariah = obj.doubleVal("shariah")
+            val year = date.take(4)
+            EpfDividendPoint(
+                year = year,
+                date = date,
+                conventionalPercent = conv,
+                shariahPercent = shariah
+            )
+        }.distinctBy { it.year }.sortedBy { it.date }
     }
 
     private fun computeYoYInflation(ascending: List<CpiPoint>): Double? {
