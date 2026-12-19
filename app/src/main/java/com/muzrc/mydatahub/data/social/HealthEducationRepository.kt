@@ -55,7 +55,12 @@ class HealthEducationRepository(
             extractLatestBloodDonationsPerStateJson(reader, keepDaysPerState = 45)
         }
 
-        var donations = parseStateBloodDonationsFromCache(extractPayload(bloodCsvRes), stateQuery)
+        val (csvDonations, usedNationalFromCsv) = parseStateBloodDonationsFromCache(
+            extractPayload(bloodCsvRes),
+            stateQuery
+        )
+        var donations = csvDonations
+        var isNationalFallback = usedNationalFromCsv
         var status = toStatus(bloodCsvRes)
 
         // Fallback to national blood_donations API whenever state CSV is unavailable or state has no rows
@@ -66,52 +71,67 @@ class HealthEducationRepository(
                 cacheKey = "health_blood_malaysia_v2",
                 ttlMs = TTL_BLOOD_API_MS,
                 forceRefresh = forceRefresh,
+                maxPerMinute = 6,
                 cacheEmptyPayload = false
             )
             donations = parseNationalBloodDonations(extractPayload(natBlood))
+            isNationalFallback = true
             if (donations.isNotEmpty() || status is DataFeedStatus.Error) {
                 status = toStatus(natBlood)
             }
         }
 
-        // 2. KKM Official Hospital Beds & Healthcare Staff (verified live datasets replacing removed healthcare_facilities)
+        // 2. KKM Official Hospital Beds & Healthcare Staff
         val bedsRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=hospital_beds&contains=$encodedState@state&sort=-date&limit=120",
+            endpointPathAndQuery = "/data-catalogue?id=hospital_beds&contains=$encodedState@state&sort=-date&limit=150",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "health_hosp_beds_${stateSlug}_v2",
+            cacheKey = "health_hosp_beds_${stateSlug}_v3",
             ttlMs = TTL_SOCIAL_MS,
             forceRefresh = forceRefresh,
+            maxPerMinute = 6,
             cacheEmptyPayload = false
         )
         val staffRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=healthcare_staff&contains=$encodedState@state&sort=-date&limit=120",
+            endpointPathAndQuery = "/data-catalogue?id=healthcare_staff&contains=$encodedState@state&sort=-date&limit=150",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "health_staff_${stateSlug}_v2",
+            cacheKey = "health_staff_${stateSlug}_v3",
             ttlMs = TTL_SOCIAL_MS,
             forceRefresh = forceRefresh,
+            maxPerMinute = 6,
             cacheEmptyPayload = false
         )
 
         val (bedsYear, bedStats) = parseHospitalBeds(extractPayload(bedsRes))
         val (staffYear, staffStats) = parseHealthcareStaff(extractPayload(staffRes))
 
-        val combinedFacilities = (bedStats + staffStats).sortedByDescending { it.count }
+        val sortedBeds = bedStats.sortedByDescending { it.count }
+        val sortedStaff = staffStats.sortedByDescending { it.count }
+        val combinedFacilities = (sortedBeds + sortedStaff).sortedByDescending { it.count }
         val facYear = listOf(bedsYear, staffYear).filter { it.isNotBlank() }.maxOrNull().orEmpty()
 
         if (status is DataFeedStatus.Error && combinedFacilities.isNotEmpty()) {
-            status = if (bedStats.isNotEmpty()) toStatus(bedsRes) else toStatus(staffRes)
+            status = if (sortedBeds.isNotEmpty()) toStatus(bedsRes) else toStatus(staffRes)
         }
 
         val last30 = donations.takeLast(30)
+        val total30 = last30.sumOf { it.dailyCount }
+        val avg30 = if (last30.isNotEmpty()) total30.toDouble() / last30.size.toDouble() else 0.0
+
         HealthBundle(
             stateName = state,
             latestDonationDate = donations.lastOrNull()?.date.orEmpty(),
             latestDailyDonations = donations.lastOrNull()?.dailyCount ?: 0L,
-            totalLast30DaysDonations = last30.sumOf { it.dailyCount },
+            totalLast30DaysDonations = total30,
             donationTrendAscending = last30,
             facilitiesYear = facYear,
             facilities = combinedFacilities,
-            status = status
+            status = status,
+            isNationalDonationFallback = isNationalFallback,
+            avgDailyDonations30Days = avg30,
+            bedsYear = bedsYear,
+            bedStats = sortedBeds,
+            staffYear = staffYear,
+            staffStats = sortedStaff
         )
     }
 
@@ -124,24 +144,26 @@ class HealthEducationRepository(
         val encodedState = URLEncoder.encode(stateQuery, "UTF-8")
         val stateSlug = stateQuery.lowercase().replace(Regex("""[^a-z0-9]+"""), "_")
 
-        // 1. KPM Schools by District
+        // 1. KPM Schools by District (limit=1000 prevents truncation for large states with many districts & types)
         val schoolsRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=schools_district&contains=$encodedState@state&sort=-date&limit=250",
+            endpointPathAndQuery = "/data-catalogue?id=schools_district&contains=$encodedState@state&sort=-date&limit=1000",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "edu_schools_${stateSlug}_v2",
+            cacheKey = "edu_schools_${stateSlug}_v3",
             ttlMs = TTL_SOCIAL_MS,
             forceRefresh = forceRefresh,
+            maxPerMinute = 6,
             cacheEmptyPayload = false
         )
         val schoolRows = parseSchoolRows(extractPayload(schoolsRes))
 
         // 2. KPM Student Enrolment by District
         val enrolRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=enrolment_school_district&contains=$encodedState@state&sort=-date&limit=250",
+            endpointPathAndQuery = "/data-catalogue?id=enrolment_school_district&contains=$encodedState@state&sort=-date&limit=1000",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "edu_enrol_${stateSlug}_v2",
+            cacheKey = "edu_enrol_${stateSlug}_v3",
             ttlMs = TTL_SOCIAL_MS,
             forceRefresh = forceRefresh,
+            maxPerMinute = 6,
             cacheEmptyPayload = false
         )
         val enrolRows = parseEnrolmentRows(extractPayload(enrolRes))
@@ -151,10 +173,10 @@ class HealthEducationRepository(
         val latestYear = latestSchoolDate.take(4).ifBlank { latestEnrolDate.take(4) }
 
         val schoolLatest = schoolRows.filter {
-            it.date == latestSchoolDate && !isAggregateDistrict(it.district)
+            it.date == latestSchoolDate && !isAggregateLabel(it.district)
         }
         val enrolLatest = enrolRows.filter {
-            it.date == latestEnrolDate && !isAggregateDistrict(it.district)
+            it.date == latestEnrolDate && !isAggregateLabel(it.district)
         }
 
         val allDistrictNames = (schoolLatest.map { it.district } + enrolLatest.map { it.district })
@@ -164,17 +186,21 @@ class HealthEducationRepository(
             val sRows = schoolLatest.filter { it.district.equals(distName, true) }
             val eRows = enrolLatest.filter { it.district.equals(distName, true) }
 
-            val pSchools = sRows.filter { it.stage.contains("primary", true) || it.stage.contains("rendah", true) }
-                .sumOf { it.count }
-            val sSchools = sRows.filter { it.stage.contains("secondary", true) || it.stage.contains("menengah", true) }
-                .sumOf { it.count }
-            val totSchools = if (pSchools + sSchools > 0L) pSchools + sSchools else sRows.sumOf { it.count }
+            val pSchools = sumStageAvoidingDoubleCount(sRows) { isPrimaryStage(it.stage) }
+            val sSchools = sumStageAvoidingDoubleCount(sRows) { isSecondaryStage(it.stage) }
+            val totSchools = if (pSchools + sSchools > 0L) {
+                pSchools + sSchools
+            } else {
+                sumFallbackTotal(sRows)
+            }
 
-            val pStudents = eRows.filter { it.stage.contains("primary", true) || it.stage.contains("rendah", true) }
-                .sumOf { it.count }
-            val sStudents = eRows.filter { it.stage.contains("secondary", true) || it.stage.contains("menengah", true) }
-                .sumOf { it.count }
-            val totStudents = if (pStudents + sStudents > 0L) pStudents + sStudents else eRows.sumOf { it.count }
+            val pStudents = sumStageAvoidingDoubleCount(eRows) { isPrimaryStage(it.stage) }
+            val sStudents = sumStageAvoidingDoubleCount(eRows) { isSecondaryStage(it.stage) }
+            val totStudents = if (pStudents + sStudents > 0L) {
+                pStudents + sStudents
+            } else {
+                sumFallbackTotal(eRows)
+            }
 
             DistrictEducationItem(
                 district = distName,
@@ -209,7 +235,9 @@ class HealthEducationRepository(
             totalStudents = districts.sumOf { it.totalStudents },
             activeDistrict = activeDist,
             districts = districts,
-            status = status
+            status = status,
+            totalPrimaryStudents = districts.sumOf { it.primaryStudents },
+            totalSecondaryStudents = districts.sumOf { it.secondaryStudents }
         )
     }
 
@@ -217,8 +245,43 @@ class HealthEducationRepository(
         val district: String,
         val date: String,
         val stage: String,
+        val subType: String,
         val count: Long
     )
+
+    private fun isPrimaryStage(stage: String): Boolean {
+        val s = stage.trim().lowercase()
+        return s.contains("primary") || s.contains("rendah")
+    }
+
+    private fun isSecondaryStage(stage: String): Boolean {
+        val s = stage.trim().lowercase()
+        return s.contains("secondary") || s.contains("menengah")
+    }
+
+    private fun sumStageAvoidingDoubleCount(
+        rows: List<EduRawRow>,
+        predicate: (EduRawRow) -> Boolean
+    ): Long {
+        val matching = rows.filter(predicate)
+        if (matching.isEmpty()) return 0L
+        val explicitAllType = matching.filter { isAggregateLabel(it.subType) && it.subType.isNotBlank() }
+        return if (explicitAllType.isNotEmpty()) {
+            explicitAllType.sumOf { it.count }
+        } else {
+            matching.sumOf { it.count }
+        }
+    }
+
+    private fun sumFallbackTotal(rows: List<EduRawRow>): Long {
+        if (rows.isEmpty()) return 0L
+        val allStageRows = rows.filter { isAggregateLabel(it.stage) && it.stage.isNotBlank() }
+        if (allStageRows.isNotEmpty()) {
+            val allType = allStageRows.filter { isAggregateLabel(it.subType) && it.subType.isNotBlank() }
+            return if (allType.isNotEmpty()) allType.sumOf { it.count } else allStageRows.sumOf { it.count }
+        }
+        return rows.sumOf { it.count }
+    }
 
     /**
      * Streams blood_donations_state.csv line-by-line (constant RAM) and keeps ONLY the latest
@@ -229,7 +292,7 @@ class HealthEducationRepository(
         keepDaysPerState: Int
     ): String? {
         val headerLine = reader.readLine() ?: return null
-        val headers = splitCsvLine(headerLine).map { it.trim().trim('\uFEFF').lowercase() }
+        val headers = splitCsvLine(headerLine).map { it.trim().trim('﻿').lowercase() }
         val idxDate = headers.indexOf("date")
         val idxState = headers.indexOf("state")
         val idxBloodType = headers.indexOf("blood_type")
@@ -254,7 +317,6 @@ class HealthEducationRepository(
                             val q = byState.getOrPut(st) { ArrayDeque(keepDaysPerState + 2) }
                             q.addLast(dt to cnt)
                             if (q.size > keepDaysPerState * 2) {
-                                // Compact periodically if unordered; usually CSV is chronological ascending
                                 while (q.size > keepDaysPerState) {
                                     q.removeFirst()
                                 }
@@ -292,9 +354,9 @@ class HealthEducationRepository(
     private fun parseStateBloodDonationsFromCache(
         payload: String?,
         stateQuery: String
-    ): List<BloodDonationPoint> {
-        if (payload.isNullOrBlank()) return emptyList()
-        val arr = parseJsonArray(payload) ?: return emptyList()
+    ): Pair<List<BloodDonationPoint>, Boolean> {
+        if (payload.isNullOrBlank()) return emptyList<BloodDonationPoint>() to false
+        val arr = parseJsonArray(payload) ?: return emptyList<BloodDonationPoint>() to false
         val q = stateQuery.trim().lowercase()
         val matched = mutableMapOf<String, Long>()
         val nationalFallback = mutableMapOf<String, Long>()
@@ -313,10 +375,12 @@ class HealthEducationRepository(
             }
         }
 
+        val usedFallback = matched.isEmpty() && nationalFallback.isNotEmpty()
         val chosen = if (matched.isNotEmpty()) matched else nationalFallback
-        return chosen.entries
+        val points = chosen.entries
             .map { BloodDonationPoint(date = it.key, dailyCount = it.value) }
             .sortedBy { it.date }
+        return points to usedFallback
     }
 
     private fun parseNationalBloodDonations(payload: String?): List<BloodDonationPoint> {
@@ -350,10 +414,9 @@ class HealthEducationRepository(
         val latestDate = rows.mapNotNull { it.str("date").ifBlank { null } }.maxOrNull().orEmpty()
         val latestRows = if (latestDate.isNotBlank()) rows.filter { it.str("date") == latestDate } else rows
 
-        // Prefer state-level aggregate rows (district == "All" / blank) to avoid double counting
         val stateLevelRows = latestRows.filter {
             val d = it.str("district")
-            d.isBlank() || isAggregateDistrict(d)
+            d.isBlank() || isAggregateLabel(d)
         }.ifEmpty { latestRows }
 
         val nonAll = stateLevelRows.filterNot { it.str("type").equals("all", ignoreCase = true) }
@@ -361,13 +424,19 @@ class HealthEducationRepository(
 
         val agg = mutableMapOf<String, Long>()
         for (obj in targetRows) {
-            val rawType = obj.str("type")
+            val rawType = obj.str("type").trim().lowercase().ifBlank { "all" }
             val count = obj.longVal("beds") ?: continue
             if (count <= 0L) continue
-            val label = mapBedTypeLabel(rawType)
-            agg[label] = (agg[label] ?: 0L) + count
+            agg[rawType] = (agg[rawType] ?: 0L) + count
         }
-        val stats = agg.entries.map { HealthFacilityStat(facilityType = it.key, count = it.value) }
+        val stats = agg.entries.map { (rawKey, cnt) ->
+            HealthFacilityStat(
+                facilityType = mapBedTypeLabel(rawKey),
+                count = cnt,
+                category = "bed",
+                rawType = rawKey
+            )
+        }
         return latestDate.take(4) to stats
     }
 
@@ -383,13 +452,19 @@ class HealthEducationRepository(
 
         val agg = mutableMapOf<String, Long>()
         for (obj in targetRows) {
-            val rawType = obj.str("type")
+            val rawType = obj.str("type").trim().lowercase().ifBlank { "all" }
             val count = obj.longVal("staff") ?: continue
             if (count <= 0L) continue
-            val label = mapStaffTypeLabel(rawType)
-            agg[label] = (agg[label] ?: 0L) + count
+            agg[rawType] = (agg[rawType] ?: 0L) + count
         }
-        val stats = agg.entries.map { HealthFacilityStat(facilityType = it.key, count = it.value) }
+        val stats = agg.entries.map { (rawKey, cnt) ->
+            HealthFacilityStat(
+                facilityType = mapStaffTypeLabel(rawKey),
+                count = cnt,
+                category = "staff",
+                rawType = rawKey
+            )
+        }
         return latestDate.take(4) to stats
     }
 
@@ -431,10 +506,13 @@ class HealthEducationRepository(
             val obj = el as? JsonObject ?: return@mapNotNull null
             val dist = obj.str("district")
             val date = obj.str("date")
-            val stage = obj.str("stage").ifBlank { obj.str("type") }
+            val rawStage = obj.str("stage")
+            val rawType = obj.str("type")
+            val stage = rawStage.ifBlank { rawType }
+            val subType = if (rawStage.isNotBlank()) rawType else ""
             val count = obj.longVal("schools") ?: obj.longVal("total") ?: return@mapNotNull null
             if (dist.isBlank() || date.isBlank()) return@mapNotNull null
-            EduRawRow(district = dist, date = date, stage = stage, count = count)
+            EduRawRow(district = dist, date = date, stage = stage, subType = subType, count = count)
         }
     }
 
@@ -445,20 +523,23 @@ class HealthEducationRepository(
             val obj = el as? JsonObject ?: return@mapNotNull null
             val dist = obj.str("district")
             val date = obj.str("date")
-            val stage = obj.str("stage").ifBlank { obj.str("level") }
+            val rawStage = obj.str("stage").ifBlank { obj.str("level") }
+            val rawType = obj.str("type")
+            val stage = rawStage.ifBlank { rawType }
+            val subType = if (rawStage.isNotBlank()) rawType else ""
             val sex = obj.str("sex")
             if (sex.isNotBlank() && !sex.equals("both", ignoreCase = true) && !sex.equals("overall", ignoreCase = true)) {
                 return@mapNotNull null
             }
             val count = obj.longVal("students") ?: obj.longVal("enrolment") ?: return@mapNotNull null
             if (dist.isBlank() || date.isBlank()) return@mapNotNull null
-            EduRawRow(district = dist, date = date, stage = stage, count = count)
+            EduRawRow(district = dist, date = date, stage = stage, subType = subType, count = count)
         }
     }
 
-    private fun isAggregateDistrict(district: String): Boolean {
-        val d = district.trim().lowercase()
-        return d.isBlank() || d == "all" || d == "all districts" || d == "overall" || d == "semua"
+    private fun isAggregateLabel(label: String): Boolean {
+        val d = label.trim().lowercase()
+        return d.isBlank() || d == "all" || d == "all districts" || d == "overall" || d == "semua" || d == "total"
     }
 
     private fun splitCsvLine(line: String): List<String> {

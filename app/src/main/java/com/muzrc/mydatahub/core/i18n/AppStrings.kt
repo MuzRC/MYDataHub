@@ -415,6 +415,27 @@ interface AppStrings {
     val eduPrimarySecondaryFormat: String
     val eduDistrictListTitle: String
     val eduNoData: String
+    val healthBannerNote: String
+    val healthBedsTitle: String
+    val healthStaffTitle: String
+    val healthNationalFallbackTag: String
+    val eduBannerNote: String
+    val eduStudentSplitFormat: String
+    // Health & Education Source & Methodology Guides
+    val socialGuideTitle: String
+    val socialGuideTapHint: String
+    val healthGuideBloodTitle: String
+    val healthGuideBloodBody: String
+    val healthGuideBedsStaffTitle: String
+    val healthGuideBedsStaffBody: String
+    val healthGuideFreqTitle: String
+    val healthGuideFreqBody: String
+    val eduGuideSourceTitle: String
+    val eduGuideSourceBody: String
+    val eduGuideScopeTitle: String
+    val eduGuideScopeBody: String
+    val eduGuidePpdTitle: String
+    val eduGuidePpdBody: String
     // Phase 5: Environment & Utilities + Science, Digital & Lookup Codes
     val envTitle: String
     val envTabWater: String
@@ -430,6 +451,26 @@ interface AppStrings {
     val envElecSectorTitle: String
     val envAirPollutantsTitle: String
     val envEnergyNoData: String
+    val envWaterBannerNote: String
+    val envEnergyBannerNote: String
+    val envEnergyAgencyTitle: String
+    // Environment & Utilities Source & Methodology Guides
+    val envGuideTitle: String
+    val envGuideTapHint: String
+    val envWaterGuideSourceTitle: String
+    val envWaterGuideSourceBody: String
+    val envWaterGuideMldTitle: String
+    val envWaterGuideMldBody: String
+    val envWaterGuideProdConsTitle: String
+    val envWaterGuideProdConsBody: String
+    val envWaterGuideSectorTitle: String
+    val envWaterGuideSectorBody: String
+    val envEnergyGuideSourceTitle: String
+    val envEnergyGuideSourceBody: String
+    val envEnergyGuideGwhTitle: String
+    val envEnergyGuideGwhBody: String
+    val envAirGuideDiffTitle: String
+    val envAirGuideDiffBody: String
     val digTitle: String
     val digTabIct: String
     val digTabCodes: String
@@ -444,6 +485,26 @@ interface AppStrings {
     val digMcoicopLabel: String
     val digBuiltInRefBadge: String
     val digNoCodesFound: String
+    val digIctBannerNote: String
+    val digCodesBannerNote: String
+    val digUrbanInternetLabel: String
+    val digRuralInternetShort: String
+    val digCopiedBadge: String
+    // Science, Digital & Codes Source & Methodology Guides
+    val digGuideTitle: String
+    val digGuideTapHint: String
+    val digIctGuideSourceTitle: String
+    val digIctGuideSourceBody: String
+    val digIctGuideHhIndTitle: String
+    val digIctGuideHhIndBody: String
+    val digIctGuideStrataTitle: String
+    val digIctGuideStrataBody: String
+    val digCodesGuideMsicTitle: String
+    val digCodesGuideMsicBody: String
+    val digCodesGuideMcoicopTitle: String
+    val digCodesGuideMcoicopBody: String
+    val digCodesGuideModeTitle: String
+    val digCodesGuideModeBody: String
     // Compliance, Legal Disclaimer & Dedicated Info Tab
     val disclaimerBannerShort: String
     val disclaimerSourceLine: String
@@ -864,6 +925,26 @@ object StringsBM : AppStrings {
     override val eduPrimarySecondaryFormat: String = "Rendah %s • Menengah %s"
     override val eduDistrictListTitle: String = "Sekolah & Enrolmen Mengikut Daerah"
     override val eduNoData: String = "Data pendidikan belum dapat dimuatkan."
+    override val healthBannerNote: String = "Sumber rasmi KKMNOW & KKM melalui data.gov.my (derma darah harian, katil hospital & kakitangan kesihatan)."
+    override val healthBedsTitle: String = "Katil Hospital Negeri (KKM)"
+    override val healthStaffTitle: String = "Kakitangan Kesihatan Negeri (KKM)"
+    override val healthNationalFallbackTag: String = "Malaysia (Data Kebangsaan)"
+    override val eduBannerNote: String = "Sumber rasmi Kementerian Pendidikan Malaysia (KPM) melalui data.gov.my (schools_district & enrolment_school_district)."
+    override val eduStudentSplitFormat: String = "Murid: Rendah %s • Menengah %s"
+    override val socialGuideTitle: String = "Sumber Data & Cara Kiraan"
+    override val socialGuideTapHint: String = "Ketik untuk lihat sumber rasmi & skop data"
+    override val healthGuideBloodTitle: String = "Sumber Rasmi Derma Darah (KKMNOW)"
+    override val healthGuideBloodBody: String = "Statistik harian bilangan beg darah yang didermakan di pusat darah seluruh Malaysia melalui repositori rasmi KKMNOW (blood_donations_state.csv). Jika negeri tertentu tiada pecahan negeri, aplikasi memaparkan jumlah seluruh Malaysia sebagai sandaran."
+    override val healthGuideBedsStaffTitle: String = "Katil Hospital & Kakitangan Kesihatan (KKM)"
+    override val healthGuideBedsStaffBody: String = "Diperoleh daripada set data hospital_beds dan healthcare_staff di data.gov.my. Katil dan kakitangan dipaparkan dalam kad berasingan kerana unitnya berbeza (bilangan katil berbanding bilangan petugas profesional)."
+    override val healthGuideFreqTitle: String = "Kekerapan Kemas Kini"
+    override val healthGuideFreqBody: String = "Rekod derma darah KKMNOW dikemas kini secara berkala hampir setiap hari, manakala statistik katil hospital dan kakitangan kesihatan diterbitkan secara tahunan oleh KKM."
+    override val eduGuideSourceTitle: String = "Sumber Rasmi KPM (data.gov.my)"
+    override val eduGuideSourceBody: String = "Bilangan sekolah dan enrolmen murid diperoleh terus daripada set data rasmi Kementerian Pendidikan Malaysia (schools_district dan enrolment_school_district) menerusi api.data.gov.my."
+    override val eduGuideScopeTitle: String = "Skop Sekolah & Murid"
+    override val eduGuideScopeBody: String = "Merangkumi sekolah kerajaan dan sekolah bantuan kerajaan di bawah KPM bagi peringkat Rendah (SK, SJKC, SJKT, dll.) dan Menengah (SMK, SMKA, SBP, dll.). Tidak termasuk sekolah swasta, sekolah antarabangsa atau tadika swasta."
+    override val eduGuidePpdTitle: String = "Daerah Pendidikan (PPD) vs Daerah Pentadbiran"
+    override val eduGuidePpdBody: String = "Susunan daerah mengikut pentadbiran Pejabat Pendidikan Daerah (PPD) KPM. Sesetengah PPD mungkin merangkumi gabungan kawasan kecil yang sedikit berbeza daripada sempadan daerah majlis tempatan."
     override val envTitle: String = "Alam Sekitar & Utiliti"
     override val envTabWater: String = "Bekalan Air"
     override val envTabEnergyAir: String = "Tenaga & Udara"
@@ -878,6 +959,25 @@ object StringsBM : AppStrings {
     override val envElecSectorTitle: String = "Pecahan Mengikut Sektor"
     override val envAirPollutantsTitle: String = "Purata Bahan Pencemar Udara"
     override val envEnergyNoData: String = "Data tenaga & alam sekitar belum dapat dimuatkan."
+    override val envWaterBannerNote: String = "Sumber rasmi Suruhanjaya Perkhidmatan Air Negara (SPAN) & DOSM melalui data.gov.my (water_consumption & water_production)."
+    override val envEnergyBannerNote: String = "Sumber rasmi Suruhanjaya Tenaga / DOSM & Jabatan Alam Sekitar (JAS) melalui data.gov.my (electricity_consumption & air_pollution)."
+    override val envEnergyAgencyTitle: String = "Tenaga & Kualiti Udara • Malaysia"
+    override val envGuideTitle: String = "Sumber Data & Cara Kiraan"
+    override val envGuideTapHint: String = "Ketik untuk lihat sumber rasmi & maksud unit"
+    override val envWaterGuideSourceTitle: String = "Sumber Rasmi (SPAN / DOSM — data.gov.my)"
+    override val envWaterGuideSourceBody: String = "Statistik penggunaan dan pengeluaran air terawat tahunan mengikut negeri diperoleh terus daripada set data water_consumption dan water_production di portal terbuka data.gov.my."
+    override val envWaterGuideMldTitle: String = "Apa itu Unit MLD?"
+    override val envWaterGuideMldBody: String = "MLD bermaksud Juta Liter Sehari (Million Litres per Day). Contohnya 1,000 MLD bersamaan 1 bilion liter air terawat setiap hari."
+    override val envWaterGuideProdConsTitle: String = "Kenapa Pengeluaran Lebih Tinggi daripada Penggunaan?"
+    override val envWaterGuideProdConsBody: String = "Pengeluaran ialah jumlah air terawat yang disalurkan dari loji rawatan air, manakala penggunaan ialah jumlah air bermeter yang dibilkan. Perbezaannya merangkumi Air Tidak Berhasil (NRW) seperti kebocoran paip, penyelenggaraan dan penggunaan tidak bermeter."
+    override val envWaterGuideSectorTitle: String = "Domestik vs Bukan Domestik"
+    override val envWaterGuideSectorBody: String = "Domestik merujuk kepada penggunaan isi rumah kediaman, manakala Bukan Domestik meliputi premis komersial, kilang/industri, bangunan kerajaan dan institusi."
+    override val envEnergyGuideSourceTitle: String = "Sumber Rasmi Tenaga & Udara (data.gov.my)"
+    override val envEnergyGuideSourceBody: String = "Data penggunaan elektrik mengikut sektor (electricity_consumption) dan purata kepekatan bahan pencemar udara (air_pollution) diambil terus daripada portal terbuka data.gov.my pada peringkat kebangsaan."
+    override val envEnergyGuideGwhTitle: String = "Apa itu Unit GWh?"
+    override val envEnergyGuideGwhBody: String = "GWh ialah Gigawatt-jam (1 GWh = 1,000,000 kWh). Sebagai perbandingan, sebuah rumah biasa di Malaysia menggunakan sekitar 300 hingga 500 kWh elektrik sebulan."
+    override val envAirGuideDiffTitle: String = "Purata Tahunan Pencemar Udara vs IPU Masa Nyata"
+    override val envAirGuideDiffBody: String = "Angka PM2.5, PM10 (µg/m³) dan gas pencemar (ppm) di sini ialah purata kepekatan tahunan seluruh stesen pemantauan JAS/DOSM — bukan bacaan Indeks Pencemaran Udara (IPU/API) masa nyata mengikut jam."
     override val digTitle: String = "Sains, Digital & Kamus"
     override val digTabIct: String = "Digital & ICT"
     override val digTabCodes: String = "Kamus Kod"
@@ -892,6 +992,25 @@ object StringsBM : AppStrings {
     override val digMcoicopLabel: String = "MCOICOP (Perbelanjaan)"
     override val digBuiltInRefBadge: String = "Mod Rujukan Pantas DOSM"
     override val digNoCodesFound: String = "Tiada kod sepadan ditemui."
+    override val digIctBannerNote: String = "Sumber rasmi DOSM / OpenDOSM (Survei ICT & Penggunaan oleh Individu dan Isi Rumah — ICTHS)."
+    override val digCodesBannerNote: String = "Kamus kod klasifikasi rasmi DOSM menerusi data.gov.my (msic & mcoicop). Ketik ikon salin untuk menyalin kod."
+    override val digUrbanInternetLabel: String = "Internet Bandar"
+    override val digRuralInternetShort: String = "Luar Bandar"
+    override val digCopiedBadge: String = "Kod disalin"
+    override val digGuideTitle: String = "Sumber Data & Cara Kiraan"
+    override val digGuideTapHint: String = "Ketik untuk lihat sumber rasmi & kegunaan kod"
+    override val digIctGuideSourceTitle: String = "Sumber Rasmi (DOSM / OpenDOSM — ICTHS)"
+    override val digIctGuideSourceBody: String = "Statistik akses internet isi rumah, peranti ICT dan penggunaan telefon bimbit diperoleh daripada Survei Penggunaan dan Akses ICT oleh Individu dan Isi Rumah (ICTHS) DOSM melalui OpenDOSM (hh_access_internet, icths_internet_device & icths_mobile_sex)."
+    override val digIctGuideHhIndTitle: String = "Akses Isi Rumah vs Penggunaan Individu"
+    override val digIctGuideHhIndBody: String = "Peratusan akses internet diukur pada peringkat isi rumah yang mempunyai capaian internet di kediaman, manakala telefon bimbit merujuk kepada peratusan individu (umur 15 tahun ke atas) yang menggunakannya."
+    override val digIctGuideStrataTitle: String = "Jurang Bandar vs Luar Bandar"
+    override val digIctGuideStrataBody: String = "Strata Bandar dan Luar Bandar menunjukkan tahap liputan capaian digital antara kawasan bandar dengan pedalaman di seluruh Malaysia secara tahunan."
+    override val digCodesGuideMsicTitle: String = "Apa itu Kod MSIC?"
+    override val digCodesGuideMsicBody: String = "MSIC (Malaysia Standard Industrial Classification) ialah kod 5 digit klasifikasi aktiviti perniagaan & industri rasmi DOSM — kerap digunakan untuk pendaftaran perniagaan SSM, e-Invois LHDN dan banci ekonomi."
+    override val digCodesGuideMcoicopTitle: String = "Apa itu Kod MCOICOP?"
+    override val digCodesGuideMcoicopBody: String = "MCOICOP ialah kod klasifikasi perbelanjaan isi rumah mengikut tujuan (makanan, utiliti, pengangkutan, kesihatan, dll.) yang digunakan oleh DOSM bagi mengira inflasi CPI dan Survei HIES."
+    override val digCodesGuideModeTitle: String = "Carian API Langsung & Mod Rujukan Pantas"
+    override val digCodesGuideModeBody: String = "Anda boleh mencari menggunakan perkataan (BM/EN) atau nombor kod terus (cth: 62010 atau 0111). Jika sambungan terhad atau tiada padanan API, aplikasi memaparkan rujukan offline DOSM terbina dalam."
     override val disclaimerBannerShort: String = "Aplikasi bebas pihak ketiga • Bukan aplikasi rasmi kerajaan"
     override val disclaimerSourceLine: String = "Sumber data: data.gov.my (CC BY 4.0) • Ketik untuk info & lesen"
     override val disclaimerEmergencyNote: String = "Data dipaparkan seadanya dan mungkin dicache. Bagi situasi kecemasan, rujuk saluran rasmi MET, NADMA, KKM atau PDRM."
@@ -1311,6 +1430,26 @@ object StringsEN : AppStrings {
     override val eduPrimarySecondaryFormat: String = "Primary %s • Secondary %s"
     override val eduDistrictListTitle: String = "Schools & Enrolment by District"
     override val eduNoData: String = "Unable to load education data yet."
+    override val healthBannerNote: String = "Official KKMNOW & MOH open data via data.gov.my (daily blood donations, hospital beds & healthcare staff)."
+    override val healthBedsTitle: String = "State Hospital Beds (MOH)"
+    override val healthStaffTitle: String = "State Healthcare Staff (MOH)"
+    override val healthNationalFallbackTag: String = "Malaysia (National)"
+    override val eduBannerNote: String = "Official Ministry of Education (MOE) open data via data.gov.my (schools_district & enrolment_school_district)."
+    override val eduStudentSplitFormat: String = "Students: Primary %s • Secondary %s"
+    override val socialGuideTitle: String = "Data Source & How It Is Calculated"
+    override val socialGuideTapHint: String = "Tap for official source & data scope"
+    override val healthGuideBloodTitle: String = "Official Blood Donations Source (KKMNOW)"
+    override val healthGuideBloodBody: String = "Daily count of blood bags donated at blood centres across Malaysia from KKMNOW official open data (blood_donations_state.csv). If a territory has no state-level split, the app transparently falls back to Malaysia nationwide totals."
+    override val healthGuideBedsStaffTitle: String = "Hospital Beds & Healthcare Staff (MOH)"
+    override val healthGuideBedsStaffBody: String = "Fetched from hospital_beds and healthcare_staff datasets on data.gov.my. Beds and staff are shown in separate cards because they use different units (bed capacity vs healthcare workforce headcount)."
+    override val healthGuideFreqTitle: String = "Update Frequency"
+    override val healthGuideFreqBody: String = "KKMNOW blood donation figures update regularly on a near-daily basis, whereas hospital bed capacity and healthcare workforce totals are published annually by MOH."
+    override val eduGuideSourceTitle: String = "Official MOE Source (data.gov.my)"
+    override val eduGuideSourceBody: String = "School counts and student enrolment figures come directly from official Ministry of Education Malaysia open datasets (schools_district and enrolment_school_district) via api.data.gov.my."
+    override val eduGuideScopeTitle: String = "Schools & Enrolment Scope"
+    override val eduGuideScopeBody: String = "Covers government and government-aided MOE schools across Primary (SK, SJKC, SJKT, etc.) and Secondary (SMK, SMKA, SBP, etc.) levels. Excludes private schools, international schools, and private kindergartens."
+    override val eduGuidePpdTitle: String = "Education District (PPD) vs Administrative District"
+    override val eduGuidePpdBody: String = "District groupings follow MOE District Education Office (PPD) jurisdictions, which may occasionally combine nearby sub-districts differently from local council boundaries."
     override val envTitle: String = "Environment & Utilities"
     override val envTabWater: String = "Water Supply"
     override val envTabEnergyAir: String = "Energy & Air"
@@ -1325,6 +1464,25 @@ object StringsEN : AppStrings {
     override val envElecSectorTitle: String = "Breakdown by Sector"
     override val envAirPollutantsTitle: String = "Average Air Pollutant Levels"
     override val envEnergyNoData: String = "Unable to load energy & air quality data yet."
+    override val envWaterBannerNote: String = "Official National Water Services Commission (SPAN) & DOSM open data via data.gov.my (water_consumption & water_production)."
+    override val envEnergyBannerNote: String = "Official Energy Commission / DOSM & Department of Environment (DOE/JAS) open data via data.gov.my (electricity_consumption & air_pollution)."
+    override val envEnergyAgencyTitle: String = "Energy & Air Quality • Malaysia"
+    override val envGuideTitle: String = "Data Source & How It Is Calculated"
+    override val envGuideTapHint: String = "Tap for official source & unit definitions"
+    override val envWaterGuideSourceTitle: String = "Official Source (SPAN / DOSM — data.gov.my)"
+    override val envWaterGuideSourceBody: String = "Annual treated water consumption and production figures by state are fetched directly from water_consumption and water_production datasets on data.gov.my."
+    override val envWaterGuideMldTitle: String = "What Is MLD?"
+    override val envWaterGuideMldBody: String = "MLD stands for Million Litres per Day. For example, 1,000 MLD equals 1 billion litres of treated water per day."
+    override val envWaterGuideProdConsTitle: String = "Why Is Production Higher Than Usage?"
+    override val envWaterGuideProdConsBody: String = "Production measures treated water supplied from treatment plants into the grid, while usage measures metered billed consumption. The gap includes Non-Revenue Water (NRW) such as pipe leaks, flushing, and unmetered use."
+    override val envWaterGuideSectorTitle: String = "Domestic vs Non-Domestic"
+    override val envWaterGuideSectorBody: String = "Domestic covers residential households, whereas Non-Domestic includes commercial premises, factories/industries, government buildings, and institutions."
+    override val envEnergyGuideSourceTitle: String = "Official Energy & Air Sources (data.gov.my)"
+    override val envEnergyGuideSourceBody: String = "Electricity consumption by sector (electricity_consumption) and air pollutant concentration averages (air_pollution) are fetched from national open datasets on data.gov.my."
+    override val envEnergyGuideGwhTitle: String = "What Is GWh?"
+    override val envEnergyGuideGwhBody: String = "GWh stands for Gigawatt-hour (1 GWh = 1,000,000 kWh). For context, a typical Malaysian household consumes roughly 300 to 500 kWh of electricity per month."
+    override val envAirGuideDiffTitle: String = "Annual Pollutant Averages vs Real-Time API"
+    override val envAirGuideDiffBody: String = "PM2.5, PM10 (µg/m³) and gas readings (ppm) shown here are annual averages across DOE/JAS monitoring stations — not live hourly Air Pollutant Index (API/IPU) scores."
     override val digTitle: String = "Science, Digital & Codes"
     override val digTabIct: String = "Digital & ICT"
     override val digTabCodes: String = "Code Lookup"
@@ -1339,6 +1497,25 @@ object StringsEN : AppStrings {
     override val digMcoicopLabel: String = "MCOICOP (Spending)"
     override val digBuiltInRefBadge: String = "DOSM Quick Reference Mode"
     override val digNoCodesFound: String = "No matching codes found."
+    override val digIctBannerNote: String = "Official DOSM / OpenDOSM data (ICT Use and Access by Individuals and Households Survey — ICTHS)."
+    override val digCodesBannerNote: String = "Official DOSM classification lookup via data.gov.my (msic & mcoicop). Tap the copy icon to copy any code."
+    override val digUrbanInternetLabel: String = "Urban Internet"
+    override val digRuralInternetShort: String = "Rural"
+    override val digCopiedBadge: String = "Code copied"
+    override val digGuideTitle: String = "Data Source & How It Is Calculated"
+    override val digGuideTapHint: String = "Tap for official source & code usage"
+    override val digIctGuideSourceTitle: String = "Official Source (DOSM / OpenDOSM — ICTHS)"
+    override val digIctGuideSourceBody: String = "Household internet access, ICT device ownership, and mobile phone usage come directly from DOSM's ICT Use and Access by Individuals and Households Survey (ICTHS) via OpenDOSM (hh_access_internet, icths_internet_device & icths_mobile_sex)."
+    override val digIctGuideHhIndTitle: String = "Household Access vs Individual Usage"
+    override val digIctGuideHhIndBody: String = "Internet access percentage measures households with home internet access, whereas mobile phone usage measures the share of individuals (aged 15+) using a mobile phone."
+    override val digIctGuideStrataTitle: String = "Urban vs Rural Strata"
+    override val digIctGuideStrataBody: String = "Urban and Rural strata track digital connectivity parity between cities and rural areas across Malaysia on an annual survey basis."
+    override val digCodesGuideMsicTitle: String = "What Is an MSIC Code?"
+    override val digCodesGuideMsicBody: String = "MSIC (Malaysia Standard Industrial Classification) is DOSM's official 5-digit industry classification code — widely used for SSM business registration, LHDN e-Invoice, and economic censuses."
+    override val digCodesGuideMcoicopTitle: String = "What Is an MCOICOP Code?"
+    override val digCodesGuideMcoicopBody: String = "MCOICOP classifies household spending by purpose (food, utilities, transport, health, etc.) and is used by DOSM to compute CPI inflation and HIES household expenditure statistics."
+    override val digCodesGuideModeTitle: String = "Live API Search & Offline Quick Reference"
+    override val digCodesGuideModeBody: String = "Search using keywords (BM/EN) or direct code numbers (e.g. 62010 or 0111). If the API is unavailable or returns no matches, the app falls back to the built-in DOSM offline reference."
     override val disclaimerBannerShort: String = "Independent third-party app • Not an official government app"
     override val disclaimerSourceLine: String = "Data source: data.gov.my (CC BY 4.0) • Tap for info & licenses"
     override val disclaimerEmergencyNote: String = "Data is provided as-is and may be cached. For emergencies, always refer to official MET, NADMA, MOH or PDRM channels."

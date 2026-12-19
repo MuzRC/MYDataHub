@@ -192,8 +192,11 @@ object CategoryRegistry {
             icon = Icons.Rounded.LocalHospital,
             accentColor = Color(0xFF14B8A6),
             plannedEndpoints = listOf(
-                "KKMNOW / KKM datasets",
-                "KPM education datasets"
+                "storage.data.gov.my/healthcare/blood_donations_state.csv",
+                "/data-catalogue?id=hospital_beds",
+                "/data-catalogue?id=healthcare_staff",
+                "/data-catalogue?id=schools_district",
+                "/data-catalogue?id=enrolment_school_district"
             )
         ),
         CategoryModule(
@@ -202,13 +205,16 @@ object CategoryRegistry {
             titleEn = "Environment & Utilities",
             shortDescBm = "Penggunaan & pengeluaran air negeri, elektrik & kualiti udara",
             shortDescEn = "State water usage & production, electricity & air quality",
-            phaseTag = "DOSM • JAS",
+            phaseTag = "SPAN • DOSM • JAS",
             status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.Eco,
             accentColor = Color(0xFF22C55E),
             plannedEndpoints = listOf(
-                "/data-catalogue?id=water_consumption"
+                "/data-catalogue?id=water_consumption",
+                "/data-catalogue?id=water_production",
+                "/data-catalogue?id=electricity_consumption",
+                "/data-catalogue?id=air_pollution"
             )
         ),
         CategoryModule(
@@ -223,8 +229,11 @@ object CategoryRegistry {
             icon = Icons.Rounded.Memory,
             accentColor = Color(0xFF3B82F6),
             plannedEndpoints = listOf(
-                "lookup_msic",
-                "lookup_mcoicop"
+                "/opendosm?id=hh_access_internet",
+                "/opendosm?id=icths_internet_device",
+                "/opendosm?id=icths_mobile_sex",
+                "/data-catalogue?id=msic",
+                "/data-catalogue?id=mcoicop"
             )
         )
     )

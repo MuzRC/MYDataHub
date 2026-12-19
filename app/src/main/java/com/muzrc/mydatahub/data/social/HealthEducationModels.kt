@@ -9,7 +9,9 @@ data class BloodDonationPoint(
 
 data class HealthFacilityStat(
     val facilityType: String,
-    val count: Long
+    val count: Long,
+    val category: String = "bed", // "bed" | "staff"
+    val rawType: String = facilityType
 )
 
 data class HealthBundle(
@@ -20,7 +22,13 @@ data class HealthBundle(
     val donationTrendAscending: List<BloodDonationPoint>,
     val facilitiesYear: String,
     val facilities: List<HealthFacilityStat>,
-    val status: DataFeedStatus
+    val status: DataFeedStatus,
+    val isNationalDonationFallback: Boolean = false,
+    val avgDailyDonations30Days: Double = 0.0,
+    val bedsYear: String = "",
+    val bedStats: List<HealthFacilityStat> = emptyList(),
+    val staffYear: String = "",
+    val staffStats: List<HealthFacilityStat> = emptyList()
 )
 
 data class DistrictEducationItem(
@@ -43,5 +51,7 @@ data class EducationBundle(
     val totalStudents: Long,
     val activeDistrict: DistrictEducationItem?,
     val districts: List<DistrictEducationItem>,
-    val status: DataFeedStatus
+    val status: DataFeedStatus,
+    val totalPrimaryStudents: Long = 0L,
+    val totalSecondaryStudents: Long = 0L
 )

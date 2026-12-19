@@ -36,6 +36,7 @@ class ScienceDigitalRepository(
             cacheKey = "digital_hh_access_internet_v2",
             ttlMs = TTL_DIGITAL_MS,
             forceRefresh = forceRefresh,
+            maxPerMinute = 6,
             cacheEmptyPayload = false
         )
 
@@ -46,6 +47,7 @@ class ScienceDigitalRepository(
             cacheKey = "digital_icths_device_v2",
             ttlMs = TTL_DIGITAL_MS,
             forceRefresh = forceRefresh,
+            maxPerMinute = 6,
             cacheEmptyPayload = false
         )
 
@@ -56,6 +58,7 @@ class ScienceDigitalRepository(
             cacheKey = "digital_icths_mobile_v2",
             ttlMs = TTL_DIGITAL_MS,
             forceRefresh = forceRefresh,
+            maxPerMinute = 6,
             cacheEmptyPayload = false
         )
 
@@ -71,7 +74,9 @@ class ScienceDigitalRepository(
 
         val internetPct = inetStats.firstOrNull { it.indicatorKey.equals("internet_access_overall", true) }?.percentage
             ?: combined.firstOrNull { it.indicatorKey.contains("internet", true) }?.percentage
-        val mobilePct = combined.firstOrNull {
+        val urbanPct = inetStats.firstOrNull { it.indicatorKey.equals("internet_access_urban", true) }?.percentage
+        val ruralPct = inetStats.firstOrNull { it.indicatorKey.equals("internet_access_rural", true) }?.percentage
+        val mobilePct = mobStat?.percentage ?: combined.firstOrNull {
             it.indicatorKey.contains("mobile", true) || it.indicatorKey.contains("telefon", true)
         }?.percentage
         val computerPct = combined.firstOrNull {
@@ -81,8 +86,7 @@ class ScienceDigitalRepository(
                 it.indicatorKey.contains("komputer", true)
         }?.percentage
         val broadbandPct = combined.firstOrNull {
-            it.indicatorKey.contains("broadband", true) ||
-                it.indicatorKey.contains("urban", true)
+            it.indicatorKey.contains("broadband", true) || it.indicatorKey.contains("jalur_lebar", true)
         }?.percentage
 
         val status = when {
@@ -99,7 +103,9 @@ class ScienceDigitalRepository(
             computerAccessPct = computerPct,
             broadbandPct = broadbandPct,
             indicators = combined,
-            status = status
+            status = status,
+            urbanInternetPct = urbanPct,
+            ruralInternetPct = ruralPct
         )
     }
 
@@ -117,30 +123,59 @@ class ScienceDigitalRepository(
 
         if (cleanQuery.isNotBlank()) {
             val enc = URLEncoder.encode(cleanQuery, "UTF-8")
-            // Verified column names from api.data.gov.my: desc_bm & desc_en
-            res = apiClient.getJson(
-                endpointPathAndQuery = "/data-catalogue?id=$datasetId&contains=$enc@desc_bm&limit=120",
-                bucket = BUCKET_CATALOGUE,
-                cacheKey = "lookup_${datasetId}_bm_${cacheSlug}_v2",
-                ttlMs = TTL_DIGITAL_MS,
-                forceRefresh = forceRefresh,
-                cacheEmptyPayload = false
-            )
-            remoteEntries = parseLookupEntries(extractPayload(res), type)
+            val isNumericCode = cleanQuery.all { it.isDigit() }
+            val isSingleSectionLetter = type == LookupCodeType.MSIC &&
+                cleanQuery.length == 1 && cleanQuery[0].isLetter()
 
-            if (remoteEntries.isEmpty()) {
-                val enRes = apiClient.getJson(
-                    endpointPathAndQuery = "/data-catalogue?id=$datasetId&contains=$enc@desc_en&limit=120",
+            if (isNumericCode || isSingleSectionLetter) {
+                val codeCol = when {
+                    isSingleSectionLetter -> "section"
+                    type == LookupCodeType.MSIC && cleanQuery.length >= 5 -> "item"
+                    type == LookupCodeType.MSIC && cleanQuery.length == 4 -> "class"
+                    type == LookupCodeType.MSIC && cleanQuery.length == 3 -> "group"
+                    type == LookupCodeType.MSIC -> "division"
+                    cleanQuery.length >= 4 -> "subclass"
+                    cleanQuery.length == 3 -> "group"
+                    else -> "division"
+                }
+                res = apiClient.getJson(
+                    endpointPathAndQuery = "/data-catalogue?id=$datasetId&contains=$enc@$codeCol&limit=120",
                     bucket = BUCKET_CATALOGUE,
-                    cacheKey = "lookup_${datasetId}_en_${cacheSlug}_v2",
+                    cacheKey = "lookup_${datasetId}_code_${codeCol}_${cacheSlug}_v3",
                     ttlMs = TTL_DIGITAL_MS,
                     forceRefresh = forceRefresh,
+                    maxPerMinute = 6,
                     cacheEmptyPayload = false
                 )
-                val enEntries = parseLookupEntries(extractPayload(enRes), type)
-                if (enEntries.isNotEmpty()) {
-                    res = enRes
-                    remoteEntries = enEntries
+                remoteEntries = parseLookupEntries(extractPayload(res), type)
+            } else {
+                // Verified column names from api.data.gov.my: desc_bm & desc_en
+                res = apiClient.getJson(
+                    endpointPathAndQuery = "/data-catalogue?id=$datasetId&contains=$enc@desc_bm&limit=120",
+                    bucket = BUCKET_CATALOGUE,
+                    cacheKey = "lookup_${datasetId}_bm_${cacheSlug}_v2",
+                    ttlMs = TTL_DIGITAL_MS,
+                    forceRefresh = forceRefresh,
+                    maxPerMinute = 6,
+                    cacheEmptyPayload = false
+                )
+                remoteEntries = parseLookupEntries(extractPayload(res), type)
+
+                if (remoteEntries.isEmpty()) {
+                    val enRes = apiClient.getJson(
+                        endpointPathAndQuery = "/data-catalogue?id=$datasetId&contains=$enc@desc_en&limit=120",
+                        bucket = BUCKET_CATALOGUE,
+                        cacheKey = "lookup_${datasetId}_en_${cacheSlug}_v2",
+                        ttlMs = TTL_DIGITAL_MS,
+                        forceRefresh = forceRefresh,
+                        maxPerMinute = 6,
+                        cacheEmptyPayload = false
+                    )
+                    val enEntries = parseLookupEntries(extractPayload(enRes), type)
+                    if (enEntries.isNotEmpty()) {
+                        res = enRes
+                        remoteEntries = enEntries
+                    }
                 }
             }
         } else {
@@ -150,6 +185,7 @@ class ScienceDigitalRepository(
                 cacheKey = "lookup_${datasetId}_default_v2",
                 ttlMs = TTL_DIGITAL_MS,
                 forceRefresh = forceRefresh,
+                maxPerMinute = 6,
                 cacheEmptyPayload = false
             )
             remoteEntries = parseLookupEntries(extractPayload(res), type)

@@ -37,21 +37,25 @@ class EnvironmentRepository(
     ): WaterBundle = withContext(Dispatchers.IO) {
         // 1. Water Consumption across Malaysian states (data-catalogue?id=water_consumption)
         val consRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=water_consumption&sort=-date&limit=250",
+            endpointPathAndQuery = "/data-catalogue?id=water_consumption&sort=-date&limit=400",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "env_water_consumption_250",
+            cacheKey = "env_water_consumption_v2",
             ttlMs = TTL_ENV_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            maxPerMinute = 6,
+            cacheEmptyPayload = false
         )
         val consRows = parseWaterRows(extractPayload(consRes))
 
         // 2. Water Production across Malaysian states (data-catalogue?id=water_production)
         val prodRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=water_production&sort=-date&limit=200",
+            endpointPathAndQuery = "/data-catalogue?id=water_production&sort=-date&limit=250",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "env_water_production_200",
+            cacheKey = "env_water_production_v2",
             ttlMs = TTL_ENV_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            maxPerMinute = 6,
+            cacheEmptyPayload = false
         )
         val prodRows = parseWaterRows(extractPayload(prodRes))
 
@@ -62,7 +66,7 @@ class EnvironmentRepository(
         val latestProdByState = prodRows
             .filter { it.date.take(4) == latestYear && !isAggregateState(it.state) }
             .groupBy { normalizeStateKey(it.state) }
-            .mapValues { (_, rows) -> rows.sumOf { it.value } }
+            .mapValues { (_, rows) -> computeWaterTotalNoDoubleCount(rows) }
 
         val latestConsRows = consRows.filter { it.date == latestDate && !isAggregateState(it.state) }
         val rankings = latestConsRows
@@ -77,7 +81,11 @@ class EnvironmentRepository(
                             it.sector.contains("commercial", ignoreCase = true)
                     }
                     .sumOf { it.value }
-                val total = if (domestic + nonDom > 0.0) domestic + nonDom else rows.sumOf { it.value }
+                val total = if (domestic + nonDom > 0.0) {
+                    domestic + nonDom
+                } else {
+                    computeWaterTotalNoDoubleCount(rows)
+                }
                 val prodVal = latestProdByState[normalizeStateKey(stName)]
                 StateWaterStat(
                     state = stName,
@@ -96,6 +104,11 @@ class EnvironmentRepository(
                 val k = normalizeStateKey(it.state)
                 k.contains(userKey) || userKey.contains(k)
             }
+            ?: if (userKey == "kualalumpur" || userKey == "putrajaya") {
+                rankings.firstOrNull { normalizeStateKey(it.state) == "selangor" }
+            } else {
+                null
+            }
             ?: rankings.firstOrNull()
 
         val activeStateKey = activeStat?.let { normalizeStateKey(it.state) } ?: userKey
@@ -103,10 +116,12 @@ class EnvironmentRepository(
             .filter { normalizeStateKey(it.state) == activeStateKey }
             .groupBy { it.date.take(4) }
             .map { (yr, rows) ->
-                YearlyMetricPoint(year = yr, value = rows.sumOf { it.value })
+                YearlyMetricPoint(year = yr, value = computeWaterTotalNoDoubleCount(rows))
             }
             .filter { it.year.isNotBlank() && it.value > 0.0 }
             .sortedBy { it.year }
+
+        val prevPoint = trendAsc.dropLast(1).lastOrNull()
 
         var status = toStatus(consRes)
         if (status is DataFeedStatus.Error && prodRows.isNotEmpty()) {
@@ -119,7 +134,9 @@ class EnvironmentRepository(
             activeStateStat = activeStat,
             stateTrendAscending = trendAsc,
             stateRankings = rankings,
-            status = status
+            status = status,
+            previousYear = prevPoint?.year.orEmpty(),
+            previousConsumptionMld = prevPoint?.value
         )
     }
 
@@ -128,21 +145,25 @@ class EnvironmentRepository(
     ): EnergyEnvBundle = withContext(Dispatchers.IO) {
         // 1. Electricity Consumption by sector (data-catalogue?id=electricity_consumption)
         val elecRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=electricity_consumption&sort=-date&limit=180",
+            endpointPathAndQuery = "/data-catalogue?id=electricity_consumption&sort=-date&limit=240",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "env_electricity_consumption_180",
+            cacheKey = "env_electricity_consumption_v2",
             ttlMs = TTL_ENV_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            maxPerMinute = 6,
+            cacheEmptyPayload = false
         )
         val elecParsed = parseElectricity(extractPayload(elecRes))
 
         // 2. Air Pollution concentration (data-catalogue?id=air_pollution)
         val airRes = apiClient.getJson(
-            endpointPathAndQuery = "/data-catalogue?id=air_pollution&sort=-date&limit=120",
+            endpointPathAndQuery = "/data-catalogue?id=air_pollution&sort=-date&limit=150",
             bucket = BUCKET_CATALOGUE,
-            cacheKey = "env_air_pollution_120",
+            cacheKey = "env_air_pollution_v2",
             ttlMs = TTL_ENV_MS,
-            forceRefresh = forceRefresh
+            forceRefresh = forceRefresh,
+            maxPerMinute = 6,
+            cacheEmptyPayload = false
         )
         val (airYear, pollutants) = parseAirPollution(extractPayload(airRes))
 
@@ -150,6 +171,8 @@ class EnvironmentRepository(
         if (status is DataFeedStatus.Error && pollutants.isNotEmpty()) {
             status = toStatus(airRes)
         }
+
+        val prevPoint = elecParsed.trendAscending.dropLast(1).lastOrNull()
 
         EnergyEnvBundle(
             latestEnergyDate = elecParsed.latestDate,
@@ -159,7 +182,9 @@ class EnvironmentRepository(
             sectorBreakdown = elecParsed.sectors,
             latestAirYear = airYear,
             pollutants = pollutants,
-            status = status
+            status = status,
+            previousEnergyDate = prevPoint?.year.orEmpty(),
+            previousEnergyValue = prevPoint?.value
         )
     }
 
@@ -170,6 +195,16 @@ class EnvironmentRepository(
         val trendAscending: List<YearlyMetricPoint>,
         val sectors: List<SectorEnergyStat>
     )
+
+    private fun computeWaterTotalNoDoubleCount(rows: List<WaterRawRow>): Double {
+        if (rows.isEmpty()) return 0.0
+        val nonAgg = rows.filterNot { isAggregateSector(it.sector) }
+        if (nonAgg.isNotEmpty()) {
+            return nonAgg.sumOf { it.value }
+        }
+        val agg = rows.filter { isAggregateSector(it.sector) }
+        return agg.maxOfOrNull { it.value } ?: rows.sumOf { it.value }
+    }
 
     private fun parseWaterRows(payload: String?): List<WaterRawRow> {
         if (payload.isNullOrBlank()) return emptyList()
@@ -221,7 +256,7 @@ class EnvironmentRepository(
 
         val latestDate = rawRows.maxOfOrNull { it.first }.orEmpty()
         val latestRows = rawRows.filter { it.first == latestDate }
-        val nonOverall = latestRows.filter { !it.second.equals("overall", true) && !it.second.equals("total", true) }
+        val nonOverall = latestRows.filterNot { isAggregateSector(it.second) }
         val sectors = (if (nonOverall.isNotEmpty()) nonOverall else latestRows)
             .groupBy { it.second }
             .map { (sec, list) ->
@@ -231,9 +266,8 @@ class EnvironmentRepository(
 
         val latestTotal = sectors.sumOf { it.value }
 
-        val trend = rawRows
-            .filter { !it.second.equals("overall", true) && !it.second.equals("total", true) }
-            .ifEmpty { rawRows }
+        val trendSource = rawRows.filterNot { isAggregateSector(it.second) }.ifEmpty { rawRows }
+        val trend = trendSource
             .groupBy { it.first.take(7) }
             .map { (ym, list) -> YearlyMetricPoint(year = ym, value = list.sumOf { it.third }) }
             .sortedBy { it.year }
@@ -266,7 +300,7 @@ class EnvironmentRepository(
         val stats = grouped.entries.map { (poll, vals) ->
             val avg = if (vals.isNotEmpty()) vals.sum() / vals.size.toDouble() else 0.0
             val unit = when {
-                poll.contains("pm", true) -> "ug/m3"
+                poll.contains("pm", true) -> "µg/m³"
                 else -> "ppm"
             }
             PollutantStat(
@@ -280,18 +314,29 @@ class EnvironmentRepository(
         return latestDate.take(4) to stats
     }
 
+    private fun isAggregateSector(sector: String): Boolean {
+        val s = sector.trim().lowercase()
+        return s.isBlank() || s == "overall" || s == "total" || s == "all" || s == "semua"
+    }
+
     private fun isAggregateState(state: String): Boolean {
         val s = state.trim().lowercase()
         return s.isBlank() || s == "malaysia" || s == "overall" || s == "all"
     }
 
     private fun normalizeStateKey(raw: String): String {
-        return raw.trim()
+        val cleaned = raw.trim()
             .lowercase()
             .replace("w.p.", "")
             .replace("wp ", "")
             .replace("wilayah persekutuan", "")
             .replace(Regex("""[^a-z0-9]+"""), "")
+        return when (cleaned) {
+            "penang" -> "pulaupinang"
+            "malacca" -> "melaka"
+            "kl" -> "kualalumpur"
+            else -> cleaned
+        }
     }
 
     private fun extractPayload(res: ApiFetchResult): String? = when (res) {

@@ -15,7 +15,9 @@ data class DigitalAccessBundle(
     val computerAccessPct: Double?,
     val broadbandPct: Double?,
     val indicators: List<IctIndicatorStat>,
-    val status: DataFeedStatus
+    val status: DataFeedStatus,
+    val urbanInternetPct: Double? = null,
+    val ruralInternetPct: Double? = null
 )
 
 enum class LookupCodeType(val id: String) {

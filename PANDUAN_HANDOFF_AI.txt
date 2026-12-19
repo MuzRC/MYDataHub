@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 + Mod Lokasi Hibrid + Fasa 1–4 + Auto-Update PriceCatcher + Carta Trend FX + Panduan Ekonomi & Demografi + Keselamatan Awam V2 (PDRM + AADK 2025 + Penjara 2024) SELESAI!
+Status       : Fasa 5 + Mod Lokasi Hibrid + Fasa 1–4 + Auto-Update PriceCatcher + Carta Trend FX + Keselamatan Awam V2 (AADK 2025 & Penjara 2024) + Panduan Lengkap Semua Modul (Ekonomi, Demografi, Keselamatan, Kesihatan/Pendidikan, Alam Sekitar/Utiliti & Sains/Digital) SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -203,8 +203,23 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * `PublicSafetyScreen.kt`: Tambah nota had tahun terbitan rasmi PDRM (2023), ringkasan 1 baris automatik & kad boleh lipat "Sumber Data & Cara Kiraan" (Jenayah Indeks, Kekerasan vs Harta Benda, IPD vs daerah pentadbiran) pada Tab 1 & Tab 2, serta Tab ke-3 **AADK & Penjara** lengkap dengan penapis chip (`Dadah AADK` 2025 & `Penjara` 2024), carta trend, pecahan kategori dadah, pecahan banduan lelaki/wanita, senarai institusi penjara negeri aktif, kedudukan semua negeri, dan panduan sumber data.
   * `CategoryRegistry.kt` & `AppStrings.kt`: Kemas kini metadata kategori Keselamatan Awam (`PDRM • AADK • Penjara`) dan tambah kunci dwibahasa BM/EN (`AppStrings.kt` kini 444 kunci dwibahasa BM/EN).
 
+- Kemas Kini Fasa 1 — Kesihatan & Pendidikan (`MYDataHub_Fasa1_HealthEducation.zip`) — SELESAI:
+  * `HealthEducationModels.kt` & `HealthEducationRepository.kt`: Pengasingan data `bedStats` (katil hospital) dan `staffStats` (kakitangan kesihatan) dengan `rawType` untuk sokongan dwibahasa penuh, penjejakan telus `isNationalDonationFallback` & `avgDailyDonations30Days` bagi derma darah KKMNOW, kenaikan `limit=1000` serta perlindungan anti-kiraan berganda (`all` stage/type) untuk `schools_district` & `enrolment_school_district`.
+  * `HealthEducationScreen.kt`: Sepanduk agensi rasmi (KKM/KKMNOW & KPM), ringkasan automatik 1 baris, kad berasingan Katil Hospital vs Kakitangan Kesihatan (skala bar berasingan + label dwibahasa BM/EN), pecahan murid rendah/menengah pada kad daerah aktif, dan kad boleh lipat "Sumber Data & Cara Kiraan" pada kedua-dua tab.
+  * `CategoryRegistry.kt` & `AppStrings.kt`: Kemas kini senarai endpoint sebenar KKM/KPM dan tambah kunci dwibahasa BM/EN (`AppStrings.kt` kini 464 kunci dwibahasa BM/EN, mengekalkan semua kunci Keselamatan Awam V2).
+
+- Kemas Kini Fasa 2 — Alam Sekitar & Utiliti (`MYDataHub_Fasa2_EnvironmentUtilities.zip`) — SELESAI:
+  * `EnvironmentModels.kt` & `EnvironmentRepository.kt`: Tetapkan `cacheEmptyPayload = false` pada 4 panggilan API (`water_consumption`, `water_production`, `electricity_consumption`, `air_pollution`), tambah perlindungan anti-kiraan berganda sektor (`all`/`overall`/`total`), padanan negeri pintar (termasuk `Penang`/`Melaka` & sandaran `Selangor` jika WP tiada pecahan berasingan), serta penjejakan tahun/tempoh sebelumnya.
+  * `EnvironmentUtilitiesScreen.kt`: Tambah sepanduk agensi rasmi (SPAN/DOSM & ST/DOSM/JAS), ringkasan automatik 1 baris, label dwibahasa sektor elektrik & keterangan bahan pencemar udara (`PM2.5`, `PM10`, `NO2`, `SO2`, `O3`, `CO`), serta kad boleh lipat "Sumber Data & Cara Kiraan" (unit MLD, beza Pengeluaran vs Penggunaan/NRW, unit GWh, dan beza purata tahunan pencemar udara vs IPU masa nyata).
+  * `CategoryRegistry.kt` & `AppStrings.kt`: Kemas kini metadata & 4 endpoint sebenar kategori Alam Sekitar & Utiliti (`SPAN • DOSM • JAS`), tambah kunci dwibahasa BM/EN (`AppStrings.kt` kini 483 kunci dwibahasa BM/EN, mengekalkan semua kunci Keselamatan Awam V2 & Fasa 1).
+
+- Kemas Kini Fasa 3 — Sains, Digital & Kamus (`MYDataHub_Fasa3_ScienceDigital.zip`) — SELESAI:
+  * `ScienceDigitalModels.kt` & `ScienceDigitalRepository.kt`: Tambah medan `urbanInternetPct` & `ruralInternetPct` supaya KPI tidak mengelirukan Internet Bandar sebagai Jalur Lebar, sokongan carian terus mengikut nombor kod MSIC/MCOICOP atau huruf seksyen pada API (`item`/`class`/`group`/`division`/`section`/`subclass`) di samping carian perkataan BM/EN & rujukan offline DOSM, dengan `cacheEmptyPayload = false`.
+  * `ScienceDigitalScreen.kt`: Tambah sepanduk rasmi DOSM / OpenDOSM (ICTHS & MSIC/MCOICOP), ringkasan automatik 1 baris (termasuk jurang Bandar vs Luar Bandar), label dwibahasa penuh bagi indikator peranti ICT, maklum balas visual `Kod disalin`, dan kad boleh lipat "Sumber Data & Cara Kiraan" pada kedua-dua tab.
+  * `CategoryRegistry.kt` & `AppStrings.kt`: Kemas kini 5 endpoint sebenar OpenDOSM & data.gov.my bagi kategori Sains & Digital, dan tambah kunci dwibahasa BM/EN (`AppStrings.kt` kini 502 kunci dwibahasa BM/EN — mengekalkan semua kunci Keselamatan Awam V2, Fasa 1 & Fasa 2).
+
 [SEDANG DILAKSANAKAN]
-- Tiada tugasan tertangguh buat masa ini (menunggu pengesahan build GitHub Actions & ujian paparan Tab 3 AADK & Penjara pada peranti pengguna).
+- Keselamatan Awam V2 + Fasa 1, 2 & 3 selesai dijana — menunggu pengguna ekstrak ikut urutan, `git push`, serta sahkan build GitHub Actions dan ujian paparan pada peranti.
 
 [DALAM PERANCANGAN]
-- Penambahbaikan UI/UX serta penambahan kad boleh lipat "Sumber Data & Cara Kiraan" pada kategori lain (Kesihatan & Pendidikan, Alam Sekitar & Utiliti, Sains & Digital) atau tambahan set data rasmi baharu mengikut maklum balas pengguna.
+- Semakan pasca-rilis berdasarkan maklum balas pengguna (penambahbaikan UI/UX, tambahan set data terbuka baharu `data.gov.my` / `OpenDOSM`, atau pengoptimuman enjin Rust JNI jika diperlukan).

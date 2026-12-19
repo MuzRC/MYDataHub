@@ -1,7 +1,9 @@
 package com.muzrc.mydatahub.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bloodtype
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.PushPin
@@ -30,6 +36,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,6 +55,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,9 +66,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.preferences.AppLanguage
 import com.muzrc.mydatahub.core.preferences.PinnedItem
 import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
@@ -88,12 +98,12 @@ fun HealthEducationScreen(
     val strings = LocalAppStrings.current
     val scope = rememberCoroutineScope()
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var healthBundle by remember { mutableStateOf<HealthBundle?>(null) }
     var educationBundle by remember { mutableStateOf<EducationBundle?>(null) }
     var isHealthLoading by remember { mutableStateOf(false) }
     var isEduLoading by remember { mutableStateOf(false) }
-    var eduQuery by remember { mutableStateOf("") }
+    var eduQuery by rememberSaveable { mutableStateOf("") }
 
     fun loadHealth(forceRefresh: Boolean) {
         scope.launch {
@@ -118,7 +128,7 @@ fun HealthEducationScreen(
         }
     }
 
-    // Load active tab lazily to stay safely within api.data.gov.my 4 req/min limit
+    // Load active tab lazily to stay safely within api.data.gov.my rate limits
     LaunchedEffect(selectedTab, prefs.selectedState, prefs.selectedDistrict) {
         if (selectedTab == 0) {
             if (healthBundle == null || healthBundle?.stateName != prefs.selectedState) {
@@ -228,7 +238,70 @@ fun HealthEducationScreen(
                     } else if (hData == null || (hData.donationTrendAscending.isEmpty() && hData.facilities.isEmpty())) {
                         item { EmptySocialCard(strings.healthNoData) }
                     } else {
+                        val donationScopeLabel = if (hData.isNationalDonationFallback) {
+                            strings.healthNationalFallbackTag
+                        } else {
+                            prefs.selectedState
+                        }
+
+                        // Header Banner (KKM / KKMNOW)
+                        item {
+                            Surface(
+                                color = Color(0xFF14B8A6).copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.LocalHospital,
+                                            contentDescription = null,
+                                            tint = Color(0xFF0F766E),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "KKM & KKMNOW • ${prefs.selectedState}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0F766E)
+                                        )
+                                    }
+                                    Text(
+                                        text = strings.healthBannerNote,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        // Auto 1-line Plain-Language Summary
                         if (hData.donationTrendAscending.isNotEmpty()) {
+                            item {
+                                val avgRounded = formatSocialCount(hData.avgDailyDonations30Days.toLong())
+                                val total30Str = formatSocialCount(hData.totalLast30DaysDonations)
+                                val summaryText = if (prefs.language == AppLanguage.EN) {
+                                    if (hData.isNationalDonationFallback) {
+                                        "State blood bank split is unavailable for ${prefs.selectedState}; showing Malaysia average of ~$avgRounded donations/day ($total30Str in the latest 30 days)."
+                                    } else {
+                                        "Blood donations in ${prefs.selectedState} averaged ~$avgRounded bags/day over the latest 30 days ($total30Str total)."
+                                    }
+                                } else {
+                                    if (hData.isNationalDonationFallback) {
+                                        "Pecahan pusat darah khusus bagi ${prefs.selectedState} tiada; memaparkan purata Malaysia ~$avgRounded beg/hari ($total30Str dalam 30 hari terkini)."
+                                    } else {
+                                        "Derma darah di ${prefs.selectedState} mencatatkan purata ~$avgRounded beg/hari sepanjang 30 hari terkini (jumlah $total30Str beg)."
+                                    }
+                                }
+                                SocialQuickSummaryNote(text = summaryText)
+                            }
+
                             item {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -243,7 +316,7 @@ fun HealthEducationScreen(
                                     StatKpiCardTemplate(
                                         label = strings.healthLast30DaysLabel,
                                         value = formatSocialCount(hData.totalLast30DaysDonations),
-                                        deltaText = prefs.selectedState,
+                                        deltaText = donationScopeLabel,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -252,20 +325,63 @@ fun HealthEducationScreen(
                             if (hData.donationTrendAscending.size >= 2) {
                                 item {
                                     BloodDonationChartCard(
-                                        title = strings.healthDonationChartTitle,
+                                        title = "${strings.healthDonationChartTitle} ($donationScopeLabel)",
                                         points = hData.donationTrendAscending
                                     )
                                 }
                             }
                         }
 
-                        if (hData.facilities.isNotEmpty()) {
+                        // Separate Card 1: Hospital Beds (so beds & staff don't share one bar scale)
+                        if (hData.bedStats.isNotEmpty()) {
                             item {
-                                HealthFacilitiesCard(
-                                    title = "${strings.healthFacilitiesTitle} (${prefs.selectedState} ${hData.facilitiesYear})",
-                                    items = hData.facilities
+                                val yrSuffix = hData.bedsYear.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                                HealthBreakdownCard(
+                                    title = "${strings.healthBedsTitle} (${prefs.selectedState}$yrSuffix)",
+                                    items = hData.bedStats,
+                                    icon = Icons.Rounded.LocalHospital,
+                                    accentColor = Color(0xFF14B8A6),
+                                    language = prefs.language
                                 )
                             }
+                        }
+
+                        // Separate Card 2: Healthcare Staff
+                        if (hData.staffStats.isNotEmpty()) {
+                            item {
+                                val yrSuffix = hData.staffYear.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                                HealthBreakdownCard(
+                                    title = "${strings.healthStaffTitle} (${prefs.selectedState}$yrSuffix)",
+                                    items = hData.staffStats,
+                                    icon = Icons.Rounded.Groups,
+                                    accentColor = Color(0xFF0EA5E9),
+                                    language = prefs.language
+                                )
+                            }
+                        } else if (hData.bedStats.isEmpty() && hData.facilities.isNotEmpty()) {
+                            item {
+                                val yrSuffix = hData.facilitiesYear.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+                                HealthBreakdownCard(
+                                    title = "${strings.healthFacilitiesTitle} (${prefs.selectedState}$yrSuffix)",
+                                    items = hData.facilities,
+                                    icon = Icons.Rounded.LocalHospital,
+                                    accentColor = Color(0xFF14B8A6),
+                                    language = prefs.language
+                                )
+                            }
+                        }
+
+                        // Collapsible Guide — Health (KKM)
+                        item {
+                            SocialCollapsibleGuideCard(
+                                title = strings.socialGuideTitle,
+                                tapHint = strings.socialGuideTapHint,
+                                items = listOf(
+                                    strings.healthGuideBloodTitle to strings.healthGuideBloodBody,
+                                    strings.healthGuideBedsStaffTitle to strings.healthGuideBedsStaffBody,
+                                    strings.healthGuideFreqTitle to strings.healthGuideFreqBody
+                                )
+                            )
                         }
                     }
                 } else {
@@ -275,6 +391,56 @@ fun HealthEducationScreen(
                     } else if (eData == null || eData.districts.isEmpty()) {
                         item { EmptySocialCard(strings.eduNoData) }
                     } else {
+                        // Header Banner (KPM)
+                        item {
+                            Surface(
+                                color = Color(0xFF0EA5E9).copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.School,
+                                            contentDescription = null,
+                                            tint = Color(0xFF0369A1),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "KPM • ${prefs.selectedState} (${eData.latestYear})",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0369A1)
+                                        )
+                                    }
+                                    Text(
+                                        text = strings.eduBannerNote,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        // Auto 1-line Plain-Language Summary
+                        item {
+                            val avgPerSchool = if (eData.totalSchools > 0L) {
+                                formatSocialCount(eData.totalStudents / eData.totalSchools)
+                            } else "0"
+                            val summaryText = if (prefs.language == AppLanguage.EN) {
+                                "In ${eData.latestYear}, ${prefs.selectedState} had ${formatSocialCount(eData.totalSchools)} MOE schools (${formatSocialCount(eData.totalPrimarySchools)} primary, ${formatSocialCount(eData.totalSecondarySchools)} secondary) with ${formatSocialCount(eData.totalStudents)} students (~$avgPerSchool per school)."
+                            } else {
+                                "Pada ${eData.latestYear}, ${prefs.selectedState} mempunyai ${formatSocialCount(eData.totalSchools)} sekolah KPM (${formatSocialCount(eData.totalPrimarySchools)} rendah, ${formatSocialCount(eData.totalSecondarySchools)} menengah) dengan ${formatSocialCount(eData.totalStudents)} murid (~$avgPerSchool murid/sekolah)."
+                            }
+                            SocialQuickSummaryNote(text = summaryText)
+                        }
+
                         item {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -313,7 +479,7 @@ fun HealthEducationScreen(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
                                                 text = "${act.district} (${act.year})",
                                                 style = MaterialTheme.typography.titleSmall,
@@ -328,6 +494,16 @@ fun HealthEducationScreen(
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
+                                            if (act.primaryStudents > 0L || act.secondaryStudents > 0L) {
+                                                Text(
+                                                    text = strings.eduStudentSplitFormat.format(
+                                                        formatSocialCount(act.primaryStudents),
+                                                        formatSocialCount(act.secondaryStudents)
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                                )
+                                            }
                                         }
                                         Column(horizontalAlignment = Alignment.End) {
                                             Text(
@@ -372,7 +548,7 @@ fun HealthEducationScreen(
 
                         item {
                             Text(
-                                text = strings.eduDistrictListTitle,
+                                text = "${strings.eduDistrictListTitle} (${eData.latestYear})",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -384,10 +560,132 @@ fun HealthEducationScreen(
                                 isActive = eData.activeDistrict?.district.equals(item.district, true)
                             )
                         }
+
+                        // Collapsible Guide — Education (KPM)
+                        item {
+                            SocialCollapsibleGuideCard(
+                                title = strings.socialGuideTitle,
+                                tapHint = strings.socialGuideTapHint,
+                                items = listOf(
+                                    strings.eduGuideSourceTitle to strings.eduGuideSourceBody,
+                                    strings.eduGuideScopeTitle to strings.eduGuideScopeBody,
+                                    strings.eduGuidePpdTitle to strings.eduGuidePpdBody
+                                )
+                            )
+                        }
                     }
                 }
 
                 item { Spacer(modifier = Modifier.height(10.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SocialQuickSummaryNote(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .padding(top = 1.dp)
+                    .size(16.dp)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun SocialCollapsibleGuideCard(
+    title: String,
+    tapHint: String,
+    items: List<Pair<String, String>>
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (!expanded) {
+                        Text(
+                            text = tapHint,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    items.forEach { (itemTitle, itemBody) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = itemTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = itemBody,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -484,12 +782,14 @@ private fun BloodDonationChartCard(
 }
 
 @Composable
-private fun HealthFacilitiesCard(
+private fun HealthBreakdownCard(
     title: String,
-    items: List<HealthFacilityStat>
+    items: List<HealthFacilityStat>,
+    icon: ImageVector,
+    accentColor: Color,
+    language: AppLanguage
 ) {
     val maxVal = items.maxOfOrNull { it.count }?.coerceAtLeast(1L) ?: 1L
-    val accent = Color(0xFF14B8A6)
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -505,7 +805,7 @@ private fun HealthFacilitiesCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.LocalHospital, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
                 Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             items.forEach { item ->
@@ -515,9 +815,10 @@ private fun HealthFacilitiesCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = item.facilityType.replace("_", " ").replaceFirstChar { it.titlecase() },
+                            text = formatHealthStatLabel(item, language),
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = formatSocialCount(item.count),
@@ -527,7 +828,7 @@ private fun HealthFacilitiesCard(
                     }
                     LinearProgressIndicator(
                         progress = { (item.count.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f) },
-                        color = accent,
+                        color = accentColor,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp)
@@ -624,6 +925,75 @@ private fun EmptySocialCard(message: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(16.dp)
         )
+    }
+}
+
+private fun formatHealthStatLabel(item: HealthFacilityStat, lang: AppLanguage): String {
+    val raw = item.rawType.trim().lowercase()
+    return if (item.category == "bed") {
+        val bm = mapOf(
+            "all" to "Jumlah Katil Hospital",
+            "hospital_moh" to "Katil Hospital KKM",
+            "moh" to "Katil Hospital KKM",
+            "hospital_non_moh" to "Katil Hospital Bukan KKM",
+            "non_moh" to "Katil Hospital Bukan KKM",
+            "hospital_private" to "Katil Hospital Swasta",
+            "private" to "Katil Hospital Swasta",
+            "special_medical_institution" to "Katil Institusi Perubatan Khas"
+        )
+        val en = mapOf(
+            "all" to "Total Hospital Beds",
+            "hospital_moh" to "MOH Hospital Beds",
+            "moh" to "MOH Hospital Beds",
+            "hospital_non_moh" to "Non-MOH Hospital Beds",
+            "non_moh" to "Non-MOH Hospital Beds",
+            "hospital_private" to "Private Hospital Beds",
+            "private" to "Private Hospital Beds",
+            "special_medical_institution" to "Special Medical Institution Beds"
+        )
+        val table = if (lang == AppLanguage.EN) en else bm
+        table[raw] ?: item.facilityType.replace("_", " ").replaceFirstChar { it.titlecase() }
+    } else {
+        val bm = mapOf(
+            "all" to "Jumlah Kakitangan Kesihatan",
+            "doctor" to "Doktor",
+            "doctors" to "Doktor",
+            "nurse" to "Jururawat",
+            "nurses" to "Jururawat",
+            "community_nurse" to "Jururawat Masyarakat",
+            "community_nurses" to "Jururawat Masyarakat",
+            "dentist" to "Doktor Pergigian",
+            "dentists" to "Doktor Pergigian",
+            "pharmacist" to "Ahli Farmasi",
+            "pharmacists" to "Ahli Farmasi",
+            "optician" to "Juruoptik",
+            "opticians" to "Juruoptik",
+            "optometrist" to "Optometris",
+            "optometrists" to "Optometris",
+            "assistant_medical_officer" to "Penolong Pegawai Perubatan",
+            "amo" to "Penolong Pegawai Perubatan"
+        )
+        val en = mapOf(
+            "all" to "Total Healthcare Staff",
+            "doctor" to "Doctors",
+            "doctors" to "Doctors",
+            "nurse" to "Nurses",
+            "nurses" to "Nurses",
+            "community_nurse" to "Community Nurses",
+            "community_nurses" to "Community Nurses",
+            "dentist" to "Dentists",
+            "dentists" to "Dentists",
+            "pharmacist" to "Pharmacists",
+            "pharmacists" to "Pharmacists",
+            "optician" to "Opticians",
+            "opticians" to "Opticians",
+            "optometrist" to "Optometrists",
+            "optometrists" to "Optometrists",
+            "assistant_medical_officer" to "Assistant Medical Officers",
+            "amo" to "Assistant Medical Officers"
+        )
+        val table = if (lang == AppLanguage.EN) en else bm
+        table[raw] ?: item.facilityType.replace("_", " ").replaceFirstChar { it.titlecase() }
     }
 }
 

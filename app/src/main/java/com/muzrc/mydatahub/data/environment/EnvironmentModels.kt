@@ -22,7 +22,9 @@ data class WaterBundle(
     val activeStateStat: StateWaterStat?,
     val stateTrendAscending: List<YearlyMetricPoint>,
     val stateRankings: List<StateWaterStat>,
-    val status: DataFeedStatus
+    val status: DataFeedStatus,
+    val previousYear: String = "",
+    val previousConsumptionMld: Double? = null
 )
 
 data class SectorEnergyStat(
@@ -46,5 +48,7 @@ data class EnergyEnvBundle(
     val sectorBreakdown: List<SectorEnergyStat>,
     val latestAirYear: String,
     val pollutants: List<PollutantStat>,
-    val status: DataFeedStatus
+    val status: DataFeedStatus,
+    val previousEnergyDate: String = "",
+    val previousEnergyValue: Double? = null
 )
