@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
 import com.muzrc.mydatahub.core.preferences.AppLanguage
@@ -220,17 +221,41 @@ fun PublicSafetyScreen(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text(strings.safetyTabOverview, maxLines = 1) }
+                    text = {
+                        Text(
+                            text = strings.safetyTabOverview,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text(strings.safetyTabDistricts, maxLines = 1) }
+                    text = {
+                        Text(
+                            text = strings.safetyTabDistricts,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 )
                 Tab(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    text = { Text(strings.safetyTabAadkPrison, maxLines = 1) }
+                    text = {
+                        Text(
+                            text = strings.safetyTabAadkPrison,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 )
             }
 

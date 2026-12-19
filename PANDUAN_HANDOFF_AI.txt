@@ -218,8 +218,12 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * `ScienceDigitalScreen.kt`: Tambah sepanduk rasmi DOSM / OpenDOSM (ICTHS & MSIC/MCOICOP), ringkasan automatik 1 baris (termasuk jurang Bandar vs Luar Bandar), label dwibahasa penuh bagi indikator peranti ICT, maklum balas visual `Kod disalin`, dan kad boleh lipat "Sumber Data & Cara Kiraan" pada kedua-dua tab.
   * `CategoryRegistry.kt` & `AppStrings.kt`: Kemas kini 5 endpoint sebenar OpenDOSM & data.gov.my bagi kategori Sains & Digital, dan tambah kunci dwibahasa BM/EN (`AppStrings.kt` kini 502 kunci dwibahasa BM/EN — mengekalkan semua kunci Keselamatan Awam V2, Fasa 1 & Fasa 2).
 
+- Pembaikan UI Tab Keselamatan Awam — Pilihan A (`MYDataHub_Fix_SafetyTabs.zip`) — SELESAI:
+  * `AppStrings.kt`: Ringkaskan tajuk 3 tab Keselamatan Awam supaya muat 1 baris penuh tanpa terpotong (BM: `Ringkasan` | `Daerah` | `AADK/Penjara`; EN: `Overview` | `Districts` | `AADK/Prisons`; mengekalkan semua 502 kunci dwibahasa).
+  * `PublicSafetyScreen.kt`: Kemaskan teks `TabRow` dengan `style = MaterialTheme.typography.labelMedium`, `softWrap = false`, dan `overflow = TextOverflow.Ellipsis` supaya kemas pada semua saiz fon peranti.
+
 [SEDANG DILAKSANAKAN]
-- Keselamatan Awam V2 + Fasa 1, 2 & 3 selesai dijana — menunggu pengguna ekstrak ikut urutan, `git push`, serta sahkan build GitHub Actions dan ujian paparan pada peranti.
+- Pembaikan tab Keselamatan Awam (`MYDataHub_Fix_SafetyTabs.zip`) selesai dijana — menunggu pengguna ekstrak, `git push`, dan sahkan paparan pada peranti.
 
 [DALAM PERANCANGAN]
 - Semakan pasca-rilis berdasarkan maklum balas pengguna (penambahbaikan UI/UX, tambahan set data terbuka baharu `data.gov.my` / `OpenDOSM`, atau pengoptimuman enjin Rust JNI jika diperlukan).
