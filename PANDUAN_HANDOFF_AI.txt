@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 5 + Mod Lokasi Hibrid + Fasa 1–4 + Auto-Update PriceCatcher + Carta Trend FX + Keselamatan Awam V2 (AADK 2025 & Penjara 2024) + Panduan Lengkap Semua Modul (Ekonomi, Demografi, Keselamatan, Kesihatan/Pendidikan, Alam Sekitar/Utiliti & Sains/Digital) SELESAI!
+Status       : Fasa 5 + Mod Lokasi Hibrid + Fasa 1–4 + Auto-Update PriceCatcher + Carta Trend FX + Keselamatan Awam V2 + Panduan Semua Modul + Modul Banjir & PPS Lengkap (Fasa 1, 2 & 3 Notifikasi) SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -97,6 +97,9 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │               │   ├── environment
 │           │               │   │   ├── EnvironmentModels.kt
 │           │               │   │   └── EnvironmentRepository.kt
+│           │               │   ├── flood
+│           │               │   │   ├── FloodModels.kt
+│           │               │   │   └── FloodRepository.kt
 │           │               │   ├── fuel
 │           │               │   │   ├── FuelModels.kt
 │           │               │   │   └── FuelRepository.kt
@@ -131,6 +134,7 @@ BAHAGIAN 2: STRUKTUR FAIL PROJEK (TREE)
 │           │                   │   ├── DemographyScreen.kt
 │           │                   │   ├── EconomyFinanceScreen.kt
 │           │                   │   ├── EnvironmentUtilitiesScreen.kt
+│           │                   │   ├── FloodPpsScreen.kt
 │           │                   │   ├── FuelPriceScreen.kt
 │           │                   │   ├── HealthEducationScreen.kt
 │           │                   │   ├── InfoScreen.kt
@@ -222,8 +226,83 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * `AppStrings.kt`: Ringkaskan tajuk 3 tab Keselamatan Awam supaya muat 1 baris penuh tanpa terpotong (BM: `Ringkasan` | `Daerah` | `AADK/Penjara`; EN: `Overview` | `Districts` | `AADK/Prisons`; mengekalkan semua 502 kunci dwibahasa).
   * `PublicSafetyScreen.kt`: Kemaskan teks `TabRow` dengan `style = MaterialTheme.typography.labelMedium`, `softWrap = false`, dan `overflow = TextOverflow.Ellipsis` supaya kemas pada semua saiz fon peranti.
 
+- Kajian & Pengujian Langsung API Banjir / Bencana Malaysia (19 Disember 2026) — SELESAI:
+  * Menguji `api.data.gov.my/flood-warning/`, `api.data.gov.my/weather/warning/`, `flood-api.open-meteo.com/v1/flood`, `publicinfobanjir.water.gov.my`, `portalbencana.nadma.gov.my`, dan `infobencanajkmv2.jkm.gov.my`.
+  * Mengesahkan 3 sumber JSON aktif *real-time* (InfoBencana JKM v2 `pusat-buka.php`, MET Malaysia `weather/warning/`, Open-Meteo Flood API) serta mendokumentasikan perangkap teknikal & pelan pembinaan di **Bahagian 4**.
+
+- Modul Banjir & PPS (Skrin Berasingan) — Fasa 1 Lapisan Data (`MYDataHub_BanjirPPS_Fasa1_Data.zip`) — SELESAI:
+  * `DataGovApiClient.kt`: Tambah sokongan parameter pilihan `extraHeaders` (untuk header `Referer` InfoBencana JKM v2) dan `fallbackToCacheOnEmpty` supaya respons `[]` (0 PPS aktif) tidak jatuh balik ke cache lama PPS yang sudah ditutup.
+  * `data/flood/FloodModels.kt` & `data/flood/FloodRepository.kt` (FAIL BAHARU): Integrasi InfoBencana JKM v2 (`pusat-buka.php?a=0&b=0`) dengan parser kalis-ralat (`{"points":[...]}` vs `[]`), kiraan jarak Rust Haversine ke lokasi aktif pengguna, normalisasi negeri Malaysia, Open-Meteo Flood API (`river_discharge` 7 hari mengikut koordinat lokasi), serta pemetaan 16 kod negeri rasmi Public InfoBanjir JPS (`PLS..WLP`).
+  * `MYDataHubApp.kt`: Daftar dan inisialisasi `floodRepository`.
+
+- Modul Banjir & PPS (Skrin Berasingan — Kategori ke-11) — Fasa 2 UI & Dwibahasa (`MYDataHub_BanjirPPS_Fasa2_UI.zip`) — SELESAI:
+  * `ui/screens/FloodPpsScreen.kt` (FAIL BAHARU): Skrin berasingan 2 tab padat (`PPS & Bencana` | `Sungai & JPS`) tanpa teks terpotong, lengkap dengan kad ringkasan PPS Negeri vs Seluruh Malaysia, ringkasan 1 baris automatik, sorotan Amaran Hujan/Ribut MET Malaysia (butang lompat ke tab Amaran MET), penapis chip (`Negeri Saya`/`Semua Negeri` & `Banjir Sahaja`/`Semua Bencana`), carian PPS, pecahan negeri, kad PPS dengan bar kapasiti + jarak Rust Haversine + butang **Buka Peta**, carta ramalan aliran sungai 7 hari Open-Meteo GloFAS (`m³/s`) + arah trend, butang pautan terus **Public InfoBanjir JPS** mengikut kod negeri & **Portal InfoBencana JKM**, serta kad boleh lipat "Sumber Data & Cara Kiraan" pada kedua-dua tab.
+  * `CategoryRegistry.kt`, `MYDataHubRoot.kt` & `MainActivity.kt`: Daftar kategori aktif ke-11 (`ID_FLOOD_PPS`) dan sambungkan navigasi `FloodPpsScreen` + `floodRepository` tanpa menyentuh fail Fasa 1.
+  * `AppStrings.kt`: Kemas kini `allCategoriesTitle` kepada 11 kategori dan tambah kunci dwibahasa BM/EN Modul Banjir & PPS (`AppStrings.kt` kini 554 kunci dwibahasa BM/EN, mengekalkan semua kemas kini terdahulu termasuk pembaikan tab Keselamatan Awam).
+
+- Modul Banjir & PPS (Skrin Berasingan — Kategori ke-11) — Fasa 3 Notifikasi Latar Belakang (`MYDataHub_BanjirPPS_Fasa3_Notif.zip`) — SELESAI:
+  * `UserPreferencesRepository.kt`: Tambah tetapan `notifyFloodPps`, skop `notifyFloodPpsMyStateOnly`, serta penjejakan anti-spam `lastFloodPpsSig` & `lastFloodSyncEpochMs`.
+  * `AppNotificationHelper.kt`: Tambah saluran notifikasi keutamaan tinggi ke-5 `CHANNEL_FLOOD_PPS` ("Banjir & PPS (JKM)"), sasaran navigasi `TARGET_FLOOD_PPS`, dan fungsi `notifyFloodPps(...)`.
+  * `DataSyncWorker.kt`: Tambah semakan berkala InfoBencana JKM v2 (selang minimum 15 minit), tapisan mengikut negeri aktif / semua negeri, sorotan automatik jika PPS dibuka dalam daerah aktif pengguna, anti-spam berasaskan set ID PPS aktif, dan auto-reset tandatangan apabila semua PPS ditutup.
+  * `SettingsScreen.kt`, `MYDataHubRoot.kt` & `AppStrings.kt`: Tambah suis **Notifikasi Banjir & PPS (JKM)** bersama chip skop (`Negeri Saya` / `Semua Negeri`) dalam Tetapan, sambungkan ketikan notifikasi terus ke skrin `FloodPpsScreen`, dan kemas kini kunci dwibahasa (`AppStrings.kt` kini 556 kunci dwibahasa BM/EN).
+
 [SEDANG DILAKSANAKAN]
-- Pembaikan tab Keselamatan Awam (`MYDataHub_Fix_SafetyTabs.zip`) selesai dijana — menunggu pengguna ekstrak, `git push`, dan sahkan paparan pada peranti.
+- Fasa 1, 2 & 3 Modul **Banjir & PPS** selesai dijana — menunggu pengguna ekstrak Fasa 2 & 3 (selepas Fasa 1), `git push` keseluruhan Fasa 1–3, serta sahkan build GitHub Actions dan ujian pada peranti.
 
 [DALAM PERANCANGAN]
 - Semakan pasca-rilis berdasarkan maklum balas pengguna (penambahbaikan UI/UX, tambahan set data terbuka baharu `data.gov.my` / `OpenDOSM`, atau pengoptimuman enjin Rust JNI jika diperlukan).
+
+====================================================================
+BAHAGIAN 4: PELAN PEMBINAAN MODUL BANJIR & PPS (RUJUKAN HANDOFF)
+====================================================================
+
+A. KEPUTUSAN UJIAN API BANJIR MALAYSIA (DISAHKAN 19 DIS 2026)
+--------------------------------------------------------------------
+1. [AKTIF — GUNA TERUS] InfoBencana JKM v2 (PPS & Mangsa Real-Time)
+   - Endpoint Utama: `https://infobencanajkmv2.jkm.gov.my/api/pusat-buka.php?a=0&b=0`
+   - Status: HTTP 200, JSON ringan (~854 bait untuk 4 PPS aktif), tiada API key / log masuk, TIDAK perlukan `seasonmain_id`.
+   - Medan JSON (`points[]`): `id`, `name`, `latti`, `longi`, `negeri`, `daerah`, `mukim`, `bencana` (`"Banjir"` / `"Kebakaran"` dll.), `mangsa`, `keluarga`, `kapasiti` (peratusan float).
+   - PERANGKAP PENTING (WAJIB TANGANI DALAM PARSER):
+     * Jika ADA PPS aktif -> pelayan pulangkan **JSON Object**: `{"points": [...]}`
+     * Jika TIADA PPS aktif (contoh `a=12` Sabah) -> pelayan pulangkan **JSON Array kosong**: `[]`
+     * Parser Kotlin MESTI semak `trimmed.startsWith("[")` atau guna `JsonElement` sebelum ekstrak `points` supaya tidak crash (`JsonSyntaxException`).
+   - Strategi Jimat Panggilan: Tarik `a=0&b=0` (seluruh Malaysia) sekali gus, kemudian tapis `negeri` / `daerah` & kira jumlah PPS/mangsa/keluarga di sisi aplikasi. Tapis `bencana` jika mahu fokus banjir sahaja atau paparkan lencana jenis bencana.
+   - Nota Kestabilan: Ini endpoint dalaman portal web JKM (bukan API pembangun rasmi). Wajib ada pengendalian ralat kemas + butang pautan sandaran ke `https://infobencanajkmv2.jkm.gov.my/landing/`.
+
+2. [AKTIF — GUNA TERUS] MET Malaysia — Amaran Cuaca & Hujan Berterusan
+   - Endpoint Rasmi: `https://api.data.gov.my/weather/warning/` (WAJIB tanda `/` di hujung untuk elak HTTP 301).
+   - Status: HTTP 200, aktif *real-time*, dwibahasa penuh (`heading_bm`/`heading_en`, `text_bm`/`text_en`, `instruction_bm`/`instruction_en`).
+   - Sudah digunakan dalam `WeatherRepository.kt` — boleh guna semula data/tapisan sedia ada untuk sorotan Amaran Hujan Berterusan & Ribut Petir.
+
+3. [AKTIF — GUNA TERUS] Open-Meteo Flood API (Ramalan Aliran Sungai)
+   - Endpoint Rasmi: `https://flood-api.open-meteo.com/v1/flood?latitude={lat}&longitude={lon}&daily=river_discharge&forecast_days=7`
+   - Status: HTTP 200, percuma (bukan komersial), tiada API key.
+   - Data: Ramalan kadar luahan/aliran sungai harian (`daily.time[]`, `daily.river_discharge[]` dalam unit `m³/s`) daripada model GloFAS mengikut koordinat lokasi pengguna / sungai utama negeri.
+
+4. [TIDAK SESUAI / BEKU — JANGAN GUNA UNTUK REAL-TIME]
+   - `https://api.data.gov.my/flood-warning/`: HTTP 200 tetapi data **beku sejak 2024-02-23** (ujian `date_start=2025-01-01` memulangkan `[]`). Hanya berguna sebagai rujukan statik koordinat stesen sungai jika perlu.
+   - `publicinfobanjir.water.gov.my`: Aktif di pelayar web, tetapi tiada JSON awam; AJAX dalaman `searchresultwaterlevel.php` memulangkan jadual kosong melalui `curl` & dilindungi Akamai.
+     * Penyelesaian: Sediakan butang pautan pelayar / Custom Tab terus ke `https://publicinfobanjir.water.gov.my/aras-air/data-paras-air/?state={KOD}&lang=en` (Kod negeri: `PLS, KDH, PNG, PRK, SEL, WLH, PTJ, NSN, MLK, JHR, PHG, TRG, KEL, SRK, SAB, WLP`).
+   - `portalbencana.nadma.gov.my`: Portal Joomla statik tanpa `/api/` awam (404); data PPS & mangsa memang dirujuk ke InfoBencana JKM v2.
+
+B. CADANGAN FASA PEMBINAAN (BILA PENGGUNA BERI ARAHAN)
+--------------------------------------------------------------------
+* Fasa 1 (Lapisan Data):
+  - Semak & minta fail sedia ada dahulu (`WeatherModels.kt`, `WeatherRepository.kt`, `WeatherQuakeScreen.kt`, `AppStrings.kt`, `CategoryRegistry.kt`) sebelum mengedit (Peraturan 5).
+  - Bina model data (`FloodModels.kt` atau dalam `WeatherModels.kt`): `PpsCenterItem`, `PpsSummaryState`, `RiverDischargeForecast`.
+  - Bina `FloodRepository.kt` (atau perluas `WeatherRepository.kt`):
+    1. Fetch `pusat-buka.php?a=0&b=0` dengan parser kalis-ralat (`{}` vs `[]`), header `Referer: https://infobencanajkmv2.jkm.gov.my/landing/`, dan `cacheEmptyPayload = false`.
+    2. Fetch Open-Meteo Flood API berdasarkan koordinat aktif pengguna (`MalaysiaLocations` / GPS hibrid) untuk ramalan 7 hari `river_discharge`.
+    3. Guna semula amaran hujan berterusan MET Malaysia yang sudah dimuatkan.
+
+* Fasa 2 (UI Jetpack Compose + Dwibahasa BM/EN):
+  - Tambah tab baharu **Banjir & PPS** dalam `WeatherQuakeScreen.kt` (atau skrin khusus jika diminta):
+    1. Kad Ringkasan PPS Aktif (Negeri Semasa vs Seluruh Malaysia: Jumlah PPS Buka, Jumlah Mangsa, Jumlah Keluarga).
+    2. Penapis chip (`Negeri Saya` / `Semua Negeri` & `Banjir Sahaja` / `Semua Bencana`) + senarai kad PPS lengkap dengan peratusan kapasiti & butang buka lokasi pada peta (`latti`, `longi`).
+    3. Kad Ramalan Aliran Sungai 7 Hari (Open-Meteo `m³/s`) berdasarkan koordinat semasa + trend naik/turun.
+    4. Butang Pautan Rasmi Langsung: **Semak Paras Air Sungai (Public InfoBanjir JPS)** mengikut kod negeri semasa & **Portal InfoBencana JKM**.
+    5. Kad boleh lipat "Sumber Data & Cara Kiraan" (menerangkan beza data PPS JKM, ramalan aliran sungai GloFAS `m³/s`, dan pautan paras air JPS).
+  - Kemas kini `AppStrings.kt` (dwibahasa BM/EN) & `CategoryRegistry.kt`.
+
+* Fasa 3 (Pilihan — Notifikasi / Watchlist):
+  - Jika diminta kemudian, tambah semakan PPS aktif di daerah/negeri pengguna dalam `DataSyncWorker.kt`.

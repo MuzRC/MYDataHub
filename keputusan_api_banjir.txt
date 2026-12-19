@@ -1,0 +1,18 @@
+=== UJIAN API BANJIR (Sat Dec 19 16:20:53 +08 2026) ===
+
+--- 1. data.gov.my: Flood Warning (limit=5) ---
+
+HTTP_STATUS: 301
+
+--- 2. data.gov.my: Flood Warning (Tapis Sabah, limit=5) ---
+
+HTTP_STATUS: 301
+
+--- 3. data.gov.my: Weather Warning (limit=5) ---
+
+HTTP_STATUS: 301
+
+--- 4. Open-Meteo: Flood API (Ramalan 3 hari) ---
+{"latitude":5.3250046,"longitude":115.725006,"generationtime_ms":0.07522106170654297,"utc_offset_seconds":0,"timezone":"GMT","timezone_abbreviation":"GMT","elevation":14.0,"daily_units":{"time":"iso8601","river_discharge":"m³/s"},"daily":{"time":["2026-12-19","2026-12-20","2026-12-21"],"river_discharge":[41.56,37.02,31.81]}}
+HTTP_STATUS: 200
+

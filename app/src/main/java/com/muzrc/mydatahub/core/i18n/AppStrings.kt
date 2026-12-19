@@ -171,6 +171,8 @@ interface AppStrings {
     val notifyScopeMyDistrict: String
     val notifyScopeAllMsia: String
     val notifyQuakesTitle: String
+    val notifyFloodPpsTitle: String
+    val notifyFloodPpsScopeLabel: String
     val notifyDataUpdatesTitle: String
     val notifyAppUpdatesTitle: String
     val notifPermissionNeeded: String
@@ -485,6 +487,59 @@ interface AppStrings {
     val digMcoicopLabel: String
     val digBuiltInRefBadge: String
     val digNoCodesFound: String
+    // Dedicated Module: Flood & PPS (InfoBencana JKM v2 + Open-Meteo Flood + JPS)
+    val floodTitle: String
+    val floodTabPps: String
+    val floodTabRiverJps: String
+    val floodPpsBannerNote: String
+    val floodRiverBannerNote: String
+    val floodStatePpsLabel: String
+    val floodMalaysiaPpsLabel: String
+    val floodVictimsFamiliesFormat: String
+    val floodFilterMyState: String
+    val floodFilterAllStates: String
+    val floodFilterFloodOnly: String
+    val floodFilterAllDisasters: String
+    val floodSearchPpsHint: String
+    val floodNoPpsStateTitle: String
+    val floodNoPpsStateBody: String
+    val floodNoPpsMalaysiaTitle: String
+    val floodNoPpsMalaysiaBody: String
+    val floodNoPpsMatchFilter: String
+    val floodStateBreakdownTitle: String
+    val floodActivePpsListTitle: String
+    val floodCapacityLabel: String
+    val floodOpenMapBtn: String
+    val floodDistanceFormat: String
+    val floodMetRainAlertTitle: String
+    val floodViewMetAlertsBtn: String
+    val floodRiverTodayLabel: String
+    val floodRiverPeakLabel: String
+    val floodRiverChartTitle: String
+    val floodRiverDailyListTitle: String
+    val floodRiverTrendRising: String
+    val floodRiverTrendFalling: String
+    val floodRiverTrendStable: String
+    val floodRiverNoData: String
+    val floodOfficialPortalsTitle: String
+    val floodOpenJpsWaterBtn: String
+    val floodOpenJpsWaterSubFormat: String
+    val floodOpenJkmPortalBtn: String
+    val floodOpenJkmPortalSub: String
+    val floodGuideTitle: String
+    val floodGuideTapHint: String
+    val floodPpsGuideSourceTitle: String
+    val floodPpsGuideSourceBody: String
+    val floodPpsGuideDisasterTitle: String
+    val floodPpsGuideDisasterBody: String
+    val floodPpsGuideBackupTitle: String
+    val floodPpsGuideBackupBody: String
+    val floodRiverGuideSourceTitle: String
+    val floodRiverGuideSourceBody: String
+    val floodRiverGuideUnitTitle: String
+    val floodRiverGuideUnitBody: String
+    val floodRiverGuideJpsTitle: String
+    val floodRiverGuideJpsBody: String
     val digIctBannerNote: String
     val digCodesBannerNote: String
     val digUrbanInternetLabel: String
@@ -555,7 +610,7 @@ object StringsBM : AppStrings {
     override val dashboardFuelCardTitle: String = "Harga Minyak Minggu Ini"
     override val dashboardAlertActive: String = "Amaran Cuaca Aktif"
     override val dashboardViewAll: String = "Lihat Penuh"
-    override val allCategoriesTitle: String = "10 Kategori Data Malaysia"
+    override val allCategoriesTitle: String = "11 Kategori Data Malaysia"
     override val searchCategoryHint: String = "Cari kategori atau set data..."
     override val statusActive: String = "Aktif"
     override val statusPhase1Next: String = "Fasa 1 Seterusnya"
@@ -687,6 +742,8 @@ object StringsBM : AppStrings {
     override val notifyScopeMyDistrict: String = "Daerah Saya"
     override val notifyScopeAllMsia: String = "Semua Negeri"
     override val notifyQuakesTitle: String = "Notifikasi Gempa Bumi"
+    override val notifyFloodPpsTitle: String = "Notifikasi Banjir & PPS (JKM)"
+    override val notifyFloodPpsScopeLabel: String = "Skop Notifikasi PPS"
     override val notifyDataUpdatesTitle: String = "Notifikasi Kemas Kini Data"
     override val notifyAppUpdatesTitle: String = "Notifikasi Versi Baharu App"
     override val notifPermissionNeeded: String = "Benarkan notifikasi supaya amaran cuaca & kemas kini muncul di notification bar."
@@ -992,6 +1049,58 @@ object StringsBM : AppStrings {
     override val digMcoicopLabel: String = "MCOICOP (Perbelanjaan)"
     override val digBuiltInRefBadge: String = "Mod Rujukan Pantas DOSM"
     override val digNoCodesFound: String = "Tiada kod sepadan ditemui."
+    override val floodTitle: String = "Banjir & PPS"
+    override val floodTabPps: String = "PPS & Bencana"
+    override val floodTabRiverJps: String = "Sungai & JPS"
+    override val floodPpsBannerNote: String = "Data Pusat Pemindahan Sementara (PPS) masa nyata daripada InfoBencana JKM v2 beserta sorotan amaran hujan MET Malaysia."
+    override val floodRiverBannerNote: String = "Ramalan aliran sungai 7 hari (Open-Meteo GloFAS) mengikut koordinat lokasi aktif + pautan terus paras air sungai rasmi JPS."
+    override val floodStatePpsLabel: String = "PPS Aktif Negeri"
+    override val floodMalaysiaPpsLabel: String = "PPS Seluruh Malaysia"
+    override val floodVictimsFamiliesFormat: String = "%s mangsa • %s keluarga"
+    override val floodFilterMyState: String = "Negeri Saya"
+    override val floodFilterAllStates: String = "Semua Negeri"
+    override val floodFilterFloodOnly: String = "Banjir Sahaja"
+    override val floodFilterAllDisasters: String = "Semua Bencana"
+    override val floodSearchPpsHint: String = "Cari nama PPS, daerah atau negeri..."
+    override val floodNoPpsStateTitle: String = "Tiada PPS aktif di negeri anda"
+    override val floodNoPpsStateBody: String = "InfoBencana JKM tidak merekodkan sebarang Pusat Pemindahan Sementara (PPS) yang dibuka di negeri ini buat masa ini."
+    override val floodNoPpsMalaysiaTitle: String = "Tiada PPS aktif di seluruh Malaysia"
+    override val floodNoPpsMalaysiaBody: String = "InfoBencana JKM tidak merekodkan sebarang PPS aktif buat masa ini. Sentiasa pantau amaran cuaca MET & paras air sungai JPS."
+    override val floodNoPpsMatchFilter: String = "Tiada PPS sepadan dengan penapis atau carian anda."
+    override val floodStateBreakdownTitle: String = "Ringkasan PPS Mengikut Negeri"
+    override val floodActivePpsListTitle: String = "Senarai PPS Aktif"
+    override val floodCapacityLabel: String = "Kapasiti"
+    override val floodOpenMapBtn: String = "Buka Peta"
+    override val floodDistanceFormat: String = "~%.0f km dari lokasi anda"
+    override val floodMetRainAlertTitle: String = "Amaran Hujan / Ribut Aktif (MET)"
+    override val floodViewMetAlertsBtn: String = "Lihat Amaran MET"
+    override val floodRiverTodayLabel: String = "Aliran Hari Ini"
+    override val floodRiverPeakLabel: String = "Kemuncak 7 Hari"
+    override val floodRiverChartTitle: String = "Ramalan Aliran Sungai 7 Hari (m³/s)"
+    override val floodRiverDailyListTitle: String = "Unjuran Harian Aliran Sungai"
+    override val floodRiverTrendRising: String = "Trend Meningkat"
+    override val floodRiverTrendFalling: String = "Trend Menurun"
+    override val floodRiverTrendStable: String = "Trend Stabil"
+    override val floodRiverNoData: String = "Ramalan aliran sungai Open-Meteo belum dapat dimuatkan untuk koordinat ini."
+    override val floodOfficialPortalsTitle: String = "Pautan Rasmi Paras Air & Bencana"
+    override val floodOpenJpsWaterBtn: String = "Semak Paras Air Sungai (Public InfoBanjir JPS)"
+    override val floodOpenJpsWaterSubFormat: String = "Buka jadual paras air rasmi JPS bagi negeri %s (Kod: %s)"
+    override val floodOpenJkmPortalBtn: String = "Buka Portal InfoBencana JKM"
+    override val floodOpenJkmPortalSub: String = "Rujukan rasmi langsung jumlah mangsa & PPS seluruh Malaysia"
+    override val floodGuideTitle: String = "Sumber Data & Cara Kiraan"
+    override val floodGuideTapHint: String = "Ketik untuk lihat sumber rasmi & maksud unit"
+    override val floodPpsGuideSourceTitle: String = "Sumber Rasmi PPS (InfoBencana JKM v2)"
+    override val floodPpsGuideSourceBody: String = "Data PPS aktif, bilangan mangsa, keluarga dan kapasiti diambil daripada portal InfoBencana Jabatan Kebajikan Masyarakat (JKM). Jarak PPS dikira secara offline menggunakan enjin Rust Haversine."
+    override val floodPpsGuideDisasterTitle: String = "Banjir vs Bencana Lain"
+    override val floodPpsGuideDisasterBody: String = "InfoBencana JKM merekodkan semua PPS yang dibuka termasuk banjir, kebakaran, tanah runtuh atau ribut. Gunakan penapis 'Banjir Sahaja' untuk fokus kepada banjir."
+    override val floodPpsGuideBackupTitle: String = "Nota Kestabilan & Kecemasan"
+    override val floodPpsGuideBackupBody: String = "Jika pelayan portal JKM mengalami trafik tinggi ketika musim tengkujuh, gunakan butang 'Buka Portal InfoBencana JKM' dan sentiasa patuhi arahan NADMA, APM, BOMBA dan PDRM."
+    override val floodRiverGuideSourceTitle: String = "Sumber Ramalan Aliran Sungai (Open-Meteo GloFAS)"
+    override val floodRiverGuideSourceBody: String = "Unjuran 7 hari dijana oleh sistem hidrologi global GloFAS melalui Open-Meteo Flood API berdasarkan koordinat kawasan aktif anda."
+    override val floodRiverGuideUnitTitle: String = "Apa itu Unit m³/s?"
+    override val floodRiverGuideUnitBody: String = "Meter padu sesaat (m³/s) mengukur isi padu air yang mengalir melalui lembangan sungai setiap saat. Ia menunjukkan kecenderungan aliran meningkat atau surut — bukan kedalaman air dalam meter."
+    override val floodRiverGuideJpsTitle: String = "Kenapa Paras Air Rasmi Dibuka di Portal JPS?"
+    override val floodRiverGuideJpsBody: String = "Public InfoBanjir JPS tidak menyediakan API JSON terbuka untuk bacaan stesen sungai (Normal/Waspada/Amaran/Bahaya). Butang terus JPS membawa anda tepat ke jadual stesen rasmi negeri anda."
     override val digIctBannerNote: String = "Sumber rasmi DOSM / OpenDOSM (Survei ICT & Penggunaan oleh Individu dan Isi Rumah — ICTHS)."
     override val digCodesBannerNote: String = "Kamus kod klasifikasi rasmi DOSM menerusi data.gov.my (msic & mcoicop). Ketik ikon salin untuk menyalin kod."
     override val digUrbanInternetLabel: String = "Internet Bandar"
@@ -1060,7 +1169,7 @@ object StringsEN : AppStrings {
     override val dashboardFuelCardTitle: String = "Weekly Fuel Prices"
     override val dashboardAlertActive: String = "Active Weather Warning"
     override val dashboardViewAll: String = "View Full"
-    override val allCategoriesTitle: String = "10 Malaysia Data Categories"
+    override val allCategoriesTitle: String = "11 Malaysia Data Categories"
     override val searchCategoryHint: String = "Search categories or datasets..."
     override val statusActive: String = "Active"
     override val statusPhase1Next: String = "Phase 1 Next"
@@ -1192,6 +1301,8 @@ object StringsEN : AppStrings {
     override val notifyScopeMyDistrict: String = "My District"
     override val notifyScopeAllMsia: String = "All States"
     override val notifyQuakesTitle: String = "Earthquake Alerts"
+    override val notifyFloodPpsTitle: String = "Flood & PPS Alerts (JKM)"
+    override val notifyFloodPpsScopeLabel: String = "PPS Alert Scope"
     override val notifyDataUpdatesTitle: String = "Data Update Alerts"
     override val notifyAppUpdatesTitle: String = "App Update Alerts"
     override val notifPermissionNeeded: String = "Allow notifications so weather alerts & updates appear in your notification bar."
@@ -1497,6 +1608,58 @@ object StringsEN : AppStrings {
     override val digMcoicopLabel: String = "MCOICOP (Spending)"
     override val digBuiltInRefBadge: String = "DOSM Quick Reference Mode"
     override val digNoCodesFound: String = "No matching codes found."
+    override val floodTitle: String = "Flood & PPS"
+    override val floodTabPps: String = "PPS & Relief"
+    override val floodTabRiverJps: String = "River & JPS"
+    override val floodPpsBannerNote: String = "Real-time Temporary Relief Centre (PPS) status from InfoBencana JKM v2 alongside active MET Malaysia rain warnings."
+    override val floodRiverBannerNote: String = "7-day river discharge forecast (Open-Meteo GloFAS) for your active coordinates + direct official JPS water level portal link."
+    override val floodStatePpsLabel: String = "Active State PPS"
+    override val floodMalaysiaPpsLabel: String = "Malaysia Total PPS"
+    override val floodVictimsFamiliesFormat: String = "%s victims • %s families"
+    override val floodFilterMyState: String = "My State"
+    override val floodFilterAllStates: String = "All States"
+    override val floodFilterFloodOnly: String = "Flood Only"
+    override val floodFilterAllDisasters: String = "All Disasters"
+    override val floodSearchPpsHint: String = "Search PPS name, district or state..."
+    override val floodNoPpsStateTitle: String = "No active PPS in your state"
+    override val floodNoPpsStateBody: String = "InfoBencana JKM currently reports no open Temporary Relief Centres (PPS) in this state."
+    override val floodNoPpsMalaysiaTitle: String = "No active PPS nationwide"
+    override val floodNoPpsMalaysiaBody: String = "InfoBencana JKM currently reports no active relief centres across Malaysia. Continue monitoring MET weather warnings and JPS river levels."
+    override val floodNoPpsMatchFilter: String = "No relief centres match your current filter or search."
+    override val floodStateBreakdownTitle: String = "PPS Breakdown by State"
+    override val floodActivePpsListTitle: String = "Active Relief Centres (PPS)"
+    override val floodCapacityLabel: String = "Capacity"
+    override val floodOpenMapBtn: String = "Open Map"
+    override val floodDistanceFormat: String = "~%.0f km from your location"
+    override val floodMetRainAlertTitle: String = "Active Rain / Storm Alert (MET)"
+    override val floodViewMetAlertsBtn: String = "View MET Alerts"
+    override val floodRiverTodayLabel: String = "Today's Flow"
+    override val floodRiverPeakLabel: String = "7-Day Peak"
+    override val floodRiverChartTitle: String = "7-Day River Discharge Forecast (m³/s)"
+    override val floodRiverDailyListTitle: String = "Daily River Flow Outlook"
+    override val floodRiverTrendRising: String = "Rising Trend"
+    override val floodRiverTrendFalling: String = "Falling Trend"
+    override val floodRiverTrendStable: String = "Stable Trend"
+    override val floodRiverNoData: String = "Open-Meteo river discharge forecast is currently unavailable for these coordinates."
+    override val floodOfficialPortalsTitle: String = "Official Water Level & Disaster Portals"
+    override val floodOpenJpsWaterBtn: String = "Check River Water Levels (Public InfoBanjir JPS)"
+    override val floodOpenJpsWaterSubFormat: String = "Open official JPS station water level table for %s (Code: %s)"
+    override val floodOpenJkmPortalBtn: String = "Open InfoBencana JKM Portal"
+    override val floodOpenJkmPortalSub: String = "Direct official reference for relief centres and evacuees nationwide"
+    override val floodGuideTitle: String = "Data Source & How It Is Calculated"
+    override val floodGuideTapHint: String = "Tap for official sources & unit explanations"
+    override val floodPpsGuideSourceTitle: String = "Official PPS Source (InfoBencana JKM v2)"
+    override val floodPpsGuideSourceBody: String = "Active relief centres, evacuee counts, families, and capacity percentages come from the Social Welfare Department (JKM) InfoBencana portal. Distances are computed offline using the Rust Haversine engine."
+    override val floodPpsGuideDisasterTitle: String = "Flood vs Other Disasters"
+    override val floodPpsGuideDisasterBody: String = "InfoBencana JKM tracks all open relief centres including floods, fires, landslides, and storms. Use the 'Flood Only' chip to focus strictly on flood evacuations."
+    override val floodPpsGuideBackupTitle: String = "Reliability & Emergency Note"
+    override val floodPpsGuideBackupBody: String = "During heavy monsoon peaks, the JKM portal may experience high traffic. Use 'Open InfoBencana JKM Portal' as backup and always follow official NADMA, APM, BOMBA, and PDRM instructions."
+    override val floodRiverGuideSourceTitle: String = "River Forecast Source (Open-Meteo GloFAS)"
+    override val floodRiverGuideSourceBody: String = "7-day forecasts are powered by the Global Flood Awareness System (GloFAS) hydrological model via Open-Meteo Flood API for your active coordinates."
+    override val floodRiverGuideUnitTitle: String = "What Does m³/s Mean?"
+    override val floodRiverGuideUnitBody: String = "Cubic metres per second (m³/s) measures river discharge volume passing through the basin per second. It signals whether river runoff is building up or receding — not water depth in metres."
+    override val floodRiverGuideJpsTitle: String = "Why Do Official Water Levels Open in JPS?"
+    override val floodRiverGuideJpsBody: String = "JPS Public InfoBanjir does not expose a public JSON API for station levels (Normal/Alert/Warning/Danger). The direct JPS button opens your state's live official station table directly."
     override val digIctBannerNote: String = "Official DOSM / OpenDOSM data (ICT Use and Access by Individuals and Households Survey — ICTHS)."
     override val digCodesBannerNote: String = "Official DOSM classification lookup via data.gov.my (msic & mcoicop). Tap the copy icon to copy any code."
     override val digUrbanInternetLabel: String = "Urban Internet"

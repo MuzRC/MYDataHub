@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.muzrc.mydatahub.core.preferences.AppLanguage
@@ -48,6 +49,7 @@ data class CategoryModule(
 object CategoryRegistry {
 
     const val ID_WEATHER_QUAKE = "weather_quake"
+    const val ID_FLOOD_PPS = "flood_pps"
     const val ID_PRICES_COST = "prices_cost"
     const val ID_TRANSIT_GTFS = "transit_gtfs"
     const val ID_ECONOMY_FINANCE = "economy_finance"
@@ -74,6 +76,23 @@ object CategoryRegistry {
                 "/weather/forecast",
                 "/weather/warning",
                 "/weather/warning/earthquake"
+            )
+        ),
+        CategoryModule(
+            id = ID_FLOOD_PPS,
+            titleBm = "Banjir & PPS",
+            titleEn = "Flood & PPS",
+            shortDescBm = "PPS aktif & mangsa InfoBencana JKM, aliran sungai & paras air JPS",
+            shortDescEn = "Live JKM relief centres (PPS), river flow forecast & JPS levels",
+            phaseTag = "JKM • JPS • MET",
+            status = CategoryStatus.ACTIVE,
+            templateType = UiTemplateType.STATUS_ALERT,
+            icon = Icons.Rounded.Waves,
+            accentColor = Color(0xFF0284C7),
+            plannedEndpoints = listOf(
+                "infobencanajkmv2.jkm.gov.my/api/pusat-buka.php",
+                "flood-api.open-meteo.com/v1/flood",
+                "publicinfobanjir.water.gov.my (Pautan Rasmi JPS)"
             )
         ),
         CategoryModule(

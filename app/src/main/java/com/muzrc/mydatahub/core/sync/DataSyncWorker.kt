@@ -12,6 +12,9 @@ import com.muzrc.mydatahub.core.updater.UpdateStateHolder
 import com.muzrc.mydatahub.core.updater.UpdateUiState
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherAutoSyncResult
 import com.muzrc.mydatahub.data.weather.WarningFormatter
+import com.muzrc.mydatahub.ui.components.DataFeedStatus
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.coroutines.flow.first
 
 /**
@@ -28,6 +31,7 @@ class DataSyncWorker(
     companion object {
         private const val FUEL_SYNC_MIN_INTERVAL_MS = 6L * 60L * 60L * 1000L          // 6 hours
         private const val PRICECATCHER_SYNC_MIN_INTERVAL_MS = 24L * 60L * 60L * 1000L // 24 hours (daily)
+        private const val FLOOD_SYNC_MIN_INTERVAL_MS = 15L * 60L * 1000L              // 15 minutes
         private const val APP_CHECK_MIN_INTERVAL_MS = 2L * 60L * 60L * 1000L          // 2 hours
         private const val QUAKE_ALERT_MIN_MAG = 5.0
         private const val QUAKE_ALERT_NEAR_KM = 500.0
@@ -118,6 +122,100 @@ class DataSyncWorker(
                             summary = body
                         )
                         prefsRepo.saveLastQuakeSig(sig)
+                    }
+                }
+            }
+        }
+
+
+        // 1c. InfoBencana JKM v2 Active Flood & PPS Monitoring (anti-spam, scope-aware)
+        if (prefs.notifyFloodPps && now - tracking.lastFloodSyncEpochMs >= FLOOD_SYNC_MIN_INTERVAL_MS) {
+            runCatching {
+                val floodBundle = app.floodRepository.loadFloodPpsBundle(
+                    state = prefs.selectedState,
+                    district = prefs.selectedDistrict,
+                    forceRefresh = false
+                )
+                if (floodBundle.ppsStatus !is DataFeedStatus.Error) {
+                    val scopedPps = if (prefs.notifyFloodPpsMyStateOnly) {
+                        floodBundle.allActivePps.filter { it.stateKey == floodBundle.userStateKey }
+                    } else {
+                        floodBundle.allActivePps
+                    }
+
+                    if (scopedPps.isEmpty()) {
+                        // Clear previous signature when all PPS close so future openings alert cleanly
+                        if (tracking.lastFloodPpsSig.isNotEmpty()) {
+                            prefsRepo.saveFloodSyncResult("", now)
+                        } else {
+                            prefsRepo.saveFloodCheckTimestamp(now)
+                        }
+                    } else {
+                        val scopeTag = if (prefs.notifyFloodPpsMyStateOnly) {
+                            floodBundle.userStateKey
+                        } else {
+                            "all_my"
+                        }
+                        val idsSig = scopedPps.map { it.id }.sorted().joinToString(",")
+                        val sig = "$scopeTag|$idsSig"
+
+                        if (sig != tracking.lastFloodPpsSig) {
+                            val districtMatches = scopedPps.filter {
+                                matchesUserDistrict(it.district, prefs.selectedDistrict)
+                            }
+                            val totalPps = scopedPps.size
+                            val totalVictims = scopedPps.sumOf { it.victims }
+                            val totalFamilies = scopedPps.sumOf { it.families }
+                            val nf = NumberFormat.getIntegerInstance(Locale.US)
+                            val victimsStr = nf.format(totalVictims)
+                            val familiesStr = nf.format(totalFamilies)
+
+                            val topCenter = (districtMatches.firstOrNull() ?: scopedPps.first())
+                            val topLabel = if (topCenter.district.isNotBlank()) {
+                                "${topCenter.name} (${topCenter.district})"
+                            } else {
+                                topCenter.name
+                            }
+
+                            val title = when {
+                                districtMatches.isNotEmpty() -> {
+                                    if (prefs.language == AppLanguage.EN) {
+                                        "Active PPS in ${prefs.selectedDistrict} (${districtMatches.size} PPS)"
+                                    } else {
+                                        "PPS Aktif di ${prefs.selectedDistrict} (${districtMatches.size} PPS)"
+                                    }
+                                }
+                                prefs.notifyFloodPpsMyStateOnly -> {
+                                    if (prefs.language == AppLanguage.EN) {
+                                        "Active PPS in ${prefs.selectedState} ($totalPps PPS)"
+                                    } else {
+                                        "PPS Aktif di ${prefs.selectedState} ($totalPps PPS)"
+                                    }
+                                }
+                                else -> {
+                                    if (prefs.language == AppLanguage.EN) {
+                                        "Active PPS Malaysia ($totalPps PPS)"
+                                    } else {
+                                        "PPS Aktif Malaysia ($totalPps PPS)"
+                                    }
+                                }
+                            }
+
+                            val body = if (prefs.language == AppLanguage.EN) {
+                                "$victimsStr evacuees ($familiesStr families) • $topLabel"
+                            } else {
+                                "$victimsStr mangsa ($familiesStr keluarga) • $topLabel"
+                            }
+
+                            AppNotificationHelper.notifyFloodPps(
+                                context = applicationContext,
+                                title = title,
+                                summary = body
+                            )
+                            prefsRepo.saveFloodSyncResult(sig, now)
+                        } else {
+                            prefsRepo.saveFloodCheckTimestamp(now)
+                        }
                     }
                 }
             }
@@ -237,5 +335,12 @@ class DataSyncWorker(
         }
 
         return Result.success()
+    }
+
+    private fun matchesUserDistrict(ppsDistrict: String, userDistrict: String): Boolean {
+        val a = ppsDistrict.trim().lowercase()
+        val b = userDistrict.trim().lowercase()
+        if (a.isBlank() || b.isBlank()) return false
+        return a == b || a.contains(b) || b.contains(a)
     }
 }

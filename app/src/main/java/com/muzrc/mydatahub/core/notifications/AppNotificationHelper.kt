@@ -18,12 +18,14 @@ object AppNotificationHelper {
 
     const val CHANNEL_WEATHER_WARNINGS = "mydatahub_alerts_weather"
     const val CHANNEL_EARTHQUAKES = "mydatahub_alerts_quake"
+    const val CHANNEL_FLOOD_PPS = "mydatahub_alerts_flood_pps"
     const val CHANNEL_DATA_UPDATES = "mydatahub_data_updates"
     const val CHANNEL_APP_UPDATES = "mydatahub_app_updates"
 
     const val EXTRA_NAV_TARGET = "extra_nav_target"
     const val TARGET_WEATHER_ALERTS = "weather_alerts"
     const val TARGET_WEATHER_QUAKES = "weather_quakes"
+    const val TARGET_FLOOD_PPS = "flood_pps"
     const val TARGET_FUEL = "fuel"
     const val TARGET_PRICECATCHER = "pricecatcher"
     const val TARGET_APP_UPDATE = "app_update"
@@ -33,6 +35,7 @@ object AppNotificationHelper {
     private const val NOTIF_ID_DATA_UPDATE = 8103
     private const val NOTIF_ID_APP_UPDATE = 8104
     private const val NOTIF_ID_PRICECATCHER_UPDATE = 8105
+    private const val NOTIF_ID_FLOOD_PPS = 8106
     private const val NOTIF_ID_TEST = 8199
 
     fun ensureChannels(context: Context) {
@@ -52,6 +55,13 @@ object AppNotificationHelper {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Makluman kejadian gempa bumi terkini"
+            },
+            NotificationChannel(
+                CHANNEL_FLOOD_PPS,
+                "Banjir & PPS (JKM)",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Makluman pembukaan Pusat Pemindahan Sementara (PPS) daripada InfoBencana JKM"
             },
             NotificationChannel(
                 CHANNEL_DATA_UPDATES,
@@ -114,6 +124,24 @@ object AppNotificationHelper {
             title = title,
             body = summary,
             navTarget = TARGET_WEATHER_QUAKES,
+            priority = NotificationCompat.PRIORITY_HIGH
+        )
+    }
+
+    fun notifyFloodPps(
+        context: Context,
+        title: String,
+        summary: String
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannels(context)
+        postNotification(
+            context = context,
+            channelId = CHANNEL_FLOOD_PPS,
+            notificationId = NOTIF_ID_FLOOD_PPS,
+            title = title,
+            body = summary,
+            navTarget = TARGET_FLOOD_PPS,
             priority = NotificationCompat.PRIORITY_HIGH
         )
     }

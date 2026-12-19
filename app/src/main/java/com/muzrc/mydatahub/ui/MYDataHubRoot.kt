@@ -64,6 +64,7 @@ import com.muzrc.mydatahub.data.demography.DemographyRepository
 import com.muzrc.mydatahub.data.digital.ScienceDigitalRepository
 import com.muzrc.mydatahub.data.economy.EconomyRepository
 import com.muzrc.mydatahub.data.environment.EnvironmentRepository
+import com.muzrc.mydatahub.data.flood.FloodRepository
 import com.muzrc.mydatahub.data.fuel.FuelPriceBundle
 import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
@@ -81,6 +82,7 @@ import com.muzrc.mydatahub.ui.screens.DashboardScreen
 import com.muzrc.mydatahub.ui.screens.DemographyScreen
 import com.muzrc.mydatahub.ui.screens.EconomyFinanceScreen
 import com.muzrc.mydatahub.ui.screens.EnvironmentUtilitiesScreen
+import com.muzrc.mydatahub.ui.screens.FloodPpsScreen
 import com.muzrc.mydatahub.ui.screens.FuelPriceScreen
 import com.muzrc.mydatahub.ui.screens.HealthEducationScreen
 import com.muzrc.mydatahub.ui.screens.InfoScreen
@@ -131,6 +133,7 @@ fun MYDataHubRoot(
     publicSafetyRepository: PublicSafetyRepository,
     healthEducationRepository: HealthEducationRepository,
     environmentRepository: EnvironmentRepository,
+    floodRepository: FloodRepository,
     scienceDigitalRepository: ScienceDigitalRepository,
     pendingNavTarget: String?,
     onNavTargetConsumed: () -> Unit
@@ -429,6 +432,9 @@ fun MYDataHubRoot(
                 weatherInitialTab = 2
                 navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
             }
+            AppNotificationHelper.TARGET_FLOOD_PPS -> {
+                navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_FLOOD_PPS))
+            }
             AppNotificationHelper.TARGET_FUEL -> {
                 pricesInitialTab = 0
                 navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_PRICES_COST))
@@ -594,6 +600,12 @@ fun MYDataHubRoot(
                         onNotifyQuakesChange = { enabled ->
                             scope.launch { preferencesRepository.setNotifyEarthquakes(enabled) }
                         },
+                        onNotifyFloodPpsChange = { enabled ->
+                            scope.launch { preferencesRepository.setNotifyFloodPps(enabled) }
+                        },
+                        onNotifyFloodPpsMyStateOnlyChange = { myStateOnly ->
+                            scope.launch { preferencesRepository.setNotifyFloodPpsMyStateOnly(myStateOnly) }
+                        },
                         onNotifyDataUpdatesChange = { enabled ->
                             scope.launch { preferencesRepository.setNotifyDataUpdates(enabled) }
                         },
@@ -620,6 +632,22 @@ fun MYDataHubRoot(
                 composable(Routes.CATEGORY_DETAIL) { entry ->
                     val catId = entry.arguments?.getString("categoryId").orEmpty()
                     when (catId) {
+                        CategoryRegistry.ID_FLOOD_PPS -> {
+                            FloodPpsScreen(
+                                prefs = prefs,
+                                floodRepository = floodRepository,
+                                weatherBundle = weatherBundle,
+                                onOpenWeatherWarnings = {
+                                    weatherInitialTab = 1
+                                    navController.navigate(Routes.categoryDetail(CategoryRegistry.ID_WEATHER_QUAKE))
+                                },
+                                onBack = { navController.popBackStack() },
+                                onTogglePin = { item ->
+                                    scope.launch { preferencesRepository.togglePin(item) }
+                                }
+                            )
+                        }
+
                         CategoryRegistry.ID_WEATHER_QUAKE -> {
                             WeatherQuakeScreen(
                                 prefs = prefs,

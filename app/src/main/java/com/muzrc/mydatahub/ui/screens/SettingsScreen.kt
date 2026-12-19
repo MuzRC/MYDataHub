@@ -94,6 +94,8 @@ fun SettingsScreen(
     onNotifyWarningsChange: (Boolean) -> Unit,
     onNotifyMyStateOnlyChange: (Boolean) -> Unit,
     onNotifyQuakesChange: (Boolean) -> Unit,
+    onNotifyFloodPpsChange: (Boolean) -> Unit = {},
+    onNotifyFloodPpsMyStateOnlyChange: (Boolean) -> Unit = {},
     onNotifyDataUpdatesChange: (Boolean) -> Unit,
     onNotifyAppUpdatesChange: (Boolean) -> Unit,
     onAutoDetectLocationChange: (Boolean) -> Unit = {},
@@ -461,6 +463,37 @@ fun SettingsScreen(
                             checked = prefs.notifyEarthquakes,
                             onCheckedChange = onNotifyQuakesChange
                         )
+
+                        SettingSwitchRow(
+                            title = strings.notifyFloodPpsTitle,
+                            checked = prefs.notifyFloodPps,
+                            onCheckedChange = onNotifyFloodPpsChange
+                        )
+
+                        if (prefs.notifyFloodPps) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = strings.notifyFloodPpsScopeLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    FilterChip(
+                                        selected = prefs.notifyFloodPpsMyStateOnly,
+                                        onClick = { onNotifyFloodPpsMyStateOnlyChange(true) },
+                                        label = { Text("${strings.notifyScopeMyState} (${prefs.selectedState})") }
+                                    )
+                                    FilterChip(
+                                        selected = !prefs.notifyFloodPpsMyStateOnly,
+                                        onClick = { onNotifyFloodPpsMyStateOnlyChange(false) },
+                                        label = { Text(strings.notifyScopeAllMsia) }
+                                    )
+                                }
+                            }
+                        }
 
                         SettingSwitchRow(
                             title = strings.notifyDataUpdatesTitle,

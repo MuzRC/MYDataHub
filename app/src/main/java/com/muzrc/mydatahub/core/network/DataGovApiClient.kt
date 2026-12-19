@@ -55,7 +55,9 @@ class DataGovApiClient(
         ttlMs: Long,
         forceRefresh: Boolean = false,
         maxPerMinute: Int = 4,
-        cacheEmptyPayload: Boolean = true
+        cacheEmptyPayload: Boolean = true,
+        extraHeaders: Map<String, String> = emptyMap(),
+        fallbackToCacheOnEmpty: Boolean = true
     ): ApiFetchResult = withContext(Dispatchers.IO) {
         val cached = cacheManager.get(cacheKey)
         val cachedUsable = cached != null && (cacheEmptyPayload || !isEmptyJsonPayload(cached.payload))
@@ -98,11 +100,14 @@ class DataGovApiClient(
             "$base$path"
         }
 
-        val request = Request.Builder()
+        val requestBuilder = Request.Builder()
             .url(url)
             .header("Accept", "application/json")
             .header("User-Agent", "MYDataHub-Android/${BuildConfig.VERSION_NAME}")
-            .build()
+        extraHeaders.forEach { (key, value) ->
+            requestBuilder.header(key, value)
+        }
+        val request = requestBuilder.build()
 
         runCatching {
             HttpClientProvider.apiClient.newCall(request).execute().use { resp ->
@@ -144,7 +149,7 @@ class DataGovApiClient(
                 }
 
                 if (!cacheEmptyPayload && isEmptyJsonPayload(body)) {
-                    if (cachedUsable) {
+                    if (fallbackToCacheOnEmpty && cachedUsable) {
                         return@withContext ApiFetchResult.FromCache(
                             payload = cached!!.payload,
                             savedAtEpochMs = cached.savedAtEpochMs,

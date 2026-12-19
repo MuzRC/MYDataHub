@@ -11,6 +11,7 @@ import com.muzrc.mydatahub.data.demography.DemographyRepository
 import com.muzrc.mydatahub.data.digital.ScienceDigitalRepository
 import com.muzrc.mydatahub.data.economy.EconomyRepository
 import com.muzrc.mydatahub.data.environment.EnvironmentRepository
+import com.muzrc.mydatahub.data.flood.FloodRepository
 import com.muzrc.mydatahub.data.fuel.FuelRepository
 import com.muzrc.mydatahub.data.pricecatcher.PriceCatcherRepository
 import com.muzrc.mydatahub.data.safety.PublicSafetyRepository
@@ -67,6 +68,9 @@ class MYDataHubApp : Application() {
     lateinit var environmentRepository: EnvironmentRepository
         private set
 
+    lateinit var floodRepository: FloodRepository
+        private set
+
     lateinit var scienceDigitalRepository: ScienceDigitalRepository
         private set
 
@@ -85,6 +89,7 @@ class MYDataHubApp : Application() {
         publicSafetyRepository = PublicSafetyRepository(dataGovApiClient)
         healthEducationRepository = HealthEducationRepository(dataGovApiClient)
         environmentRepository = EnvironmentRepository(dataGovApiClient)
+        floodRepository = FloodRepository(dataGovApiClient)
         scienceDigitalRepository = ScienceDigitalRepository(dataGovApiClient)
 
         RustCore.healthCheck()

@@ -64,6 +64,8 @@ data class UserPreferences(
     val notifyWeatherWarnings: Boolean = true,
     val notifyWarningsMyStateOnly: Boolean = true,
     val notifyEarthquakes: Boolean = true,
+    val notifyFloodPps: Boolean = true,
+    val notifyFloodPpsMyStateOnly: Boolean = true,
     val notifyDataUpdates: Boolean = true,
     val notifyAppUpdates: Boolean = true
 )
@@ -71,13 +73,15 @@ data class UserPreferences(
 data class NotificationTrackingState(
     val lastWarningSig: String = "",
     val lastQuakeSig: String = "",
+    val lastFloodPpsSig: String = "",
     val lastFuelDate: String = "",
     val lastPriceCatcherDate: String = "",
     val lastAppVersionCode: Int = 0,
     val lastAppVersionName: String = "",
     val lastFuelSyncEpochMs: Long = 0L,
     val lastPriceCatcherSyncEpochMs: Long = 0L,
-    val lastAppCheckEpochMs: Long = 0L
+    val lastAppCheckEpochMs: Long = 0L,
+    val lastFloodSyncEpochMs: Long = 0L
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -99,11 +103,14 @@ class UserPreferencesRepository(private val context: Context) {
         val NOTIFY_WEATHER_WARNINGS = booleanPreferencesKey("notify_weather_warnings")
         val NOTIFY_WARNINGS_MY_STATE_ONLY = booleanPreferencesKey("notify_warnings_my_state_only")
         val NOTIFY_EARTHQUAKES = booleanPreferencesKey("notify_earthquakes")
+        val NOTIFY_FLOOD_PPS = booleanPreferencesKey("notify_flood_pps")
+        val NOTIFY_FLOOD_PPS_MY_STATE_ONLY = booleanPreferencesKey("notify_flood_pps_my_state_only")
         val NOTIFY_DATA_UPDATES = booleanPreferencesKey("notify_data_updates")
         val NOTIFY_APP_UPDATES = booleanPreferencesKey("notify_app_updates")
 
         val LAST_WARNING_SIG = stringPreferencesKey("last_notified_warning_sig")
         val LAST_QUAKE_SIG = stringPreferencesKey("last_notified_quake_sig")
+        val LAST_FLOOD_PPS_SIG = stringPreferencesKey("last_notified_flood_pps_sig")
         val LAST_FUEL_DATE = stringPreferencesKey("last_notified_fuel_date")
         val LAST_PC_DATE = stringPreferencesKey("last_notified_pc_date")
         val LAST_APP_VER_CODE = intPreferencesKey("last_notified_app_version_code")
@@ -111,6 +118,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_FUEL_SYNC_MS = longPreferencesKey("last_fuel_sync_epoch_ms")
         val LAST_PC_SYNC_MS = longPreferencesKey("last_pc_sync_epoch_ms")
         val LAST_APP_CHECK_MS = longPreferencesKey("last_app_check_epoch_ms")
+        val LAST_FLOOD_SYNC_MS = longPreferencesKey("last_flood_sync_epoch_ms")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -135,6 +143,8 @@ class UserPreferencesRepository(private val context: Context) {
             notifyWeatherWarnings = prefs[Keys.NOTIFY_WEATHER_WARNINGS] ?: true,
             notifyWarningsMyStateOnly = prefs[Keys.NOTIFY_WARNINGS_MY_STATE_ONLY] ?: true,
             notifyEarthquakes = prefs[Keys.NOTIFY_EARTHQUAKES] ?: true,
+            notifyFloodPps = prefs[Keys.NOTIFY_FLOOD_PPS] ?: true,
+            notifyFloodPpsMyStateOnly = prefs[Keys.NOTIFY_FLOOD_PPS_MY_STATE_ONLY] ?: true,
             notifyDataUpdates = prefs[Keys.NOTIFY_DATA_UPDATES] ?: true,
             notifyAppUpdates = prefs[Keys.NOTIFY_APP_UPDATES] ?: true
         )
@@ -147,13 +157,15 @@ class UserPreferencesRepository(private val context: Context) {
         return NotificationTrackingState(
             lastWarningSig = prefs[Keys.LAST_WARNING_SIG].orEmpty(),
             lastQuakeSig = prefs[Keys.LAST_QUAKE_SIG].orEmpty(),
+            lastFloodPpsSig = prefs[Keys.LAST_FLOOD_PPS_SIG].orEmpty(),
             lastFuelDate = prefs[Keys.LAST_FUEL_DATE].orEmpty(),
             lastPriceCatcherDate = prefs[Keys.LAST_PC_DATE].orEmpty(),
             lastAppVersionCode = prefs[Keys.LAST_APP_VER_CODE] ?: 0,
             lastAppVersionName = prefs[Keys.LAST_APP_VER_NAME].orEmpty(),
             lastFuelSyncEpochMs = prefs[Keys.LAST_FUEL_SYNC_MS] ?: 0L,
             lastPriceCatcherSyncEpochMs = prefs[Keys.LAST_PC_SYNC_MS] ?: 0L,
-            lastAppCheckEpochMs = prefs[Keys.LAST_APP_CHECK_MS] ?: 0L
+            lastAppCheckEpochMs = prefs[Keys.LAST_APP_CHECK_MS] ?: 0L,
+            lastFloodSyncEpochMs = prefs[Keys.LAST_FLOOD_SYNC_MS] ?: 0L
         )
     }
 
@@ -216,6 +228,14 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.NOTIFY_EARTHQUAKES] = enabled }
     }
 
+    suspend fun setNotifyFloodPps(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_FLOOD_PPS] = enabled }
+    }
+
+    suspend fun setNotifyFloodPpsMyStateOnly(myStateOnly: Boolean) {
+        context.dataStore.edit { it[Keys.NOTIFY_FLOOD_PPS_MY_STATE_ONLY] = myStateOnly }
+    }
+
     suspend fun setNotifyDataUpdates(enabled: Boolean) {
         context.dataStore.edit { it[Keys.NOTIFY_DATA_UPDATES] = enabled }
     }
@@ -230,6 +250,17 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun saveLastQuakeSig(sig: String) {
         context.dataStore.edit { it[Keys.LAST_QUAKE_SIG] = sig }
+    }
+
+    suspend fun saveFloodSyncResult(sig: String, syncEpochMs: Long) {
+        context.dataStore.edit {
+            it[Keys.LAST_FLOOD_PPS_SIG] = sig
+            it[Keys.LAST_FLOOD_SYNC_MS] = syncEpochMs
+        }
+    }
+
+    suspend fun saveFloodCheckTimestamp(syncEpochMs: Long) {
+        context.dataStore.edit { it[Keys.LAST_FLOOD_SYNC_MS] = syncEpochMs }
     }
 
     suspend fun saveFuelSyncResult(latestDate: String, syncEpochMs: Long) {
