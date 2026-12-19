@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — FASA 1/4 SELESAI!
+Status       : Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — FASA 2/4 SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -186,19 +186,19 @@ BAHAGIAN 3: REKOD STATUS KERJA
 - Kemaskini Tab Info, Amaran Mark as Read & Kekerapan MET (MYDataHub_UI_AlertRead_Update.zip) — SELESAI.
 - Kemaskini Mod Lokasi Hibrid — Auto Lokasi Semasa + Sandaran Manual (MYDataHub_HybridLocation_Update.zip) — SELESAI & DIUJI (v1.0.48).
 - Kemaskini Berfasa (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) — Fasa 1/4 (MYDataHub_Fasa1_AmaranInfo.zip):
-  * `AppStrings.kt`: dikemas kini kepada 343 kunci dwibahasa BM/EN (sedia lengkap untuk Fasa 1 hingga Fasa 4).
-  * `WarningFormatter.kt`: menambah padanan ketat peringkat daerah (`affectsUserDistrict`, `matchesDistrictForUser`, `warningKey`) dengan semakan sempadan perkataan BM & EN supaya amaran daerah lain tidak disalah padan.
-  * `DataSyncWorker.kt`: menapis notifikasi latar belakang agar hanya dihantar bagi amaran belum dibaca yang menyenaraikan daerah semasa (apabila mod Daerah Saya aktif).
-  * `InfoScreen.kt` & `MYDataHubRoot.kt`: membuang butang & kad pintas kemas kini yang bertindih di tab Info supaya urusan kemas kini manual berpusat di Tetapan (Peraturan 8 kekal utuh).
+  * `AppStrings.kt`: 343 kunci dwibahasa BM/EN (sedia lengkap untuk Fasa 1 hingga Fasa 4).
+  * `WarningFormatter.kt`: padanan ketat peringkat daerah (`affectsUserDistrict`, `matchesDistrictForUser`, `warningKey`) BM & EN.
+  * `DataSyncWorker.kt`: tapisan ketat notifikasi amaran latar belakang mengikut daerah semasa dan status belum dibaca.
+  * `InfoScreen.kt` & `MYDataHubRoot.kt`: buang pintas kemas kini bertindih daripada tab Info.
+- Kemaskini Berfasa — Fasa 2/4 (MYDataHub_Fasa2_UIAmaranTetapan.zip):
+  * `DashboardScreen.kt`: kad Amaran Cuaca di halaman Utama hanya dipaparkan jika daerah semasa tersenarai (`affectsUserDistrict`) & belum dibaca; membuang kad kemas kini pendua di Utama supaya tidak bertindih dengan FloatingUpdateBanner & Tetapan.
+  * `WeatherQuakeScreen.kt`: menambah lencana khas `Melibatkan Daerah Anda (<daerah>)` berasingan daripada lencana negeri, serta menyerlahkan cip daerah pengguna dengan warna utama.
+  * `SettingsScreen.kt`: menukar cip skop notifikasi amaran kepada `Daerah Saya (<daerah>)` vs `Semua Negeri` (sistem kemas kini manual Peraturan 8 dikekalkan sepenuhnya).
 
 [SEDANG DILAKSANAKAN]
-- Kemaskini Berfasa (4 Fasa) — Fasa 1/4 selesai dijana (`MYDataHub_Fasa1_AmaranInfo.zip`). Menunggu pengguna ekstrak atau memberi arahan untuk meneruskan ke Fasa 2/4.
+- Kemaskini Berfasa (4 Fasa) — Fasa 2/4 selesai dijana (`MYDataHub_Fasa2_UIAmaranTetapan.zip`). Menunggu pengguna ekstrak / uji atau memberi arahan untuk meneruskan ke Fasa 3/4.
 
 [DALAM PERANCANGAN]
-- Fasa 2/4 — UI Amaran Daerah & Kemas Kini Bersih (`DashboardScreen.kt`, `WeatherQuakeScreen.kt`, `SettingsScreen.kt`):
-  * Kad amaran di Halaman Utama hanya muncul jika daerah semasa tersenarai; buang kad kemas kini pendua di Utama.
-  * Tab Amaran memaparkan lencana khas `Melibatkan Daerah Anda` & menyerlahkan cip daerah pengguna.
-  * Tetapan menukar skop notifikasi kepada `Daerah Saya (<daerah>)` vs `Semua Negeri`.
 - Fasa 3/4 — Set Data Baharu Ekonomi (`EconomyModels.kt`, `EconomyRepository.kt`, `EconomyFinanceScreen.kt`, `CategoryRegistry.kt`):
   * Tambah `cpi_state_inflation` (Inflasi Mengikut Negeri dengan sorotan negeri aktif) & tab ke-4 `epf_dividend` (Dividen KWSP Konvensional vs Shariah + graf sejarah), serta `cacheEmptyPayload = false`.
 - Fasa 4/4 — Set Data Baharu Kenderaan (`VehiclesModels.kt`, `VehiclesRepository.kt`, `VehiclesTransportScreen.kt`):

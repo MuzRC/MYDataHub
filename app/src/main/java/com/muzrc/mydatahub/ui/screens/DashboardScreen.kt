@@ -26,8 +26,6 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ShoppingCart
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +56,7 @@ import com.muzrc.mydatahub.data.weather.WarningFormatter
 import com.muzrc.mydatahub.data.weather.WarningSeverity
 import com.muzrc.mydatahub.data.weather.WeatherBundle
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun DashboardScreen(
     prefs: UserPreferences,
@@ -89,10 +88,13 @@ fun DashboardScreen(
             userDistrict = prefs.selectedDistrict
         )
     }
-    val unreadWarnings = remember(formattedWarnings, prefs.readWarningIds) {
-        formattedWarnings.filter { warningReadKey(it.raw) !in prefs.readWarningIds }
+    // Only surface active weather warnings on the Home page when the user's current district is explicitly listed
+    val unreadDistrictWarnings = remember(formattedWarnings, prefs.readWarningIds) {
+        formattedWarnings.filter {
+            it.affectsUserDistrict && WarningFormatter.warningKey(it.raw) !in prefs.readWarningIds
+        }
     }
-    val topWarning = unreadWarnings.firstOrNull()
+    val topWarning = unreadDistrictWarnings.firstOrNull()
     val todayForecast = weatherBundle?.forecasts?.firstOrNull()
     val latestFuel = fuelBundle?.latest
 
@@ -213,39 +215,7 @@ fun DashboardScreen(
             }
         }
 
-        if (updateState is UpdateUiState.Available) {
-            item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.SystemUpdate,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${strings.updateBannerTitle} (v${updateState.info.latestVersion})",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Button(onClick = onOpenSettingsUpdate) {
-                            Text(strings.updateBannerAction)
-                        }
-                    }
-                }
-            }
-        }
-
+        // Weather Warning Card — shown strictly when user's active district is listed
         if (topWarning != null) {
             item {
                 val warnColor = when (topWarning.raw.severityLevel) {
@@ -253,11 +223,7 @@ fun DashboardScreen(
                     WarningSeverity.MODERATE -> Color(0xFFD97706)
                     WarningSeverity.ADVISORY -> Color(0xFF0284C7)
                 }
-                val labelText = if (topWarning.affectsUserLocation) {
-                    "${strings.dashboardAlertActive} (${unreadWarnings.size}) • ${prefs.selectedState}"
-                } else {
-                    "${strings.dashboardAlertActive} (${unreadWarnings.size})"
-                }
+                val labelText = "${strings.dashboardAlertActive} (${unreadDistrictWarnings.size}) • ${prefs.selectedDistrict}"
 
                 Card(
                     shape = RoundedCornerShape(18.dp),

@@ -445,7 +445,7 @@ fun SettingsScreen(
                                     FilterChip(
                                         selected = prefs.notifyWarningsMyStateOnly,
                                         onClick = { onNotifyMyStateOnlyChange(true) },
-                                        label = { Text("${strings.notifyScopeMyState} (${prefs.selectedState})") }
+                                        label = { Text("${strings.notifyScopeMyDistrict} (${prefs.selectedDistrict})") }
                                     )
                                     FilterChip(
                                         selected = !prefs.notifyWarningsMyStateOnly,

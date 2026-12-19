@@ -96,7 +96,7 @@ import com.muzrc.mydatahub.ui.components.DataStatusBanner
 import kotlinx.coroutines.launch
 
 internal fun warningReadKey(w: WeatherWarningItem): String =
-    "${w.issuedAt}|${w.validTo}|${w.headingBm.take(48)}"
+    WarningFormatter.warningKey(w)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -752,9 +752,33 @@ private fun StructuredWeatherWarningCard(
                     }
                 }
 
-                if (warning.affectsUserLocation) {
+                if (warning.affectsUserDistrict) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = accent.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.MyLocation,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "${strings.warningAffectsYourDistrict} ($userDistrict)",
+                                color = accent,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                } else if (warning.affectsUserLocation) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Row(
@@ -765,14 +789,14 @@ private fun StructuredWeatherWarningCard(
                             Icon(
                                 Icons.Rounded.LocationOn,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = "${strings.warningAffectsYourState} ($userState)",
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -846,20 +870,30 @@ private fun StructuredWeatherWarningCard(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         visibleAreas.forEach { area ->
-                            val isUserArea = WarningFormatter.matchesAreaForUser(area, userState, userDistrict)
+                            val isUserDistrictChip = WarningFormatter.matchesDistrictForUser(area, userDistrict)
+                            val isUserStateChip = !isUserDistrictChip &&
+                                WarningFormatter.matchesAreaForUser(area, userState, userDistrict)
                             Surface(
-                                color = if (isUserArea) {
-                                    accent.copy(alpha = 0.22f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
+                                color = when {
+                                    isUserDistrictChip -> accent.copy(alpha = 0.24f)
+                                    isUserStateChip -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f)
+                                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
                                 },
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
                                     text = area,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (isUserArea) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isUserArea) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = when {
+                                        isUserDistrictChip -> FontWeight.Bold
+                                        isUserStateChip -> FontWeight.SemiBold
+                                        else -> FontWeight.Medium
+                                    },
+                                    color = when {
+                                        isUserDistrictChip -> accent
+                                        isUserStateChip -> MaterialTheme.colorScheme.onSecondaryContainer
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
