@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.52",
-  "versionCode": 52,
-  "releaseNotes": "- Reka bentuk paparan amaran daerah semasa telah dipertingkatkan agar lebih jelas.\n- Halaman utama dan tetapan kini lebih kemas serta mudah digunakan.",
-  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.52/MYDataHub-v1.0.52-signed.apk",
-  "updatedAt": "2026-12-19T06:27:53.184315+00:00"
+  "latestVersion": "1.0.54",
+  "versionCode": 54,
+  "releaseNotes": "- Menambah makluman amaran daerah semasa yang lebih pantas dan jelas.\n- Memperkenalkan 3 set data baharu (Fasa 1 hingga 4) untuk maklumat yang lebih menyeluruh.\n- Prestasi aplikasi bertambah lancar dan stabil dengan pelbagai pembaikan kecil.",
+  "downloadUrl": "https://github.com/MuzRC/MYDataHub/releases/download/v1.0.54/MYDataHub-v1.0.54-signed.apk",
+  "updatedAt": "2026-12-19T06:34:39.210540+00:00"
 }
