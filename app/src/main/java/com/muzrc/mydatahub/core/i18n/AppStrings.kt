@@ -360,6 +360,48 @@ interface AppStrings {
     val safetyTypeBreakdownTitle: String
     val safetyDistrictRankingTitle: String
     val safetyNoData: String
+    val safetyTabAadkPrison: String
+    val safetyPdrmYearNoticeFormat: String
+    val safetyChipAadk: String
+    val safetyChipPrison: String
+    val safetyAadkBannerNote: String
+    val safetyAadkStateTotalLabel: String
+    val safetyAadkMalaysiaTotalLabel: String
+    val safetyAadkTrendTitle: String
+    val safetyAadkCategoryTitle: String
+    val safetyAadkStateRankingTitle: String
+    val safetyAadkNoData: String
+    val safetyPrisonAgencyName: String
+    val safetyPrisonBannerNote: String
+    val safetyPrisonStateTotalLabel: String
+    val safetyPrisonMalaysiaTotalLabel: String
+    val safetyPrisonMaleLabel: String
+    val safetyPrisonFemaleLabel: String
+    val safetyPrisonTrendTitle: String
+    val safetyPrisonFacilitiesTitle: String
+    val safetyPrisonStateRankingTitle: String
+    val safetyPrisonNoData: String
+    // Public Safety Source & Methodology Guides
+    val safetyGuideTitle: String
+    val safetyGuideTapHint: String
+    val safetyPdrmGuideSourceTitle: String
+    val safetyPdrmGuideSourceBody: String
+    val safetyPdrmGuideIndexTitle: String
+    val safetyPdrmGuideIndexBody: String
+    val safetyPdrmGuideSplitTitle: String
+    val safetyPdrmGuideSplitBody: String
+    val safetyPdrmGuideIpdTitle: String
+    val safetyPdrmGuideIpdBody: String
+    val safetyAadkGuideSourceTitle: String
+    val safetyAadkGuideSourceBody: String
+    val safetyAadkGuideAtsTitle: String
+    val safetyAadkGuideAtsBody: String
+    val safetyAadkGuideCountTitle: String
+    val safetyAadkGuideCountBody: String
+    val safetyPrisonGuideSourceTitle: String
+    val safetyPrisonGuideSourceBody: String
+    val safetyPrisonGuideMethodTitle: String
+    val safetyPrisonGuideMethodBody: String
     val socialTitle: String
     val socialTabHealth: String
     val socialTabEducation: String
@@ -768,6 +810,47 @@ object StringsBM : AppStrings {
     override val safetyTypeBreakdownTitle: String = "Pecahan Jenis Jenayah (PDRM)"
     override val safetyDistrictRankingTitle: String = "Statistik Mengikut Daerah Polis"
     override val safetyNoData: String = "Data keselamatan awam belum dapat dimuatkan."
+    override val safetyTabAadkPrison: String = "AADK & Penjara"
+    override val safetyPdrmYearNoticeFormat: String = "Nota: Data terbuka rasmi PDRM di data.gov.my diterbitkan secara tahunan; tahun terkini yang tersedia ialah %s."
+    override val safetyChipAadk: String = "Dadah AADK"
+    override val safetyChipPrison: String = "Penjara"
+    override val safetyAadkBannerNote: String = "Sumber rasmi Agensi Antidadah Kebangsaan (AADK) melalui data.gov.my (drug_addicts_drugtype)."
+    override val safetyAadkStateTotalLabel: String = "Kes Negeri"
+    override val safetyAadkMalaysiaTotalLabel: String = "Jumlah Malaysia"
+    override val safetyAadkTrendTitle: String = "Trend Tahunan Penagih Dikesan"
+    override val safetyAadkCategoryTitle: String = "Pecahan Jenis Dadah"
+    override val safetyAadkStateRankingTitle: String = "Statistik AADK Mengikut Negeri"
+    override val safetyAadkNoData: String = "Data AADK belum dapat dimuatkan."
+    override val safetyPrisonAgencyName: String = "Jabatan Penjara"
+    override val safetyPrisonBannerNote: String = "Sumber rasmi Jabatan Penjara Malaysia melalui data.gov.my (prisoners_state & prisoners_prison)."
+    override val safetyPrisonStateTotalLabel: String = "Banduan Negeri"
+    override val safetyPrisonMalaysiaTotalLabel: String = "Jumlah Malaysia"
+    override val safetyPrisonMaleLabel: String = "Banduan Lelaki"
+    override val safetyPrisonFemaleLabel: String = "Banduan Wanita"
+    override val safetyPrisonTrendTitle: String = "Trend Tahunan Banduan"
+    override val safetyPrisonFacilitiesTitle: String = "Institusi Penjara di Negeri Anda"
+    override val safetyPrisonStateRankingTitle: String = "Statistik Banduan Mengikut Negeri"
+    override val safetyPrisonNoData: String = "Data Jabatan Penjara belum dapat dimuatkan."
+    override val safetyGuideTitle: String = "Sumber Data & Cara Kiraan"
+    override val safetyGuideTapHint: String = "Ketik untuk lihat sumber rasmi & maksud istilah"
+    override val safetyPdrmGuideSourceTitle: String = "Sumber Rasmi PDRM & Had Tahun Terbitan"
+    override val safetyPdrmGuideSourceBody: String = "Data diperoleh terus daripada Polis Diraja Malaysia (PDRM) melalui portal terbuka data.gov.my (crime_district). PDRM menerbitkan statistik daerah secara tahunan selepas semakan rasmi, dan set data awam terkini ialah sehingga tahun 2023."
+    override val safetyPdrmGuideIndexTitle: String = "Apa itu Jenayah Indeks?"
+    override val safetyPdrmGuideIndexBody: String = "Jenayah Indeks merujuk kepada jenayah berat yang dilaporkan dan dipantau secara konsisten sebagai penanda aras keselamatan (tidak termasuk kes jenayah komersial/scam dalam talian, dadah atau saman trafik)."
+    override val safetyPdrmGuideSplitTitle: String = "Jenayah Kekerasan vs Harta Benda"
+    override val safetyPdrmGuideSplitBody: String = "Jenayah Kekerasan merangkumi bunuh, rogol, samun dan mencederakan. Jenayah Harta Benda merangkumi pecah rumah, curi kenderaan (motokar, motosikal, lori/van) dan kecurian lain."
+    override val safetyPdrmGuideIpdTitle: String = "Daerah Polis (IPD) vs Daerah Pentadbiran"
+    override val safetyPdrmGuideIpdBody: String = "Statistik disusun mengikut kawasan pentadbiran Ibu Pejabat Polis Daerah (IPD) PDRM. Sempadan sesetengah IPD mungkin menggabungkan beberapa pekan berdekatan dan berbeza sedikit daripada daerah majlis tempatan."
+    override val safetyAadkGuideSourceTitle: String = "Sumber Rasmi (AADK — data.gov.my)"
+    override val safetyAadkGuideSourceBody: String = "Statistik penagih dan penyalahguna dadah serta bahan yang dikesan oleh Agensi Antidadah Kebangsaan (AADK) mengikut negeri dan jenis dadah (set data drug_addicts_drugtype)."
+    override val safetyAadkGuideAtsTitle: String = "Apa itu Kategori ATS?"
+    override val safetyAadkGuideAtsBody: String = "ATS (Amphetamine-Type Stimulants) ialah kumpulan dadah sintetik perangsang seperti syabu (methamphetamine), pil kuda dan ekstasi — kategori paling banyak dikesan di Malaysia."
+    override val safetyAadkGuideCountTitle: String = "Cara Kiraan Kes"
+    override val safetyAadkGuideCountBody: String = "Angka merujuk kepada bilangan individu/kes yang berjaya dikesan dan direkodkan oleh AADK dalam tahun tersebut bagi negeri berkenaan."
+    override val safetyPrisonGuideSourceTitle: String = "Sumber Rasmi (Jabatan Penjara Malaysia)"
+    override val safetyPrisonGuideSourceBody: String = "Statistik tahunan banduan yang direkodkan oleh Jabatan Penjara Malaysia menerusi data.gov.my (prisoners_state bagi ringkasan negeri/jantina dan prisoners_prison bagi setiap institusi)."
+    override val safetyPrisonGuideMethodTitle: String = "Kiraan Mengikut Lokasi Institusi"
+    override val safetyPrisonGuideMethodBody: String = "Angka negeri mencerminkan jumlah banduan yang ditempatkan di penjara dan pusat koreksional dalam negeri tersebut pada tahun direkodkan, bukannya negeri asal banduan."
     override val socialTitle: String = "Kesihatan & Pendidikan"
     override val socialTabHealth: String = "Kesihatan (KKM)"
     override val socialTabEducation: String = "Pendidikan (KPM)"
@@ -1174,6 +1257,47 @@ object StringsEN : AppStrings {
     override val safetyTypeBreakdownTitle: String = "Crime Type Breakdown (PDRM)"
     override val safetyDistrictRankingTitle: String = "By Police District"
     override val safetyNoData: String = "Unable to load public safety data yet."
+    override val safetyTabAadkPrison: String = "AADK & Prisons"
+    override val safetyPdrmYearNoticeFormat: String = "Note: Official PDRM open data on data.gov.my is published annually; the latest available release is %s."
+    override val safetyChipAadk: String = "AADK Drugs"
+    override val safetyChipPrison: String = "Prisons"
+    override val safetyAadkBannerNote: String = "Official National Anti-Drugs Agency (AADK) open data via data.gov.my (drug_addicts_drugtype)."
+    override val safetyAadkStateTotalLabel: String = "State Cases"
+    override val safetyAadkMalaysiaTotalLabel: String = "Malaysia Total"
+    override val safetyAadkTrendTitle: String = "Annual Detected Cases Trend"
+    override val safetyAadkCategoryTitle: String = "Breakdown by Drug Category"
+    override val safetyAadkStateRankingTitle: String = "AADK Cases by State"
+    override val safetyAadkNoData: String = "Unable to load AADK data yet."
+    override val safetyPrisonAgencyName: String = "Prisons Dept"
+    override val safetyPrisonBannerNote: String = "Official Malaysian Prison Department open data via data.gov.my (prisoners_state & prisoners_prison)."
+    override val safetyPrisonStateTotalLabel: String = "State Inmates"
+    override val safetyPrisonMalaysiaTotalLabel: String = "Malaysia Total"
+    override val safetyPrisonMaleLabel: String = "Male Inmates"
+    override val safetyPrisonFemaleLabel: String = "Female Inmates"
+    override val safetyPrisonTrendTitle: String = "Annual Inmates Trend"
+    override val safetyPrisonFacilitiesTitle: String = "Prison Facilities in Your State"
+    override val safetyPrisonStateRankingTitle: String = "Prisoners by State"
+    override val safetyPrisonNoData: String = "Unable to load Prison Department data yet."
+    override val safetyGuideTitle: String = "Data Source & How It Is Calculated"
+    override val safetyGuideTapHint: String = "Tap for official source & term definitions"
+    override val safetyPdrmGuideSourceTitle: String = "Official PDRM Source & Publication Year"
+    override val safetyPdrmGuideSourceBody: String = "Fetched directly from Royal Malaysia Police (PDRM) open data on data.gov.my (crime_district). District crime figures are published annually after official audit, with 2023 being the latest public release."
+    override val safetyPdrmGuideIndexTitle: String = "What Are Index Crimes?"
+    override val safetyPdrmGuideIndexBody: String = "Index Crimes cover serious reported offences tracked consistently as a public safety benchmark (excluding online scams/commercial crimes, drug offences, and traffic summonses)."
+    override val safetyPdrmGuideSplitTitle: String = "Assault vs Property Crimes"
+    override val safetyPdrmGuideSplitBody: String = "Assault crimes include murder, rape, robbery, and causing injury. Property crimes include house break-ins, vehicle thefts (cars, motorcycles, lorries/vans), and other thefts."
+    override val safetyPdrmGuideIpdTitle: String = "Police District (IPD) vs Administrative District"
+    override val safetyPdrmGuideIpdBody: String = "Figures are grouped by PDRM District Police Headquarters (IPD) jurisdictions, whose boundaries may combine nearby towns and differ slightly from local council districts."
+    override val safetyAadkGuideSourceTitle: String = "Official Source (AADK — data.gov.my)"
+    override val safetyAadkGuideSourceBody: String = "Statistics on drug addicts and substance abusers detected by the National Anti-Drugs Agency (AADK) by state and drug category (drug_addicts_drugtype)."
+    override val safetyAadkGuideAtsTitle: String = "What Is ATS?"
+    override val safetyAadkGuideAtsBody: String = "ATS (Amphetamine-Type Stimulants) covers synthetic stimulants such as methamphetamine (syabu), yaba (pil kuda), and ecstasy — the largest detected category in Malaysia."
+    override val safetyAadkGuideCountTitle: String = "How Cases Are Counted"
+    override val safetyAadkGuideCountBody: String = "Counts represent individuals/cases detected and recorded by AADK during that reporting year for the respective state."
+    override val safetyPrisonGuideSourceTitle: String = "Official Source (Malaysian Prison Department)"
+    override val safetyPrisonGuideSourceBody: String = "Annual inmate statistics published by the Malaysian Prison Department via data.gov.my (prisoners_state for state/gender totals and prisoners_prison for individual institutions)."
+    override val safetyPrisonGuideMethodTitle: String = "Counted by Facility Location"
+    override val safetyPrisonGuideMethodBody: String = "State totals reflect inmates housed in prisons and correctional centres located within that state during the recorded year, rather than the inmates' home state."
     override val socialTitle: String = "Health & Education"
     override val socialTabHealth: String = "Health (MOH)"
     override val socialTabEducation: String = "Education (MOE)"

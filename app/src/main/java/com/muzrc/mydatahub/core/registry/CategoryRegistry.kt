@@ -166,15 +166,18 @@ object CategoryRegistry {
             id = ID_PUBLIC_SAFETY,
             titleBm = "Keselamatan Awam",
             titleEn = "Public Safety",
-            shortDescBm = "Statistik jenayah indeks mengikut daerah polis PDRM",
-            shortDescEn = "District index crime statistics (PDRM)",
-            phaseTag = "PDRM",
+            shortDescBm = "Jenayah indeks PDRM, statistik dadah AADK & penjara",
+            shortDescEn = "PDRM index crime, AADK drug & prison statistics",
+            phaseTag = "PDRM • AADK • Penjara",
             status = CategoryStatus.ACTIVE,
             templateType = UiTemplateType.STATS_CHART,
             icon = Icons.Rounded.Shield,
             accentColor = Color(0xFFEF4444),
             plannedEndpoints = listOf(
-                "/data-catalogue?id=crime_district"
+                "/data-catalogue?id=crime_district",
+                "/data-catalogue?id=drug_addicts_drugtype",
+                "/data-catalogue?id=prisoners_state",
+                "/data-catalogue?id=prisoners_prison"
             )
         ),
         CategoryModule(
