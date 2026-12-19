@@ -34,14 +34,19 @@ class EconomyRepository(
         private const val BUCKET_CATALOGUE = "data-catalogue"
 
         private const val TTL_FX_MS = 2L * 60L * 60L * 1000L        // 2 hours
+        private const val TTL_FX_HIST_MS = 6L * 60L * 60L * 1000L   // 6 hours (daily closing rates)
         private const val TTL_MACRO_MS = 24L * 60L * 60L * 1000L    // 24 hours
         private const val TTL_EPF_MS = 7L * 24L * 60L * 60L * 1000L // 7 days (annual dataset)
 
-        private val POPULAR_ORDER = listOf("USD", "SGD", "GBP", "EUR", "JPY", "AUD", "CNY", "THB", "IDR", "BND", "SAR", "KRW", "HKD")
+        private val POPULAR_ORDER = listOf(
+            "USD", "SGD", "GBP", "EUR", "JPY", "AUD", "CNY", "RMB",
+            "THB", "IDR", "BND", "SAR", "KRW", "HKD", "CAD", "CHF", "NZD"
+        )
+        private val META_COLUMNS = setOf("date", "series", "rate_type", "indicator")
     }
 
     suspend fun loadEconomyBundle(forceRefresh: Boolean = false): EconomyBundle = withContext(Dispatchers.IO) {
-        // 1. Exchange Rates (Primary: BNM Open API, Fallback: data.gov.my exchangerates_daily_1200)
+        // 1. Exchange Rates (Primary: BNM Open API)
         val bnmFxRes = fetchBnmJson(
             url = "$BNM_BASE/exchange-rate",
             cacheKey = "bnm_fx_latest",
@@ -51,17 +56,22 @@ class EconomyRepository(
         var currencies = parseBnmFx(extractPayload(bnmFxRes))
         var primaryStatus = toStatus(bnmFxRes)
 
-        if (currencies.isEmpty()) {
-            val dgFxRes = apiClient.getJson(
-                endpointPathAndQuery = "/data-catalogue?id=exchangerates_daily_1200&sort=-date&limit=5",
-                bucket = BUCKET_CATALOGUE,
-                cacheKey = "datagov_fx_latest",
-                ttlMs = TTL_FX_MS,
-                forceRefresh = forceRefresh,
-                cacheEmptyPayload = false
-            )
-            currencies = parseDataGovFx(extractPayload(dgFxRes))
-            primaryStatus = toStatus(dgFxRes)
+        // 1b. Daily FX Historical Middle Rates (1 call covers all 27 currencies for 90 trading days + fallback)
+        val fxHistRes = apiClient.getJson(
+            endpointPathAndQuery = "/data-catalogue?id=exchangerates_daily_1200&filter=middle@rate_type&sort=-date&limit=90",
+            bucket = BUCKET_CATALOGUE,
+            cacheKey = "datagov_fx_history_middle_90",
+            ttlMs = TTL_FX_HIST_MS,
+            forceRefresh = forceRefresh,
+            cacheEmptyPayload = false
+        )
+        val fxHistPayload = extractPayload(fxHistRes)
+        val fxHistoryByCode = parseFxHistory(fxHistPayload)
+
+        // Reuse history payload as zero-extra-call fallback if BNM is unavailable
+        if (currencies.isEmpty() && !fxHistPayload.isNullOrBlank()) {
+            currencies = parseDataGovFx(fxHistPayload)
+            primaryStatus = toStatus(fxHistRes)
         }
 
         // 2. BNM Overnight Policy Rate (OPR)
@@ -122,6 +132,7 @@ class EconomyRepository(
 
         if (primaryStatus is DataFeedStatus.Error) {
             primaryStatus = when {
+                fxHistoryByCode.isNotEmpty() -> toStatus(fxHistRes)
                 cpiSeries.isNotEmpty() -> toStatus(cpiRes)
                 stateInflationAll.isNotEmpty() -> toStatus(stateCpiRes)
                 labourSeries.isNotEmpty() -> toStatus(lfsRes)
@@ -135,6 +146,7 @@ class EconomyRepository(
         EconomyBundle(
             currencies = currencies,
             fxDate = fxDate,
+            fxHistoryByCode = fxHistoryByCode,
             opr = opr,
             cpiSeriesAscending = cpiSeries,
             cpiYoYPercent = cpiYoY,
@@ -225,29 +237,66 @@ class EconomyRepository(
         return sortCurrencies(items)
     }
 
+    private fun parseFxHistory(payload: String?): Map<String, List<FxHistoryPoint>> {
+        if (payload.isNullOrBlank()) return emptyMap()
+        val arr = parseJsonArray(payload) ?: return emptyMap()
+        val grouped = LinkedHashMap<String, MutableList<FxHistoryPoint>>()
+
+        for (el in arr) {
+            val obj = el as? JsonObject ?: continue
+            val date = obj.str("date")
+            if (date.isBlank()) continue
+            val rateType = obj.str("rate_type").lowercase()
+            if (rateType.isNotBlank() && rateType != "middle") continue
+
+            for ((k, v) in obj) {
+                val keyLower = k.lowercase()
+                if (keyLower in META_COLUMNS) continue
+                val rateVal = (v as? JsonPrimitive)?.doubleOrNull ?: continue
+                if (rateVal <= 0.0) continue
+                val code = keyLower.removePrefix("myr_").uppercase()
+                if (code.length == 3 && code.all { it.isLetter() }) {
+                    grouped.getOrPut(code) { mutableListOf() }
+                        .add(FxHistoryPoint(date = date, ratePerOne = rateVal))
+                }
+            }
+        }
+
+        return grouped.mapValues { (_, list) ->
+            list.distinctBy { it.date }.sortedBy { it.date }
+        }
+    }
+
     private fun parseDataGovFx(payload: String?): List<CurrencyRateItem> {
         if (payload.isNullOrBlank()) return emptyList()
         val arr = parseJsonArray(payload) ?: return emptyList()
-        val latestObj = arr.firstOrNull() as? JsonObject ?: return emptyList()
+        val latestObj = arr.firstOrNull { el ->
+            val obj = el as? JsonObject ?: return@firstOrNull false
+            val rt = obj.str("rate_type").lowercase()
+            rt.isBlank() || rt == "middle"
+        } as? JsonObject ?: arr.firstOrNull() as? JsonObject ?: return emptyList()
+
         val date = latestObj.str("date")
         val list = mutableListOf<CurrencyRateItem>()
 
         for ((k, v) in latestObj) {
             val keyLower = k.lowercase()
-            if (keyLower == "date" || keyLower == "series") continue
+            if (keyLower in META_COLUMNS) continue
             val rateVal = (v as? JsonPrimitive)?.doubleOrNull ?: continue
             if (rateVal <= 0.0) continue
             val cleaned = keyLower.removePrefix("myr_").uppercase()
-            val unit = if (cleaned.startsWith("100")) 100 else 1
+            val explicit100 = cleaned.startsWith("100")
             val code = cleaned.removePrefix("100").take(3)
             if (code.length == 3 && code.all { it.isLetter() }) {
+                val unit = if (explicit100 || rateVal < 0.25) 100 else 1
+                val displayRate = if (!explicit100 && unit == 100) rateVal * 100.0 else rateVal
                 list.add(
                     CurrencyRateItem(
                         code = code,
                         unit = unit,
                         buyingRate = null,
                         sellingRate = null,
-                        middleRate = rateVal,
+                        middleRate = displayRate,
                         date = date
                     )
                 )

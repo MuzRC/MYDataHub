@@ -1,7 +1,9 @@
 package com.muzrc.mydatahub.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,13 +26,16 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,11 +66,15 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.muzrc.mydatahub.core.i18n.LocalAppStrings
+import com.muzrc.mydatahub.core.preferences.AppLanguage
 import com.muzrc.mydatahub.core.preferences.PinnedItem
 import com.muzrc.mydatahub.core.preferences.UserPreferences
 import com.muzrc.mydatahub.core.registry.CategoryRegistry
+import com.muzrc.mydatahub.data.economy.CurrencyCatalog
 import com.muzrc.mydatahub.data.economy.CurrencyRateItem
 import com.muzrc.mydatahub.data.economy.EconomyBundle
 import com.muzrc.mydatahub.data.economy.EconomyRepository
@@ -74,6 +84,8 @@ import com.muzrc.mydatahub.ui.components.DataFeedStatus
 import com.muzrc.mydatahub.ui.components.DataStatusBanner
 import com.muzrc.mydatahub.ui.components.StatKpiCardTemplate
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +102,8 @@ fun EconomyFinanceScreen(
     var bundle by remember { mutableStateOf<EconomyBundle?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var myrInput by remember { mutableStateOf("100") }
+    var selectedFxCode by remember { mutableStateOf("USD") }
+    var fxRangeDays by remember { mutableIntStateOf(30) }
 
     fun loadEconomy(forceRefresh: Boolean) {
         scope.launch {
@@ -268,8 +282,30 @@ fun EconomyFinanceScreen(
                                 }
                             }
 
-                            // Quick MYR Converter Card
                             val currencies = bundle?.currencies.orEmpty()
+                            val activeFx = currencies.firstOrNull { it.code.equals(selectedFxCode, ignoreCase = true) }
+                                ?: currencies.firstOrNull()
+
+                            // Interactive FX Trend Chart Card (exchangerates_daily_1200)
+                            if (activeFx != null && bundle != null) {
+                                val rawPoints = bundle!!.fxHistoryFor(activeFx.code, activeFx.unit)
+                                val slicedPoints = sliceFxPointsByDays(rawPoints, fxRangeDays)
+                                val quickCurrencies = buildQuickFxChipList(currencies, bundle!!, activeFx.code)
+
+                                item {
+                                    FxTrendChartCard(
+                                        activeFx = activeFx,
+                                        quickCurrencies = quickCurrencies,
+                                        points = slicedPoints,
+                                        rangeDays = fxRangeDays,
+                                        language = prefs.language,
+                                        onSelectCode = { selectedFxCode = it },
+                                        onSelectRangeDays = { fxRangeDays = it }
+                                    )
+                                }
+                            }
+
+                            // Quick MYR Converter Card
                             if (currencies.isNotEmpty()) {
                                 item {
                                     Card(
@@ -309,14 +345,23 @@ fun EconomyFinanceScreen(
                                                 shape = RoundedCornerShape(14.dp),
                                                 modifier = Modifier.fillMaxWidth()
                                             )
+                                            Text(
+                                                text = strings.econFxTapCardHint,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
                                         }
                                     }
                                 }
 
                                 items(currencies, key = { "${it.code}_${it.unit}" }) { fx ->
+                                    val isSelected = activeFx?.code == fx.code
                                     CurrencyRateCard(
                                         item = fx,
-                                        myrAmount = myrAmount
+                                        myrAmount = myrAmount,
+                                        language = prefs.language,
+                                        isSelected = isSelected,
+                                        onClick = { selectedFxCode = fx.code }
                                     )
                                 }
                             } else {
@@ -570,6 +615,255 @@ fun EconomyFinanceScreen(
 }
 
 @Composable
+private fun CurrencyFlagBadge(
+    code: String,
+    highlighted: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val meta = remember(code) { CurrencyCatalog.find(code) }
+    Box(
+        modifier = modifier
+            .size(46.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(
+                if (highlighted) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (meta.flag.isNotEmpty()) {
+            Text(
+                text = meta.flag,
+                fontSize = 22.sp
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Public,
+                contentDescription = meta.code,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FxTrendChartCard(
+    activeFx: CurrencyRateItem,
+    quickCurrencies: List<CurrencyRateItem>,
+    points: List<Pair<String, Double>>,
+    rangeDays: Int,
+    language: AppLanguage,
+    onSelectCode: (String) -> Unit,
+    onSelectRangeDays: (Int) -> Unit
+) {
+    val strings = LocalAppStrings.current
+    val meta = remember(activeFx.code) { CurrencyCatalog.find(activeFx.code) }
+
+    val firstVal = points.firstOrNull()?.second
+    val lastVal = points.lastOrNull()?.second
+    val deltaVal = if (firstVal != null && lastVal != null) lastVal - firstVal else null
+    val deltaPct = if (firstVal != null && firstVal > 0.0 && deltaVal != null) (deltaVal / firstVal) * 100.0 else null
+
+    // Lower MYR per foreign unit means stronger Ringgit (green), higher means weaker Ringgit (red)
+    val deltaColor = when {
+        deltaVal == null || abs(deltaVal) < 0.00005 -> MaterialTheme.colorScheme.onSurfaceVariant
+        deltaVal < 0.0 -> Color(0xFF16A34A)
+        else -> Color(0xFFDC2626)
+    }
+    val lineColor = if (deltaVal != null && deltaVal < 0.0) Color(0xFF10B981) else Color(0xFF6366F1)
+    val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CurrencyFlagBadge(code = activeFx.code, highlighted = true)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.ShowChart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "${activeFx.code} • ${meta.displayName(language)}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = "${activeFx.unit} ${activeFx.code} = RM %.4f".format(activeFx.middleRate),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                if (deltaVal != null && deltaPct != null) {
+                    Surface(
+                        color = deltaColor.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text(
+                                text = "%+.2f%%".format(deltaPct),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = deltaColor
+                            )
+                            Text(
+                                text = "%+.4f".format(deltaVal),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = deltaColor
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Quick currency selector row
+            if (quickCurrencies.size > 1) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(quickCurrencies, key = { it.code }) { fx ->
+                        val chipMeta = CurrencyCatalog.find(fx.code)
+                        val chipLabel = if (chipMeta.flag.isNotEmpty()) "${chipMeta.flag} ${fx.code}" else fx.code
+                        FilterChip(
+                            selected = fx.code == activeFx.code,
+                            onClick = { onSelectCode(fx.code) },
+                            label = { Text(chipLabel, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
+            }
+
+            // Time range chips + chart title
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = strings.econFxTrendTitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = rangeDays == 30,
+                        onClick = { onSelectRangeDays(30) },
+                        label = { Text(strings.econFxRange30D, style = MaterialTheme.typography.labelSmall) }
+                    )
+                    FilterChip(
+                        selected = rangeDays == 90,
+                        onClick = { onSelectRangeDays(90) },
+                        label = { Text(strings.econFxRange90D, style = MaterialTheme.typography.labelSmall) }
+                    )
+                }
+            }
+
+            if (points.size >= 2) {
+                val rawMin = points.minOf { it.second }
+                val rawMax = points.maxOf { it.second }
+                val pad = ((rawMax - rawMin) * 0.16).coerceAtLeast(rawMax * 0.004).coerceAtLeast(0.0005)
+                val yMin = (rawMin - pad).coerceAtLeast(0.0)
+                val yMax = rawMax + pad
+                val ySpan = (yMax - yMin).coerceAtLeast(0.0005)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(165.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .height(165.dp)
+                            .padding(end = 6.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("%.4f".format(yMax), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("%.4f".format((yMin + yMax) / 2.0), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("%.4f".format(yMin), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+
+                    Canvas(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(165.dp)
+                    ) {
+                        val w = size.width
+                        val h = size.height
+                        for (i in 0..2) {
+                            val y = h * (i / 2f)
+                            drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1.5f)
+                        }
+                        val stepX = if (points.size > 1) w / (points.size - 1).toFloat() else w
+                        val path = Path()
+                        var lastPt: Offset? = null
+                        points.forEachIndexed { idx, (_, v) ->
+                            val x = idx * stepX
+                            val norm = ((v - yMin) / ySpan).toFloat().coerceIn(0f, 1f)
+                            val y = h - (norm * h)
+                            val pt = Offset(x, y)
+                            if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                            lastPt = pt
+                        }
+                        drawPath(
+                            path = path,
+                            color = lineColor,
+                            style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        )
+                        lastPt?.let { pt ->
+                            drawCircle(color = lineColor, radius = 8f, center = pt)
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(points.first().first, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(points.last().first, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                Text(
+                    text = strings.econFxNoHistory,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ActiveStateInflationHeroCard(
     stateLabel: String,
     point: StateInflationPoint
@@ -806,7 +1100,6 @@ private fun EpfDividendTrendChartCard(
                     }
                     val stepX = if (records.size > 1) w / (records.size - 1).toFloat() else w
 
-                    // Conventional line
                     val convPath = Path()
                     var lastConvPt: Offset? = null
                     records.forEachIndexed { idx, pt ->
@@ -824,7 +1117,6 @@ private fun EpfDividendTrendChartCard(
                     )
                     lastConvPt?.let { drawCircle(color = convColor, radius = 8f, center = it) }
 
-                    // Shariah line (drawn across indices where shariahPercent is available)
                     val shariahPath = Path()
                     var startedShariah = false
                     var lastShariahPt: Offset? = null
@@ -940,16 +1232,41 @@ private fun LegendDotLabel(color: Color, label: String) {
 @Composable
 private fun CurrencyRateCard(
     item: CurrencyRateItem,
-    myrAmount: Double
+    myrAmount: Double,
+    language: AppLanguage,
+    isSelected: Boolean,
+    onClick: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val meta = remember(item.code) { CurrencyCatalog.find(item.code) }
     val converted = if (item.middleRate > 0.0 && myrAmount > 0.0) {
         (myrAmount / item.middleRate) * item.unit
     } else null
 
+    val symbolPart = if (meta.symbol.isNotBlank() && !meta.symbol.equals(item.code, ignoreCase = true)) {
+        " (${meta.symbol})"
+    } else {
+        ""
+    }
+    val currencySubtitle = "${item.code} • ${meta.displayName(language)}$symbolPart"
+
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.32f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+        ),
+        border = if (isSelected) {
+            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+        } else {
+            null
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -958,26 +1275,38 @@ private fun CurrencyRateCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = item.code,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+            CurrencyFlagBadge(
+                code = item.code,
+                highlighted = isSelected
+            )
 
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = currencySubtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Rounded.ShowChart,
+                            contentDescription = strings.econFxSelectedChartTag,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
                 Text(
                     text = "${item.unit} ${item.code} = RM %.4f".format(item.middleRate),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold
                 )
                 if (item.buyingRate != null && item.sellingRate != null) {
                     Text(
@@ -995,12 +1324,17 @@ private fun CurrencyRateCard(
             }
 
             if (converted != null) {
+                val formattedConv = if (converted >= 10000.0) {
+                    "%,.0f ${item.code}".format(converted)
+                } else {
+                    "%.2f ${item.code}".format(converted)
+                }
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = "%.2f ${item.code}".format(converted),
+                        text = formattedConv,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1116,4 +1450,35 @@ private fun EmptyEconomyCard(message: String) {
             modifier = Modifier.padding(16.dp)
         )
     }
+}
+
+private fun sliceFxPointsByDays(
+    points: List<Pair<String, Double>>,
+    rangeDays: Int
+): List<Pair<String, Double>> {
+    if (points.size <= 2) return points
+    val latestStr = points.last().first.take(10)
+    val cutoff = runCatching { LocalDate.parse(latestStr).minusDays(rangeDays.toLong()) }.getOrNull()
+    if (cutoff != null) {
+        val filtered = points.filter { (d, _) ->
+            val parsed = runCatching { LocalDate.parse(d.take(10)) }.getOrNull()
+            parsed != null && !parsed.isBefore(cutoff)
+        }
+        if (filtered.size >= 2) return filtered
+    }
+    val approxTradingDays = if (rangeDays <= 30) 22 else 65
+    return points.takeLast(approxTradingDays)
+}
+
+private fun buildQuickFxChipList(
+    currencies: List<CurrencyRateItem>,
+    bundle: EconomyBundle,
+    activeCode: String
+): List<CurrencyRateItem> {
+    val withHistory = currencies.filter { bundle.hasFxHistory(it.code) }
+    val base = (if (withHistory.isNotEmpty()) withHistory else currencies).take(10).toMutableList()
+    if (base.none { it.code == activeCode }) {
+        currencies.firstOrNull { it.code == activeCode }?.let { base.add(0, it) }
+    }
+    return base
 }

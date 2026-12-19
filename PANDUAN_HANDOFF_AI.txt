@@ -7,7 +7,7 @@ Pakej Android: com.muzrc.mydatahub
 Teknologi    : Kotlin (Jetpack Compose Material 3) + Rust (JNI - mydatahub_core)
 Bahasa App   : Dwibahasa (Bahasa Melayu & English)
 CI/CD        : GitHub Actions auto-run pada push ke main + Gemini 3.5 Flash Lite release notes + version.json
-Status       : Fasa 1–4 (Amaran Daerah + Kemas Kini Bersih + 3 Set Data Baharu) + Auto-Update Harian PriceCatcher SELESAI!
+Status       : Fasa 1–4 + Auto-Update Harian PriceCatcher + Carta Trend FX & Ikon/Nama Mata Wang SELESAI!
 
 ====================================================================
 BAHAGIAN 1: ARAHAN TETAP PROJEK (DILARANG DIPADAM)
@@ -190,14 +190,16 @@ BAHAGIAN 3: REKOD STATUS KERJA
   * Fasa 2 (`MYDataHub_Fasa2_UIAmaranTetapan.zip`): amaran Utama hanya naik jika daerah semasa tersenarai, buang kad kemas kini pendua, lencana Daerah Anda & skop Tetapan `Daerah Saya`.
   * Fasa 3 (`MYDataHub_Fasa3_EkonomiKWSP.zip`): `cpi_state_inflation` (sorotan negeri + 16 negeri + graf) & tab ke-4 **Dividen KWSP** (`epf_dividend`).
   * Fasa 4 (`MYDataHub_Fasa4_KenderaanBahanApi.zip`): tab ke-3 **Trend Bahan Api** (`registrations_type_fuel`) + `cacheEmptyPayload = false`.
-- Kemaskini Auto-Update Harian PriceCatcher (`MYDataHub_AutoPriceCatcher_Daily.zip`):
-  * `PriceCatcherRepository.kt`: menambah semakan ringan HTTP `HEAD` (`ETag` / `Last-Modified` / `Content-Length`) melalui `autoSyncDailyForState()` supaya fail CSV KPDN hanya dimuat turun & diindeks semula oleh Rust JNI apabila ada data baharu (jimat data mudah alih), selain `hasAnyDownloadedData()` & `isPriceDataStale()`.
-  * `UserPreferencesRepository.kt` & `DataSyncWorker.kt`: menambah penjejakan harian `lastPriceCatcherSyncEpochMs` & `lastPriceCatcherDate` supaya sync berjalan sekali setiap 24 jam (Wi-Fi atau data mudah alih menerusi `NetworkType.CONNECTED`) dan menghantar notifikasi anti-spam apabila tarikh rekod harga baharu KPDN tersedia (sambil mengekalkan tapisan ketat daerah semasa daripada Fasa 1).
-  * `AppNotificationHelper.kt` & `MYDataHubRoot.kt`: menambah sasaran navigasi `TARGET_PRICECATCHER` (ID notifikasi asing `8105` agar tidak menindih notifikasi Harga Minyak) yang terus membuka tab PriceCatcher apabila diketik.
-  * `FuelPriceScreen.kt`: menambah sandaran auto-semak senyap apabila pengguna membuka tab PriceCatcher dan data sedia ada sudah melebihi 24 jam.
+- Kemaskini Auto-Update Harian PriceCatcher (`MYDataHub_AutoPriceCatcher_Daily.zip`) — SELESAI:
+  * Semakan ringan HTTP `HEAD` (`ETag`/`Last-Modified`/`Content-Length`), auto-update 24 jam Wi-Fi/data mudah alih melalui `DataSyncWorker`, notifikasi anti-spam terus ke tab PriceCatcher (`TARGET_PRICECATCHER`), serta sandaran auto-semak senyap di `FuelPriceScreen`.
+- Kemaskini Carta Trend Mata Wang & Ikon/Nama Tunai (`MYDataHub_FXTrend_CurrencyIcons.zip`):
+  * `AppStrings.kt`: dikemas kini kepada 350 kunci dwibahasa BM/EN (menambah kunci carta trend FX & petunjuk interaktif).
+  * `EconomyModels.kt`: menambah `FxHistoryPoint`, `CurrencyMeta` & `CurrencyCatalog` (bendera negara, simbol & nama penuh dwibahasa BM/EN bagi kesemua 27 mata wang BNM/data.gov.my berserta sandaran ikon glob IMF untuk XDR) serta auto-penukaran unit sejarah (`fxHistoryFor`).
+  * `EconomyRepository.kt`: memuatkan sejarah harian kadar pertengahan (`exchangerates_daily_1200&filter=middle@rate_type&limit=90`) dalam 1 panggilan tunggal (cache 6 jam, `cacheEmptyPayload = false`) dan menggunakannya semula sebagai sandaran tanpa panggilan tambahan jika API BNM tergendala.
+  * `EconomyFinanceScreen.kt`: menambah kad **Carta Trend Kadar Tukaran (MYR)** interaktif (julat 30 Hari / 90 Hari, cip pilihan pantas mata wang, peratus & nilai perubahan tempoh) dan menaik taraf kad mata wang dengan lencana bendera/ikon, simbol & nama penuh mata wang dwibahasa serta ketik kad untuk tukar graf serta-merta (semua 4 tab termasuk Inflasi Negeri & Dividen KWSP kekal utuh).
 
 [SEDANG DILAKSANAKAN]
-- Menunggu pengguna ekstrak `MYDataHub_AutoPriceCatcher_Daily.zip`, push ke GitHub (branch `main`), dan uji auto-update harian PriceCatcher bersama notifikasi di telefon.
+- Menunggu pengguna ekstrak `MYDataHub_FXTrend_CurrencyIcons.zip`, push ke GitHub (branch `main`), dan uji tab Mata Wang & OPR baharu bersama carta trend 30H/90H serta lencana bendera & nama penuh mata wang.
 
 [DALAM PERANCANGAN]
 - Penambahbaikan UI/UX, prestasi, atau tambahan set data rasmi Malaysia lain mengikut maklum balas pengguna selepas ujian binaan baharu.

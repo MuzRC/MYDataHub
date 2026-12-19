@@ -228,6 +228,13 @@ interface AppStrings {
     val econConverterTitle: String
     val econAmountMyrHint: String
     val econBuySellFormat: String
+    val econFxTrendTitle: String
+    val econFxRange30D: String
+    val econFxRange90D: String
+    val econFxTapCardHint: String
+    val econFxSelectedChartTag: String
+    val econFxNoHistory: String
+    val econFxPeriodChangeLabel: String
     val econCpiLatestLabel: String
     val econCpiYoYLabel: String
     val econCpiChartTitle: String
@@ -577,6 +584,13 @@ object StringsBM : AppStrings {
     override val econConverterTitle: String = "Penukar Pantas MYR"
     override val econAmountMyrHint: String = "Jumlah RM"
     override val econBuySellFormat: String = "Beli %.4f • Jual %.4f"
+    override val econFxTrendTitle: String = "Carta Trend Kadar Tukaran (MYR)"
+    override val econFxRange30D: String = "30 Hari"
+    override val econFxRange90D: String = "90 Hari"
+    override val econFxTapCardHint: String = "Ketik mana-mana mata wang di bawah untuk lihat carta trend"
+    override val econFxSelectedChartTag: String = "Carta Aktif"
+    override val econFxNoHistory: String = "Sejarah trend belum tersedia untuk mata wang ini."
+    override val econFxPeriodChangeLabel: String = "Perubahan tempoh"
     override val econCpiLatestLabel: String = "Indeks CPI Teras"
     override val econCpiYoYLabel: String = "Inflasi Tahunan (YoY)"
     override val econCpiChartTitle: String = "Trend Indeks Harga Pengguna (CPI Teras)"
@@ -923,6 +937,13 @@ object StringsEN : AppStrings {
     override val econConverterTitle: String = "Quick MYR Converter"
     override val econAmountMyrHint: String = "Amount RM"
     override val econBuySellFormat: String = "Buy %.4f • Sell %.4f"
+    override val econFxTrendTitle: String = "Exchange Rate Trend Chart (MYR)"
+    override val econFxRange30D: String = "30 Days"
+    override val econFxRange90D: String = "90 Days"
+    override val econFxTapCardHint: String = "Tap any currency below to view its trend chart"
+    override val econFxSelectedChartTag: String = "Active Chart"
+    override val econFxNoHistory: String = "Historical trend is not available for this currency yet."
+    override val econFxPeriodChangeLabel: String = "Period change"
     override val econCpiLatestLabel: String = "Core CPI Index"
     override val econCpiYoYLabel: String = "YoY Inflation"
     override val econCpiChartTitle: String = "Consumer Price Index Trend (Core CPI)"
